@@ -1,0 +1,2511 @@
+<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+	<External>null</External>
+	<External>nil</External>
+	<Item class="Workspace" referent="RBX00000001">
+		<Properties>
+			<string name="Name">Workspace</string>
+		</Properties>
+	</Item>
+	<Item class="Players" referent="RBX00000002">
+		<Properties>
+			<string name="Name">Players</string>
+		</Properties>
+	</Item>
+	<Item class="Lighting" referent="RBX00000003">
+		<Properties>
+			<string name="Name">Lighting</string>
+		</Properties>
+	</Item>
+	<Item class="ReplicatedStorage" referent="RBX00000007">
+		<Properties>
+			<string name="Name">ReplicatedStorage</string>
+		</Properties>
+		<Item class="Folder" referent="RBX00000006">
+			<Properties>
+				<string name="Name">Shared</string>
+			</Properties>
+			<Item class="ModuleScript" referent="RBX00000004">
+				<Properties>
+					<string name="Name">Config</string>
+					<ProtectedString name="Source"><![CDATA[-- Scooter-Klau: alle Zahlen und Scooter an einem Ort.
+-- Dieses Modul benutzt keine Roblox-Funktionen, damit es auch ausserhalb von
+-- Roblox getestet werden kann (siehe roblox/tests). Farben sind {R, G, B}.
+
+local Config = {}
+
+-- Grundwerte ------------------------------------------------------------
+Config.START_MONEY = 50
+Config.PADS_PER_PLOT = 10
+Config.WALK_SPEED = 20 -- normales Laufen
+Config.RIDE_SPEED = 25 -- auf einem geklauten Scooter
+Config.DRIVE_SPEED = 22 -- gekaufter Scooter fährt so schnell in die Garage
+Config.STREET_SPEED = 7 -- Scooter auf der Strasse
+Config.DECK_HEIGHT = 0.9 -- so viel höher steht man auf dem Scooter
+
+Config.SPAWN_INTERVAL = 3.2 -- Sekunden zwischen neuen Scootern
+Config.SELL_FACTOR = 0.5 -- Verkaufen gibt die Hälfte vom Preis zurück
+
+Config.LOCK_DURATION = 45 -- Garage abgeschlossen (Sekunden)
+Config.LOCK_COOLDOWN = 30 -- danach muss das Schloss so lange laden
+
+Config.GLOVE_COOLDOWN = 1.2
+Config.GLOVE_RANGE = 11
+Config.GLOVE_PUSH = 75
+Config.GLOVE_LIFT = 35
+
+Config.RUSH_EVERY = 240 -- alle 4 Minuten Stosszeit
+Config.RUSH_DURATION = 45
+Config.RUSH_LUCK = 4 -- seltene Scooter 4x häufiger
+Config.RUSH_SPAWN_FACTOR = 0.4 -- Spawn-Abstand während der Stosszeit
+
+Config.REBIRTH_BASE = 500000
+Config.REBIRTH_FACTOR = 3
+Config.REBIRTH_BONUS = 0.5 -- +50 % Einkommen pro Rebirth
+
+-- Seltenheiten -----------------------------------------------------------
+Config.Rarities = {
+	{ Name = "Gwöhnlich", Color = { 200, 200, 200 } },
+	{ Name = "Ungwöhnlich", Color = { 90, 220, 110 } },
+	{ Name = "Rar", Color = { 70, 160, 255 } },
+	{ Name = "Episch", Color = { 185, 95, 255 } },
+	{ Name = "Legendär", Color = { 255, 175, 40 } },
+	{ Name = "Mythisch", Color = { 255, 60, 95 } },
+	{ Name = "Geheim", Color = { 255, 255, 255 } },
+}
+
+-- Scooter ----------------------------------------------------------------
+-- Price = Kaufpreis, Income = Franken pro Sekunde, Weight = wie oft er spawnt.
+Config.Scooters = {
+	{
+		Id = "rostlaube",
+		Name = "Rostlaube",
+		Rarity = 1,
+		Price = 25,
+		Income = 1,
+		Weight = 40,
+		Body = { 150, 95, 60 },
+		Accent = { 95, 90, 85 },
+		Material = "CorrodedMetal",
+	},
+	{
+		Id = "pendler",
+		Name = "Pendler",
+		Rarity = 1,
+		Price = 75,
+		Income = 3,
+		Weight = 30,
+		Body = { 225, 225, 230 },
+		Accent = { 45, 45, 50 },
+	},
+	{
+		Id = "stadtflitzer",
+		Name = "Stadtflitzer",
+		Rarity = 2,
+		Price = 300,
+		Income = 10,
+		Weight = 18,
+		Body = { 60, 200, 130 },
+		Accent = { 240, 240, 240 },
+	},
+	{
+		Id = "pizzakurier",
+		Name = "Pizza-Kurier",
+		Rarity = 2,
+		Price = 650,
+		Income = 20,
+		Weight = 14,
+		Body = { 220, 55, 40 },
+		Accent = { 255, 210, 80 },
+		Extra = "box",
+	},
+	{
+		Id = "offroad",
+		Name = "Offroad-Bock",
+		Rarity = 3,
+		Price = 2500,
+		Income = 65,
+		Weight = 8,
+		Body = { 105, 125, 60 },
+		Accent = { 230, 140, 30 },
+		BigWheels = true,
+	},
+	{
+		Id = "neonglider",
+		Name = "Neon-Glider",
+		Rarity = 3,
+		Price = 5000,
+		Income = 120,
+		Weight = 6,
+		Body = { 25, 25, 35 },
+		Accent = { 0, 255, 240 },
+		Neon = true,
+	},
+	{
+		Id = "turbotrotti",
+		Name = "Turbo-Trotti",
+		Rarity = 4,
+		Price = 18000,
+		Income = 380,
+		Weight = 3,
+		Body = { 30, 90, 230 },
+		Accent = { 255, 255, 255 },
+		Neon = true,
+	},
+	{
+		Id = "bergkoenig",
+		Name = "Bergkönig",
+		Rarity = 4,
+		Price = 40000,
+		Income = 750,
+		Weight = 2,
+		Body = { 235, 235, 235 },
+		Accent = { 215, 30, 40 },
+		BigWheels = true,
+		Extra = "flag",
+	},
+	{
+		Id = "blitz3000",
+		Name = "Blitz 3000",
+		Rarity = 5,
+		Price = 150000,
+		Income = 2200,
+		Weight = 0.8,
+		Body = { 20, 20, 25 },
+		Accent = { 255, 230, 0 },
+		Neon = true,
+	},
+	{
+		Id = "goldflitzer",
+		Name = "Goldflitzer",
+		Rarity = 5,
+		Price = 350000,
+		Income = 4800,
+		Weight = 0.5,
+		Body = { 255, 200, 50 },
+		Accent = { 60, 40, 10 },
+		Material = "Foil",
+	},
+	{
+		Id = "raketenroller",
+		Name = "Raketen-Roller",
+		Rarity = 6,
+		Price = 1200000,
+		Income = 14000,
+		Weight = 0.15,
+		Body = { 200, 200, 210 },
+		Accent = { 255, 90, 20 },
+		Extra = "rocket",
+	},
+	{
+		Id = "wheeliekoenig",
+		Name = "Wheelie-König",
+		Rarity = 7,
+		Price = 6000000,
+		Income = 55000,
+		Weight = 0.03,
+		Body = { 120, 0, 200 },
+		Accent = { 255, 215, 0 },
+		Neon = true,
+		Wheelie = true,
+		Extra = "crown",
+	},
+}
+
+-- Mutationen: machen einen Scooter wertvoller (Preis und Einkommen mal Mult).
+-- Die seltenste zuerst, damit pickMutation sie zuerst prüft.
+Config.Mutations = {
+	{ Id = "regeboge", Name = "Regeboge", Mult = 10, Chance = 0.003, Color = { 255, 255, 255 }, Rainbow = true },
+	{ Id = "diamant", Name = "Diamant", Mult = 5, Chance = 0.012, Color = { 150, 230, 255 } },
+	{ Id = "gold", Name = "Gold", Mult = 2, Chance = 0.04, Color = { 255, 200, 40 } },
+}
+
+-- Nachschlagen -----------------------------------------------------------
+local scooterById = {}
+for index, def in Config.Scooters do
+	def.Index = index
+	scooterById[def.Id] = def
+end
+
+local mutationById = {}
+for _, mut in Config.Mutations do
+	mutationById[mut.Id] = mut
+end
+
+function Config.getScooter(id: string)
+	return scooterById[id]
+end
+
+function Config.getMutation(id: string?)
+	if id == nil then
+		return nil
+	end
+	return mutationById[id]
+end
+
+function Config.mutationMult(mutationId: string?): number
+	local mut = Config.getMutation(mutationId)
+	return if mut then mut.Mult else 1
+end
+
+function Config.price(id: string, mutationId: string?): number
+	return Config.getScooter(id).Price * Config.mutationMult(mutationId)
+end
+
+function Config.sellPrice(id: string, mutationId: string?): number
+	return math.floor(Config.price(id, mutationId) * Config.SELL_FACTOR)
+end
+
+function Config.rebirthMult(rebirths: number): number
+	return 1 + Config.REBIRTH_BONUS * rebirths
+end
+
+function Config.income(id: string, mutationId: string?, rebirths: number): number
+	return Config.getScooter(id).Income * Config.mutationMult(mutationId) * Config.rebirthMult(rebirths)
+end
+
+function Config.rebirthCost(rebirths: number): number
+	return Config.REBIRTH_BASE * Config.REBIRTH_FACTOR ^ rebirths
+end
+
+-- Wie lange der Akku hält, wenn man den Scooter klaut: je seltener, desto
+-- kürzer. Wertvolle Scooter muss man also aus einer nahen Garage klauen.
+function Config.batterySeconds(rarity: number): number
+	return math.max(8, 22 - rarity * 2)
+end
+
+-- Zufall -----------------------------------------------------------------
+-- rand() muss eine Zahl von 0 bis unter 1 liefern. luck > 1 macht Scooter ab
+-- "Rar" häufiger (Stosszeit).
+function Config.weightOf(def, luck: number): number
+	if def.Rarity >= 3 then
+		return def.Weight * luck
+	end
+	return def.Weight
+end
+
+function Config.pickScooter(rand: () -> number, luck: number): string
+	local total = 0
+	for _, def in Config.Scooters do
+		total += Config.weightOf(def, luck)
+	end
+	local roll = rand() * total
+	for _, def in Config.Scooters do
+		roll -= Config.weightOf(def, luck)
+		if roll < 0 then
+			return def.Id
+		end
+	end
+	return Config.Scooters[#Config.Scooters].Id
+end
+
+function Config.pickMutation(rand: () -> number, luck: number): string?
+	for _, mut in Config.Mutations do
+		if rand() < mut.Chance * luck then
+			return mut.Id
+		end
+	end
+	return nil
+end
+
+return Config
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX00000005">
+				<Properties>
+					<string name="Name">Format</string>
+					<ProtectedString name="Source"><![CDATA[-- Zahlen schön anzeigen, Schweizer Art: Fr. 12'345, 1.5 Mio., 2 Mrd.
+-- Benutzt keine Roblox-Funktionen (testbar).
+
+local Format = {}
+
+local function group(n: number): string
+	local digits = tostring(math.floor(math.abs(n)))
+	local out = string.reverse(digits):gsub("(%d%d%d)", "%1'")
+	out = string.reverse(out)
+	if string.sub(out, 1, 1) == "'" then
+		out = string.sub(out, 2)
+	end
+	if n < 0 then
+		out = "-" .. out
+	end
+	return out
+end
+
+local function short(value: number, unit: string): string
+	local text = string.format("%.1f", value)
+	text = text:gsub("%.0$", "")
+	return text .. " " .. unit
+end
+
+function Format.number(n: number): string
+	local a = math.abs(n)
+	if a >= 1e12 then
+		return short(n / 1e12, "Bio.")
+	elseif a >= 1e9 then
+		return short(n / 1e9, "Mrd.")
+	elseif a >= 1e6 then
+		return short(n / 1e6, "Mio.")
+	end
+	return group(n)
+end
+
+function Format.money(n: number): string
+	return "Fr. " .. Format.number(n)
+end
+
+function Format.time(seconds: number): string
+	local s = math.max(0, math.ceil(seconds))
+	if s < 60 then
+		return s .. "s"
+	end
+	return string.format("%d:%02d", s // 60, s % 60)
+end
+
+return Format
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerScriptService" referent="RBX0000000D">
+		<Properties>
+			<string name="Name">ServerScriptService</string>
+		</Properties>
+		<Item class="Folder" referent="RBX0000000C">
+			<Properties>
+				<string name="Name">Server</string>
+			</Properties>
+			<Item class="Script" referent="RBX00000008">
+				<Properties>
+					<string name="Name">Main</string>
+					<ProtectedString name="Source"><![CDATA[-- Scooter-Klau: Hauptskript auf dem Server.
+--
+-- Ablauf:
+--   * Auf der Strasse fahren Scooter vorbei. Man kauft sie (E), dann fahren
+--     sie selber in die eigene Garage und verdienen dort Geld.
+--   * Das Geld sammelt sich bei der gelben Kasse vor jedem Parkplatz.
+--   * Scooter von anderen kann man klauen: dann FÄHRT man darauf zurück in
+--     die eigene Garage, bevor der Akku leer ist. Mit dem Schubser kann man
+--     Diebe vom Scooter stossen.
+--   * Der grüne Knopf schliesst die eigene Garage für kurze Zeit ab.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
+local MapBuilder = require(script.Parent:WaitForChild("MapBuilder"))
+local ScooterBuilder = require(script.Parent:WaitForChild("ScooterBuilder"))
+local PlayerData = require(script.Parent:WaitForChild("PlayerData"))
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- Remotes ----------------------------------------------------------------
+local remotes = Instance.new("Folder")
+remotes.Name = "Remotes"
+local function makeRemote(name)
+	local r = Instance.new("RemoteEvent")
+	r.Name = name
+	r.Parent = remotes
+	return r
+end
+local NotifyRemote = makeRemote("Notify")
+local KnockbackRemote = makeRemote("Knockback")
+local PopupRemote = makeRemote("Popup")
+local RebirthRemote = makeRemote("Rebirth")
+remotes.Parent = ReplicatedStorage
+
+ReplicatedStorage:SetAttribute("RushUntil", 0)
+
+-- Zustand ----------------------------------------------------------------
+local map = MapBuilder.build()
+local plots = map.Plots
+local rng = Random.new()
+local function rand(): number
+	return rng:NextNumber()
+end
+
+local money = {} -- [Player] = Zahl
+local rebirths = {} -- [Player] = Zahl
+local canSave = {} -- [Player] = true, wenn das Laden geklappt hat
+local playerPlot = {} -- [Player] = plot
+local carrying = {} -- [Player] = Infos zum geklauten Scooter
+local lastGlove = {} -- [Player] = Zeit
+local streetScooters = {} -- Liste von Scooter-Einträgen
+
+local function notify(player: Player, text: string, kind: string?)
+	NotifyRemote:FireClient(player, text, kind or "info")
+end
+
+local function notifyAll(text: string, kind: string?)
+	NotifyRemote:FireAllClients(text, kind or "info")
+end
+
+local function isRush(): boolean
+	return now() < (ReplicatedStorage:GetAttribute("RushUntil") or 0)
+end
+
+local function isLocked(plot): boolean
+	return now() < plot.LockedUntil
+end
+
+local function setMoney(player: Player, value: number)
+	money[player] = value
+	player:SetAttribute("Money", value)
+	local stats = player:FindFirstChild("leaderstats")
+	local cash = stats and stats:FindFirstChild("Gäld")
+	if cash then
+		cash.Value = math.floor(value)
+	end
+end
+
+local function addMoney(player: Player, delta: number)
+	setMoney(player, (money[player] or 0) + delta)
+end
+
+local function setRebirths(player: Player, value: number)
+	rebirths[player] = value
+	player:SetAttribute("Rebirths", value)
+	player:SetAttribute("RebirthCost", Config.rebirthCost(value))
+	local stats = player:FindFirstChild("leaderstats")
+	local rb = stats and stats:FindFirstChild("Rebirths")
+	if rb then
+		rb.Value = value
+	end
+end
+
+local function getCharacterParts(player: Player)
+	local character = player.Character
+	if not character then
+		return nil
+	end
+	local hrp = character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid or humanoid.Health <= 0 then
+		return nil
+	end
+	return character, hrp, humanoid
+end
+
+-- Scooter-Einträge ---------------------------------------------------------
+-- Ein Eintrag (rec) hält das Modell und den Zustand eines Scooters:
+--   State = "Street" | "Moving" | "Parked" | "Carried" | "Gone"
+--   Plot, PadIndex = wo er parkiert ist (beim Klauen: woher er kommt)
+
+local function freePad(plot): number?
+	for i, pad in plot.Pads do
+		if pad.Scooter == nil and pad.Reserved == nil then
+			return i
+		end
+	end
+	return nil
+end
+
+local function countScooters(plot): number
+	local n = 0
+	for _, pad in plot.Pads do
+		if pad.Scooter or pad.Reserved then
+			n += 1
+		end
+	end
+	return n
+end
+
+local function clearPrompts(rec)
+	for _, child in rec.PromptAttachment:GetChildren() do
+		if child:IsA("ProximityPrompt") then
+			child:Destroy()
+		end
+	end
+end
+
+local function makePrompt(name: string, action: string, object: string, hold: number)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.Name = name
+	prompt.ActionText = action
+	prompt.ObjectText = object
+	prompt.HoldDuration = hold
+	prompt.MaxActivationDistance = 9
+	prompt.RequiresLineOfSight = false
+	prompt.Style = Enum.ProximityPromptStyle.Default
+	return prompt
+end
+
+local function destroyRec(rec)
+	if rec.State == "Gone" then
+		return
+	end
+	rec.State = "Gone"
+	if rec.Tween then
+		rec.Tween:Cancel()
+	end
+	rec.Model:Destroy()
+end
+
+local function createScooter(id: string, mutation: string?)
+	local def = Config.getScooter(id)
+	local mut = Config.getMutation(mutation)
+	local model = ScooterBuilder.build(def, mut, def.Rarity)
+	local rec = {
+		Model = model,
+		Root = model.PrimaryPart,
+		Id = id,
+		Mutation = mutation,
+		Def = def,
+		State = "None",
+	}
+	local attachment = Instance.new("Attachment")
+	attachment.Name = "PromptAttachment"
+	attachment.Position = Vector3.new(0, 2.5, 0)
+	attachment.Parent = rec.Root
+	rec.PromptAttachment = attachment
+	model:SetAttribute("ScooterId", id)
+	model:SetAttribute("Mutation", mutation)
+	model:SetAttribute("OwnerUserId", 0)
+	return rec
+end
+
+local steal, sell -- weiter unten definiert
+
+local function park(rec, plot, padIndex: number)
+	local pad = plot.Pads[padIndex]
+	rec.State = "Parked"
+	rec.Plot = plot
+	rec.PadIndex = padIndex
+	pad.Scooter = rec
+	pad.Reserved = nil
+	rec.Root.Anchored = true
+	rec.Model:PivotTo(pad.CFrame)
+	rec.Model:SetAttribute("State", "Parked")
+
+	local owner = plot.Owner
+	local ownerId = if owner then owner.UserId else 0
+	rec.Model:SetAttribute("OwnerUserId", ownerId)
+	local income = Config.income(rec.Id, rec.Mutation, if owner then rebirths[owner] or 0 else 0)
+	ScooterBuilder.setInfo(rec.Model, Format.money(income) .. "/s")
+
+	clearPrompts(rec)
+	local stealPrompt = makePrompt("StealPrompt", "Klaue!", rec.Def.Name, 1.2)
+	stealPrompt:SetAttribute("Kind", "Steal")
+	stealPrompt:SetAttribute("OwnerUserId", ownerId)
+	CollectionService:AddTag(stealPrompt, "OwnerPrompt")
+	stealPrompt.Triggered:Connect(function(player)
+		steal(player, rec)
+	end)
+	stealPrompt.Parent = rec.PromptAttachment
+
+	local sellPrompt = makePrompt("SellPrompt", "Verchaufe " .. Format.money(Config.sellPrice(rec.Id, rec.Mutation)), rec.Def.Name, 1)
+	sellPrompt:SetAttribute("Kind", "Sell")
+	sellPrompt:SetAttribute("OwnerUserId", ownerId)
+	CollectionService:AddTag(sellPrompt, "OwnerPrompt")
+	sellPrompt.Triggered:Connect(function(player)
+		sell(player, rec)
+	end)
+	sellPrompt.Parent = rec.PromptAttachment
+end
+
+-- Fährt den Scooter Punkt für Punkt ab und ruft danach onDone auf.
+local function driveAlong(rec, points, onDone)
+	local index = 0
+	local function step()
+		if rec.State ~= "Moving" then
+			return
+		end
+		index += 1
+		local target = points[index]
+		if not target then
+			onDone()
+			return
+		end
+		local from = rec.Root.Position
+		local flat = Vector3.new(target.X, from.Y, target.Z)
+		local facing = rec.Root.CFrame
+		if (flat - from).Magnitude > 0.05 then
+			facing = CFrame.lookAt(from, flat)
+		end
+		rec.Root.CFrame = facing
+		local goal = CFrame.lookAt(target, target + facing.LookVector)
+		local duration = math.max((target - from).Magnitude / Config.DRIVE_SPEED, 0.05)
+		local tween = TweenService:Create(rec.Root, TweenInfo.new(duration, Enum.EasingStyle.Linear), { CFrame = goal })
+		rec.Tween = tween
+		tween.Completed:Connect(function(state)
+			if state == Enum.PlaybackState.Completed then
+				step()
+			end
+		end)
+		tween:Play()
+	end
+	step()
+end
+
+-- Strasse ----------------------------------------------------------------
+local function streetCFrame(rec): CFrame
+	local pos = Vector3.new(rec.X, map.StreetY, rec.Lane.Z)
+	return CFrame.lookAt(pos, pos + Vector3.new(rec.Lane.Dir, 0, 0))
+end
+
+local function buy(player: Player, rec)
+	if rec.State ~= "Street" then
+		return
+	end
+	local plot = playerPlot[player]
+	if not plot then
+		notify(player, "Du hesch kei Garage.", "bad")
+		return
+	end
+	local price = Config.price(rec.Id, rec.Mutation)
+	if (money[player] or 0) < price then
+		notify(player, "Nöd gnueg Gäld! " .. rec.Def.Name .. " choschtet " .. Format.money(price) .. ".", "bad")
+		return
+	end
+	local padIndex = freePad(plot)
+	if not padIndex then
+		notify(player, "Dini Garage isch voll! Verchauf zerscht en Scooter.", "bad")
+		return
+	end
+
+	addMoney(player, -price)
+	rec.State = "Moving"
+	rec.Model:SetAttribute("State", "Moving")
+	rec.Model:SetAttribute("OwnerUserId", player.UserId)
+	rec.Plot = plot
+	rec.PadIndex = padIndex
+	plot.Pads[padIndex].Scooter = rec
+	clearPrompts(rec)
+	ScooterBuilder.setInfo(rec.Model, "→ " .. player.DisplayName)
+	notify(player, "Kauft: " .. rec.Def.Name .. "! Er fahrt i dini Garage.", "good")
+
+	local padPos = plot.Pads[padIndex].CFrame.Position
+	local points = {
+		Vector3.new(plot.EntranceOutside.X, map.StreetY, rec.Lane.Z),
+		plot.EntranceOutside,
+		plot.EntranceInside,
+		padPos,
+	}
+	driveAlong(rec, points, function()
+		park(rec, plot, padIndex)
+	end)
+end
+
+local function spawnStreetScooter(startX: number?)
+	local luck = if isRush() then Config.RUSH_LUCK else 1
+	local id = Config.pickScooter(rand, luck)
+	local mutation = Config.pickMutation(rand, luck)
+	local rec = createScooter(id, mutation)
+	local lane = map.Lanes[rng:NextInteger(1, #map.Lanes)]
+	rec.Lane = lane
+	rec.X = startX or (-lane.Dir * map.StreetHalfLength)
+	rec.State = "Street"
+	rec.Model:SetAttribute("State", "Street")
+	rec.Model:PivotTo(streetCFrame(rec))
+
+	local price = Config.price(id, mutation)
+	ScooterBuilder.setInfo(rec.Model, Format.money(price))
+	local prompt = makePrompt("BuyPrompt", "Kaufe " .. Format.money(price), rec.Def.Name, 0)
+	prompt.Triggered:Connect(function(player)
+		buy(player, rec)
+	end)
+	prompt.Parent = rec.PromptAttachment
+
+	rec.Model.Parent = map.ScooterFolder
+	table.insert(streetScooters, rec)
+
+	if rec.Def.Rarity >= 6 or mutation == "regeboge" then
+		local label = Config.Rarities[rec.Def.Rarity].Name
+		local mut = Config.getMutation(mutation)
+		if mut then
+			label = mut.Name .. " " .. label
+		end
+		notifyAll("🚨 " .. label .. "e Scooter uf de Strass: " .. rec.Def.Name .. "!", "event")
+	end
+end
+
+local function updateStreet(dt: number)
+	for i = #streetScooters, 1, -1 do
+		local rec = streetScooters[i]
+		if rec.State ~= "Street" then
+			table.remove(streetScooters, i)
+		else
+			rec.X += rec.Lane.Dir * Config.STREET_SPEED * dt
+			if math.abs(rec.X) > map.StreetHalfLength + 1 then
+				destroyRec(rec)
+				table.remove(streetScooters, i)
+			else
+				rec.Root.CFrame = streetCFrame(rec)
+			end
+		end
+	end
+end
+
+-- Klauen -------------------------------------------------------------------
+local function stopCarry(player: Player)
+	local info = carrying[player]
+	if not info then
+		return nil
+	end
+	carrying[player] = nil
+	if info.Weld then
+		info.Weld:Destroy()
+	end
+	local humanoid = info.Humanoid
+	if humanoid and humanoid.Parent then
+		humanoid.WalkSpeed = Config.WALK_SPEED
+		humanoid.HipHeight = info.OldHipHeight
+	end
+	info.Rec.Root.Anchored = true
+	player:SetAttribute("Carrying", nil)
+	player:SetAttribute("Battery", nil)
+	local myPlot = playerPlot[player]
+	if myPlot then
+		local pad = myPlot.Pads[info.PadIndex]
+		if pad.Reserved == info.Rec then
+			pad.Reserved = nil
+		end
+	end
+	return info
+end
+
+-- Scooter zurück zum Besitzer (oder weg, wenn der Besitzer weg ist).
+local function returnHome(rec)
+	local plot = rec.Plot
+	if plot and plot.Owner and plot.Pads[rec.PadIndex].Scooter == rec then
+		park(rec, plot, rec.PadIndex)
+	else
+		destroyRec(rec)
+	end
+end
+
+local function dropCarry(player: Player, message: string?)
+	local info = stopCarry(player)
+	if not info then
+		return
+	end
+	returnHome(info.Rec)
+	if message then
+		notify(player, message, "bad")
+	end
+end
+
+local function deliverCarry(player: Player)
+	local info = carrying[player]
+	local myPlot = playerPlot[player]
+	if not info or not myPlot then
+		return
+	end
+	local padIndex = info.PadIndex
+	stopCarry(player)
+	local rec = info.Rec
+	local origin = rec.Plot
+	local victim = origin and origin.Owner
+	if origin and origin.Pads[rec.PadIndex].Scooter == rec then
+		origin.Pads[rec.PadIndex].Scooter = nil
+	end
+	park(rec, myPlot, padIndex)
+	notify(player, "Klaut! " .. rec.Def.Name .. " ghört jetzt dir! 😎", "good")
+	if victim and victim ~= player then
+		notify(victim, player.DisplayName .. " het din " .. rec.Def.Name .. " gklaut! 😡", "bad")
+	end
+end
+
+function steal(player: Player, rec)
+	if rec.State ~= "Parked" then
+		return
+	end
+	local plot = rec.Plot
+	if not plot or plot.Owner == nil or plot.Owner == player then
+		return
+	end
+	if carrying[player] then
+		notify(player, "Du fahrsch scho en Scooter!", "bad")
+		return
+	end
+	if isLocked(plot) then
+		notify(player, "Die Garage isch abgschlosse! 🔒", "bad")
+		return
+	end
+	local myPlot = playerPlot[player]
+	if not myPlot then
+		return
+	end
+	local padIndex = freePad(myPlot)
+	if not padIndex then
+		notify(player, "Dini Garage isch voll! Verchauf zerscht en Scooter.", "bad")
+		return
+	end
+	local _, hrp, humanoid = getCharacterParts(player)
+	if not hrp or (hrp.Position - rec.Root.Position).Magnitude > 16 then
+		return
+	end
+
+	myPlot.Pads[padIndex].Reserved = rec
+	clearPrompts(rec)
+	rec.State = "Carried"
+	rec.Model:SetAttribute("State", "Carried")
+
+	-- Den Scooter unter die Füsse schweissen und den Spieler etwas anheben.
+	local oldHipHeight = humanoid.HipHeight
+	local below = 3
+	if humanoid.RigType == Enum.HumanoidRigType.R15 then
+		humanoid.HipHeight = oldHipHeight + Config.DECK_HEIGHT
+		below = humanoid.HipHeight + hrp.Size.Y / 2
+	end
+	rec.Root.Anchored = false
+	rec.Model:PivotTo(hrp.CFrame * CFrame.new(0, -below, 0))
+	local weld = Instance.new("WeldConstraint")
+	weld.Part0 = hrp
+	weld.Part1 = rec.Root
+	weld.Parent = rec.Root
+	humanoid.WalkSpeed = Config.RIDE_SPEED
+
+	carrying[player] = {
+		Rec = rec,
+		Battery = 1,
+		Duration = Config.batterySeconds(rec.Def.Rarity),
+		Weld = weld,
+		Humanoid = humanoid,
+		OldHipHeight = oldHipHeight,
+		PadIndex = padIndex,
+	}
+	player:SetAttribute("Carrying", rec.Def.Name)
+	player:SetAttribute("Battery", 1)
+
+	notify(player, "Fahr schnell i dini Garage, bevor de Akku leer isch! 🔋", "info")
+	notify(plot.Owner, "🚨 " .. player.DisplayName .. " klaut din " .. rec.Def.Name .. "! Schubs en abe!", "bad")
+end
+
+function sell(player: Player, rec)
+	if rec.State ~= "Parked" or not rec.Plot or rec.Plot.Owner ~= player then
+		return
+	end
+	local value = Config.sellPrice(rec.Id, rec.Mutation)
+	rec.Plot.Pads[rec.PadIndex].Scooter = nil
+	destroyRec(rec)
+	addMoney(player, value)
+	notify(player, rec.Def.Name .. " verchauft für " .. Format.money(value) .. ".", "good")
+end
+
+local lastBatteryUpdate = 0
+local function updateCarrying(dt: number)
+	local sendBattery = now() - lastBatteryUpdate > 0.1
+	if sendBattery then
+		lastBatteryUpdate = now()
+	end
+	for player, info in carrying do
+		local character, hrp, humanoid = getCharacterParts(player)
+		if not character or humanoid ~= info.Humanoid then
+			dropCarry(player, "Du hesch de Scooter verlore!")
+		else
+			info.Battery -= dt / info.Duration
+			local myPlot = playerPlot[player]
+			if myPlot and MapBuilder.isInPlot(myPlot, hrp.Position) then
+				deliverCarry(player)
+			elseif info.Battery <= 0 then
+				dropCarry(player, "🔋 Akku leer! De Scooter fahrt hei.")
+			elseif sendBattery then
+				player:SetAttribute("Battery", info.Battery)
+			end
+		end
+	end
+end
+
+-- Schubser (Werkzeug) ------------------------------------------------------
+local function onGlove(player: Player, tool: Tool)
+	local t = now()
+	if (lastGlove[player] or 0) + Config.GLOVE_COOLDOWN > t then
+		return
+	end
+	lastGlove[player] = t
+	local _, hrp = getCharacterParts(player)
+	if not hrp then
+		return
+	end
+
+	-- kleiner "Schlag": Griff kurz nach vorne
+	tool.Grip = CFrame.new(0, 0, 1.2)
+	task.delay(0.15, function()
+		tool.Grip = CFrame.new()
+	end)
+
+	for _, other in Players:GetPlayers() do
+		if other ~= player then
+			local _, otherHrp = getCharacterParts(other)
+			if otherHrp then
+				local offset = otherHrp.Position - hrp.Position
+				local flat = Vector3.new(offset.X, 0, offset.Z)
+				local dist = offset.Magnitude
+				if dist <= Config.GLOVE_RANGE and flat.Magnitude > 0.01 then
+					local dir = flat.Unit
+					if dir:Dot(hrp.CFrame.LookVector) > 0.2 or dist < 4 then
+						KnockbackRemote:FireClient(other, dir * Config.GLOVE_PUSH + Vector3.new(0, Config.GLOVE_LIFT, 0))
+						if carrying[other] then
+							dropCarry(other, player.DisplayName .. " het di vom Scooter gschubst! 💥")
+							notify(player, "Erwischt! De Scooter isch wieder dihei. 💪", "good")
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+local function giveGlove(player: Player)
+	local backpack = player:FindFirstChildOfClass("Backpack") or player:WaitForChild("Backpack", 5)
+	if not backpack or backpack:FindFirstChild("Schubser") then
+		return
+	end
+	local tool = Instance.new("Tool")
+	tool.Name = "Schubser"
+	tool.ToolTip = "Schubs Diebe vom Scooter!"
+	tool.CanBeDropped = false
+	local handle = Instance.new("Part")
+	handle.Name = "Handle"
+	handle.Shape = Enum.PartType.Ball
+	handle.Size = Vector3.new(1.5, 1.5, 1.5)
+	handle.Color = Color3.fromRGB(220, 30, 30)
+	handle.Material = Enum.Material.SmoothPlastic
+	handle.CanCollide = false
+	handle.Massless = true
+	handle.Parent = tool
+	tool.Activated:Connect(function()
+		onGlove(player, tool)
+	end)
+	tool.Parent = backpack
+end
+
+-- Garagen ----------------------------------------------------------------
+local function setSign(plot)
+	local text = if plot.Owner then "🛴 " .. plot.Owner.DisplayName else "Frei"
+	for _, label in plot.SignLabels do
+		label.Text = text
+	end
+end
+
+local function tryLock(plot)
+	local t = now()
+	if t < plot.LockReadyAt then
+		return
+	end
+	plot.LockedUntil = t + Config.LOCK_DURATION
+	plot.LockReadyAt = plot.LockedUntil + Config.LOCK_COOLDOWN
+	if plot.Owner then
+		plot.Owner:SetAttribute("LockedUntil", plot.LockedUntil)
+		plot.Owner:SetAttribute("LockReadyAt", plot.LockReadyAt)
+		notify(plot.Owner, "🔒 Garage abgschlosse für " .. Config.LOCK_DURATION .. " Sekunde!", "good")
+	end
+end
+
+local function clearPlotScooters(plot)
+	for _, pad in plot.Pads do
+		local rec = pad.Scooter
+		if rec then
+			if rec.State == "Carried" then
+				rec.Plot = nil -- der Dieb darf ihn trotzdem heimbringen
+			else
+				destroyRec(rec)
+			end
+		end
+		pad.Scooter = nil
+		pad.Stored = 0
+		pad.CollectLabel.Text = ""
+	end
+end
+
+local function assignPlot(player: Player)
+	for _, plot in plots do
+		if plot.Owner == nil then
+			plot.Owner = player
+			plot.LockedUntil = 0
+			plot.LockReadyAt = 0
+			plot.Gate:SetAttribute("OwnerUserId", player.UserId)
+			playerPlot[player] = plot
+			player:SetAttribute("PlotIndex", plot.Index)
+			player:SetAttribute("LockedUntil", 0)
+			player:SetAttribute("LockReadyAt", 0)
+			setSign(plot)
+			return plot
+		end
+	end
+	return nil
+end
+
+for _, plot in plots do
+	setSign(plot)
+	plot.LockButton.Touched:Connect(function(hit)
+		local player = Players:GetPlayerFromCharacter(hit.Parent)
+		if player and player == plot.Owner then
+			tryLock(plot)
+		end
+	end)
+	for _, pad in plot.Pads do
+		pad.Collect.Touched:Connect(function(hit)
+			local player = Players:GetPlayerFromCharacter(hit.Parent)
+			if not player or player ~= plot.Owner or pad.Stored < 1 then
+				return
+			end
+			local t = now()
+			if t - pad.LastCollect < 0.3 then
+				return
+			end
+			pad.LastCollect = t
+			local amount = math.floor(pad.Stored)
+			pad.Stored -= amount
+			addMoney(player, amount)
+			pad.CollectLabel.Text = ""
+			PopupRemote:FireClient(player, "+" .. Format.money(amount), pad.Collect.Position + Vector3.new(0, 3, 0))
+		end)
+	end
+end
+
+-- Spieler ------------------------------------------------------------------
+local function saveData(player: Player)
+	if not canSave[player] then
+		return
+	end
+	local list = {}
+	local plot = playerPlot[player]
+	if plot then
+		for _, pad in plot.Pads do
+			local rec = pad.Scooter
+			if rec and (rec.State == "Parked" or rec.State == "Moving") then
+				table.insert(list, { Id = rec.Id, Mut = rec.Mutation })
+			end
+		end
+	end
+	PlayerData.save(player, {
+		Money = math.floor(money[player] or 0),
+		Rebirths = rebirths[player] or 0,
+		Scooters = list,
+	})
+end
+
+local function onCharacter(player: Player, character: Model)
+	local humanoid = character:WaitForChild("Humanoid", 10)
+	local hrp = character:WaitForChild("HumanoidRootPart", 10)
+	if not humanoid or not hrp then
+		return
+	end
+	humanoid.WalkSpeed = Config.WALK_SPEED
+	local plot = playerPlot[player]
+	if plot then
+		task.wait()
+		character:PivotTo(plot.SpawnCFrame)
+	end
+	giveGlove(player)
+end
+
+local function onPlayerAdded(player: Player)
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local cash = Instance.new("NumberValue")
+	cash.Name = "Gäld"
+	cash.Parent = stats
+	local rb = Instance.new("IntValue")
+	rb.Name = "Rebirths"
+	rb.Parent = stats
+	stats.Parent = player
+
+	local data, ok = PlayerData.load(player)
+	if not player.Parent then
+		return -- schon wieder weg
+	end
+	canSave[player] = ok
+	setRebirths(player, data.Rebirths)
+	setMoney(player, data.Money)
+
+	local plot = assignPlot(player)
+	if plot then
+		for i, saved in data.Scooters do
+			if i > #plot.Pads then
+				break
+			end
+			local rec = createScooter(saved.Id, saved.Mut)
+			rec.Model.Parent = map.ScooterFolder
+			park(rec, plot, i)
+		end
+	else
+		notify(player, "Alli Garage sind bsetzt. Du chasch trotzdem umeluege!", "bad")
+	end
+
+	player.CharacterAdded:Connect(function(character)
+		onCharacter(player, character)
+	end)
+	if player.Character then
+		task.spawn(onCharacter, player, player.Character)
+	end
+	notify(player, "Willkomme bi Scooter-Klau! 🛴", "event")
+end
+
+local function onPlayerRemoving(player: Player)
+	if carrying[player] then
+		dropCarry(player)
+	end
+	saveData(player)
+	local plot = playerPlot[player]
+	if plot then
+		clearPlotScooters(plot)
+		plot.Owner = nil
+		plot.LockedUntil = 0
+		plot.LockReadyAt = 0
+		plot.Gate:SetAttribute("OwnerUserId", 0)
+		setSign(plot)
+	end
+	playerPlot[player] = nil
+	money[player] = nil
+	rebirths[player] = nil
+	canSave[player] = nil
+	lastGlove[player] = nil
+end
+
+Players.PlayerAdded:Connect(onPlayerAdded)
+Players.PlayerRemoving:Connect(onPlayerRemoving)
+for _, player in Players:GetPlayers() do
+	task.spawn(onPlayerAdded, player)
+end
+
+game:BindToClose(function()
+	for _, player in Players:GetPlayers() do
+		saveData(player)
+	end
+end)
+
+RebirthRemote.OnServerEvent:Connect(function(player)
+	local count = rebirths[player] or 0
+	local cost = Config.rebirthCost(count)
+	if (money[player] or 0) < cost then
+		notify(player, "Für Rebirth bruchsch " .. Format.money(cost) .. ".", "bad")
+		return
+	end
+	if carrying[player] then
+		dropCarry(player)
+	end
+	local plot = playerPlot[player]
+	if plot then
+		clearPlotScooters(plot)
+	end
+	setRebirths(player, count + 1)
+	setMoney(player, Config.START_MONEY)
+	notify(
+		player,
+		"♻️ Rebirth! Dis Iikomme isch jetzt x" .. Config.rebirthMult(count + 1) .. ".",
+		"event"
+	)
+end)
+
+-- Schleifen ---------------------------------------------------------------
+RunService.Heartbeat:Connect(function(dt)
+	updateStreet(dt)
+	updateCarrying(dt)
+end)
+
+-- Geld verdienen (jede Sekunde)
+task.spawn(function()
+	while true do
+		task.wait(1)
+		for _, plot in plots do
+			local owner = plot.Owner
+			if owner then
+				local total = 0
+				for _, pad in plot.Pads do
+					local rec = pad.Scooter
+					if rec and rec.State == "Parked" then
+						local income = Config.income(rec.Id, rec.Mutation, rebirths[owner] or 0)
+						pad.Stored += income
+						total += income
+					end
+					pad.CollectLabel.Text = if pad.Stored >= 1 then Format.money(pad.Stored) else ""
+				end
+				owner:SetAttribute("Income", total)
+				owner:SetAttribute("ScooterCount", countScooters(plot))
+			end
+		end
+	end
+end)
+
+-- Schloss, Tor und Rauswerfen (5x pro Sekunde)
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local t = now()
+		for _, plot in plots do
+			local locked = isLocked(plot)
+			if plot.Gate:GetAttribute("Locked") ~= locked then
+				plot.Gate:SetAttribute("Locked", locked)
+				plot.Gate.Transparency = if locked then 0.45 else 1
+			end
+			if not plot.Owner then
+				plot.LockLabel.Text = ""
+				plot.LockButton.Color = Color3.fromRGB(120, 120, 120)
+			elseif locked then
+				plot.LockLabel.Text = "🔒 Gschlosse " .. Format.time(plot.LockedUntil - t)
+				plot.LockButton.Color = Color3.fromRGB(255, 70, 70)
+			elseif t < plot.LockReadyAt then
+				plot.LockLabel.Text = "⏳ Schloss lädt " .. Format.time(plot.LockReadyAt - t)
+				plot.LockButton.Color = Color3.fromRGB(255, 170, 40)
+			else
+				plot.LockLabel.Text = "🔒 Druf stah = abschliesse"
+				plot.LockButton.Color = Color3.fromRGB(60, 220, 90)
+			end
+
+			-- Fremde, die in einer abgeschlossenen Garage stehen, fliegen raus.
+			if locked then
+				for _, player in Players:GetPlayers() do
+					if player ~= plot.Owner then
+						local character, hrp = getCharacterParts(player)
+						if character and MapBuilder.isInPlot(plot, hrp.Position) then
+							character:PivotTo(plot.EjectCFrame)
+						end
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- Stosszeit: mehr und seltenere Scooter
+task.spawn(function()
+	while true do
+		task.wait(Config.RUSH_EVERY)
+		ReplicatedStorage:SetAttribute("RushUntil", now() + Config.RUSH_DURATION)
+		MapBuilder.setRush(map, true)
+		notifyAll("🚦 STOSSZYT! Meh und seltneri Scooter für " .. Config.RUSH_DURATION .. " Sekunde!", "event")
+		task.wait(Config.RUSH_DURATION)
+		MapBuilder.setRush(map, false)
+	end
+end)
+
+-- Neue Scooter auf die Strasse
+for _ = 1, 14 do
+	spawnStreetScooter(rng:NextNumber(-map.StreetHalfLength, map.StreetHalfLength))
+end
+task.spawn(function()
+	while true do
+		task.wait(if isRush() then Config.SPAWN_INTERVAL * Config.RUSH_SPAWN_FACTOR else Config.SPAWN_INTERVAL)
+		spawnStreetScooter()
+	end
+end)
+
+-- Automatisch speichern
+task.spawn(function()
+	while true do
+		task.wait(60)
+		for _, player in Players:GetPlayers() do
+			saveData(player)
+		end
+	end
+end)
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX00000009">
+				<Properties>
+					<string name="Name">MapBuilder</string>
+					<ProtectedString name="Source"><![CDATA[-- Baut die ganze Welt per Code: Wiese, Strasse, Trottoir, Laternen und
+-- 8 Garagen (4 auf jeder Strassenseite). Man braucht also keine fertige Map.
+--
+-- Jede Garage hat ein eigenes Koordinatensystem (plot.CFrame): -Z zeigt zur
+-- Strasse (Eingang), +Z nach hinten. Die Garage ist 56 breit und 60 tief.
+
+local CollectionService = game:GetService("CollectionService")
+local Lighting = game:GetService("Lighting")
+
+local MapBuilder = {}
+
+local PLOT_COUNT = 8
+local PLOT_W = 56
+local PLOT_D = 60
+local STREET_LENGTH = 460
+local STREET_Y = 0.2 -- Oberkante der Strasse
+local FLOOR_Y = 0.5 -- Oberkante Trottoir und Garagenboden
+local PAD_Y = 0.8 -- Oberkante Parkplatz
+
+local PLOT_COLORS = {
+	{ 255, 140, 140 },
+	{ 255, 200, 120 },
+	{ 250, 240, 130 },
+	{ 150, 230, 140 },
+	{ 130, 210, 255 },
+	{ 170, 150, 255 },
+	{ 240, 150, 230 },
+	{ 200, 200, 200 },
+}
+
+local PAD_X = { -20, -10, 0, 10, 20 }
+local PAD_ROWS = { 6, 22 }
+
+local LAMP_NORMAL = Color3.fromRGB(255, 230, 170)
+local LAMP_RUSH = Color3.fromRGB(255, 60, 40)
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+-- Erstellt ein verankertes Teil. "Parent" wird zuletzt gesetzt.
+local function part(props)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	local parent = props.Parent
+	for key, value in props do
+		if key ~= "Parent" then
+			p[key] = value
+		end
+	end
+	p.Parent = parent
+	return p
+end
+
+local function billboard(adornee, size, offset, textColor)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = size
+	gui.StudsOffset = offset
+	gui.MaxDistance = 90
+	gui.Adornee = adornee
+	gui.Parent = adornee
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = textColor
+	label.TextStrokeTransparency = 0.2
+	label.Text = ""
+	label.Parent = gui
+	return label
+end
+
+local function surfaceLabel(partInstance, face)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.Parent = partInstance
+	local label = Instance.new("TextLabel")
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.fromScale(1, 1)
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Text = ""
+	label.Parent = gui
+	return label
+end
+
+local function buildPlot(folder, index)
+	local side = if index <= PLOT_COUNT / 2 then 1 else -1
+	local column = (index - 1) % (PLOT_COUNT / 2)
+	local cx = -105 + column * 70
+	local cz = side * (18 + PLOT_D / 2)
+	local cf = CFrame.new(cx, 0, cz)
+	if side == -1 then
+		cf = cf * CFrame.Angles(0, math.pi, 0)
+	end
+
+	local plotFolder = Instance.new("Folder")
+	plotFolder.Name = "Garage" .. index
+	plotFolder.Parent = folder
+
+	local color = rgb(PLOT_COLORS[index])
+	local wallColor = color:Lerp(Color3.new(0, 0, 0), 0.35)
+
+	local function at(x, y, z)
+		return cf * CFrame.new(x, y, z)
+	end
+
+	part({ Name = "Boden", Size = Vector3.new(PLOT_W, 1, PLOT_D), CFrame = at(0, 0, 0), Color = color, Parent = plotFolder })
+
+	local wallH = 7
+	local wallY = FLOOR_Y + wallH / 2
+	local walls = {
+		{ Vector3.new(PLOT_W, wallH, 1), at(0, wallY, PLOT_D / 2 - 0.5) },
+		{ Vector3.new(1, wallH, PLOT_D), at(-PLOT_W / 2 + 0.5, wallY, 0) },
+		{ Vector3.new(1, wallH, PLOT_D), at(PLOT_W / 2 - 0.5, wallY, 0) },
+		{ Vector3.new(20, wallH, 1), at(-18, wallY, -PLOT_D / 2 + 0.5) },
+		{ Vector3.new(20, wallH, 1), at(18, wallY, -PLOT_D / 2 + 0.5) },
+	}
+	for _, w in walls do
+		part({ Name = "Wand", Size = w[1], CFrame = w[2], Color = wallColor, Material = Enum.Material.Brick, Parent = plotFolder })
+	end
+
+	-- Lasertor im Eingang: sichtbar und (für Fremde) fest, wenn abgeschlossen.
+	local gate = part({
+		Name = "Tor",
+		Size = Vector3.new(16, wallH, 0.4),
+		CFrame = at(0, wallY, -PLOT_D / 2 + 0.5),
+		Color = Color3.fromRGB(255, 40, 40),
+		Material = Enum.Material.Neon,
+		Transparency = 1,
+		CanCollide = false,
+		CanQuery = false,
+		CastShadow = false,
+		Parent = plotFolder,
+	})
+	gate:SetAttribute("Locked", false)
+	gate:SetAttribute("OwnerUserId", 0)
+	CollectionService:AddTag(gate, "PlotGate")
+
+	-- Schild über dem Eingang
+	local sign = part({
+		Name = "Schild",
+		Size = Vector3.new(18, 3.5, 0.6),
+		CFrame = at(0, FLOOR_Y + wallH + 1.75, -PLOT_D / 2 + 0.5),
+		Color = Color3.fromRGB(60, 45, 35),
+		Material = Enum.Material.Wood,
+		Parent = plotFolder,
+	})
+	local signLabels = {
+		surfaceLabel(sign, Enum.NormalId.Front),
+		surfaceLabel(sign, Enum.NormalId.Back),
+	}
+
+	-- Schloss-Knopf gleich links nach dem Eingang
+	local lockButton = part({
+		Name = "Schloss",
+		Size = Vector3.new(5, 0.4, 5),
+		CFrame = at(-20, FLOOR_Y + 0.2, -24),
+		Color = Color3.fromRGB(60, 220, 90),
+		Material = Enum.Material.Neon,
+		Parent = plotFolder,
+	})
+	local lockLabel = billboard(lockButton, UDim2.fromOffset(200, 50), Vector3.new(0, 3, 0), Color3.new(1, 1, 1))
+
+	-- Parkplätze mit Kasse davor
+	local pads = {}
+	for _, z in PAD_ROWS do
+		for _, x in PAD_X do
+			local padPart = part({
+				Name = "Parkplatz",
+				Size = Vector3.new(8, 0.3, 8),
+				CFrame = at(x, PAD_Y - 0.15, z),
+				Color = Color3.fromRGB(235, 235, 240),
+				Parent = plotFolder,
+			})
+			part({
+				Name = "Ladekabel",
+				Size = Vector3.new(0.6, 2.2, 0.6),
+				CFrame = at(x + 3.4, PAD_Y + 1.1, z + 3.4),
+				Color = Color3.fromRGB(40, 40, 45),
+				Parent = plotFolder,
+			})
+			part({
+				Name = "Ladelicht",
+				Size = Vector3.new(0.7, 0.4, 0.7),
+				CFrame = at(x + 3.4, PAD_Y + 2.3, z + 3.4),
+				Color = Color3.fromRGB(80, 255, 120),
+				Material = Enum.Material.Neon,
+				Parent = plotFolder,
+			})
+			local collect = part({
+				Name = "Kasse",
+				Size = Vector3.new(6, 0.3, 2.5),
+				CFrame = at(x, PAD_Y - 0.15, z - 5.5),
+				Color = Color3.fromRGB(255, 215, 60),
+				Material = Enum.Material.Neon,
+				Parent = plotFolder,
+			})
+			local collectLabel = billboard(collect, UDim2.fromOffset(160, 40), Vector3.new(0, 2, 0), Color3.fromRGB(255, 240, 120))
+			table.insert(pads, {
+				Part = padPart,
+				CFrame = at(x, PAD_Y, z),
+				Collect = collect,
+				CollectLabel = collectLabel,
+				Scooter = nil,
+				Reserved = nil,
+				Stored = 0,
+				LastCollect = 0,
+			})
+		end
+	end
+
+	return {
+		Index = index,
+		CFrame = cf,
+		Color = color,
+		Gate = gate,
+		SignLabels = signLabels,
+		LockButton = lockButton,
+		LockLabel = lockLabel,
+		Pads = pads,
+		Owner = nil,
+		LockedUntil = 0,
+		LockReadyAt = 0,
+		SpawnCFrame = at(0, FLOOR_Y + 3, -18) * CFrame.Angles(0, math.pi, 0),
+		EjectCFrame = at(0, FLOOR_Y + 3, -36),
+		EntranceOutside = at(0, FLOOR_Y, -34).Position,
+		EntranceInside = at(0, FLOOR_Y, -24).Position,
+	}
+end
+
+function MapBuilder.build()
+	local folder = Instance.new("Folder")
+	folder.Name = "Map"
+
+	-- Licht und Himmel
+	Lighting.ClockTime = 16.5
+	Lighting.Brightness = 2
+	Lighting.OutdoorAmbient = Color3.fromRGB(140, 140, 150)
+
+	part({
+		Name = "Wiese",
+		Size = Vector3.new(560, 2, 320),
+		Position = Vector3.new(0, -1, 0),
+		Color = Color3.fromRGB(95, 170, 80),
+		Material = Enum.Material.Grass,
+		Parent = folder,
+	})
+	part({
+		Name = "Strass",
+		Size = Vector3.new(STREET_LENGTH, 0.4, 24),
+		Position = Vector3.new(0, STREET_Y - 0.2, 0),
+		Color = Color3.fromRGB(55, 55, 60),
+		Material = Enum.Material.Asphalt,
+		Parent = folder,
+	})
+	for x = -STREET_LENGTH / 2 + 7, STREET_LENGTH / 2 - 7, 14 do
+		part({
+			Name = "Mittellinie",
+			Size = Vector3.new(7, 0.05, 0.6),
+			Position = Vector3.new(x, STREET_Y + 0.02, 0),
+			Color = Color3.new(1, 1, 1),
+			CanCollide = false,
+			Parent = folder,
+		})
+	end
+	for _, z in { -15, 15 } do
+		part({
+			Name = "Trottoir",
+			Size = Vector3.new(STREET_LENGTH, 1, 6),
+			Position = Vector3.new(0, FLOOR_Y - 0.5, z),
+			Color = Color3.fromRGB(175, 175, 170),
+			Material = Enum.Material.Concrete,
+			Parent = folder,
+		})
+	end
+
+	-- Laternen (werden in der Stosszeit rot)
+	local lamps = {}
+	for x = -200, 200, 40 do
+		for _, z in { -16.5, 16.5 } do
+			local toStreet = if z > 0 then -1 else 1
+			part({
+				Name = "Laterne",
+				Size = Vector3.new(0.6, 12, 0.6),
+				Position = Vector3.new(x, FLOOR_Y + 6, z),
+				Color = Color3.fromRGB(50, 50, 55),
+				Material = Enum.Material.Metal,
+				Parent = folder,
+			})
+			part({
+				Name = "Arm",
+				Size = Vector3.new(0.4, 0.4, 3.5),
+				Position = Vector3.new(x, FLOOR_Y + 12, z + toStreet * 1.6),
+				Color = Color3.fromRGB(50, 50, 55),
+				Material = Enum.Material.Metal,
+				Parent = folder,
+			})
+			local lamp = part({
+				Name = "Lampe",
+				Size = Vector3.new(1.6, 0.5, 1.6),
+				Position = Vector3.new(x, FLOOR_Y + 11.7, z + toStreet * 3.2),
+				Color = LAMP_NORMAL,
+				Material = Enum.Material.Neon,
+				CanCollide = false,
+				Parent = folder,
+			})
+			local light = Instance.new("PointLight")
+			light.Range = 28
+			light.Brightness = 1.2
+			light.Color = LAMP_NORMAL
+			light.Parent = lamp
+			table.insert(lamps, lamp)
+		end
+	end
+
+	-- Startpunkt (danach werden alle in ihre Garage teleportiert)
+	local spawn = Instance.new("SpawnLocation")
+	spawn.Name = "Start"
+	spawn.Anchored = true
+	spawn.Neutral = true
+	spawn.Duration = 0
+	spawn.Size = Vector3.new(6, 1, 6)
+	spawn.Position = Vector3.new(0, FLOOR_Y - 0.4, 15)
+	spawn.Transparency = 1
+	spawn.CanCollide = false
+	spawn.Parent = folder
+
+	local plots = {}
+	for i = 1, PLOT_COUNT do
+		plots[i] = buildPlot(folder, i)
+	end
+
+	local scooterFolder = Instance.new("Folder")
+	scooterFolder.Name = "Scooter"
+	scooterFolder.Parent = folder
+
+	folder.Parent = workspace
+
+	return {
+		Folder = folder,
+		ScooterFolder = scooterFolder,
+		Plots = plots,
+		Lamps = lamps,
+		StreetY = STREET_Y,
+		StreetHalfLength = STREET_LENGTH / 2 - 5,
+		Lanes = {
+			{ Z = -6, Dir = 1 },
+			{ Z = 6, Dir = -1 },
+		},
+	}
+end
+
+function MapBuilder.isInPlot(plot, position: Vector3): boolean
+	local p = plot.CFrame:PointToObjectSpace(position)
+	return math.abs(p.X) < PLOT_W / 2 and math.abs(p.Z) < PLOT_D / 2 and p.Y > -5 and p.Y < 25
+end
+
+function MapBuilder.setRush(map, on: boolean)
+	local color = if on then LAMP_RUSH else LAMP_NORMAL
+	for _, lamp in map.Lamps do
+		lamp.Color = color
+		local light = lamp:FindFirstChildOfClass("PointLight")
+		if light then
+			light.Color = color
+		end
+	end
+end
+
+return MapBuilder
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX0000000A">
+				<Properties>
+					<string name="Name">PlayerData</string>
+					<ProtectedString name="Source"><![CDATA[-- Speichert Geld, Rebirths und die Scooter in der Garage (DataStore).
+-- Funktioniert nur in einem veröffentlichten Spiel, oder in Studio wenn
+-- "Enable Studio Access to API Services" eingeschaltet ist. Sonst startet
+-- man einfach jedes Mal neu, ohne Fehler.
+
+local DataStoreService = game:GetService("DataStoreService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local PlayerData = {}
+
+local store = nil
+pcall(function()
+	store = DataStoreService:GetDataStore("ScooterKlau_v1")
+end)
+
+local warned = false
+local function warnOnce(message)
+	if not warned then
+		warned = true
+		warn("[Scooter-Klau] Speichern geht nicht (in Studio normal): " .. tostring(message))
+	end
+end
+
+local function defaultData()
+	return { Money = Config.START_MONEY, Rebirths = 0, Scooters = {} }
+end
+
+local function key(player: Player): string
+	return "spieler_" .. player.UserId
+end
+
+-- Gibt (daten, darfSpeichern) zurück. Wenn das Laden schiefgeht, darf nicht
+-- gespeichert werden, sonst würde man echte Spielstände überschreiben.
+function PlayerData.load(player: Player)
+	if not store then
+		warnOnce("kein DataStore")
+		return defaultData(), false
+	end
+	local ok, result = pcall(function()
+		return store:GetAsync(key(player))
+	end)
+	if not ok then
+		warnOnce(result)
+		return defaultData(), false
+	end
+	if type(result) ~= "table" then
+		return defaultData(), true
+	end
+
+	local data = defaultData()
+	if type(result.Money) == "number" and result.Money >= 0 then
+		data.Money = result.Money
+	end
+	if type(result.Rebirths) == "number" and result.Rebirths >= 0 then
+		data.Rebirths = math.floor(result.Rebirths)
+	end
+	if type(result.Scooters) == "table" then
+		for _, s in result.Scooters do
+			if type(s) == "table" and type(s.Id) == "string" and Config.getScooter(s.Id) then
+				local mut = if type(s.Mut) == "string" and Config.getMutation(s.Mut) then s.Mut else nil
+				table.insert(data.Scooters, { Id = s.Id, Mut = mut })
+			end
+			if #data.Scooters >= Config.PADS_PER_PLOT then
+				break
+			end
+		end
+	end
+	return data, true
+end
+
+function PlayerData.save(player: Player, data)
+	if not store then
+		return
+	end
+	local ok, err = pcall(function()
+		store:SetAsync(key(player), data)
+	end)
+	if not ok then
+		warnOnce(err)
+	end
+end
+
+return PlayerData
+]]></ProtectedString>
+				</Properties>
+			</Item>
+			<Item class="ModuleScript" referent="RBX0000000B">
+				<Properties>
+					<string name="Name">ScooterBuilder</string>
+					<ProtectedString name="Source"><![CDATA[-- Baut ein Scooter-Modell aus einfachen Teilen (keine Meshes nötig).
+-- Der Scooter schaut nach -Z (vorne). "Root" ist ein unsichtbares Teil genau
+-- auf Bodenhöhe; alle anderen Teile sind daran festgeschweisst. Wer den Root
+-- bewegt, bewegt den ganzen Scooter.
+
+local CollectionService = game:GetService("CollectionService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Config"))
+
+local ScooterBuilder = {}
+
+local function rgb(t)
+	return Color3.fromRGB(t[1], t[2], t[3])
+end
+
+local function addLabel(parent, name, order, color, font)
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Size = UDim2.new(1, 0, 1 / 3, 0)
+	label.Position = UDim2.new(0, 0, (order - 1) / 3, 0)
+	label.Font = font or Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.2
+	label.Text = ""
+	label.Parent = parent
+	return label
+end
+
+function ScooterBuilder.build(def, mut, rarity)
+	local model = Instance.new("Model")
+	model.Name = def.Name
+
+	local root = Instance.new("Part")
+	root.Name = "Root"
+	root.Size = Vector3.new(1, 0.2, 1)
+	root.Transparency = 1
+	root.Anchored = true
+	root.CanCollide = false
+	root.CanTouch = false
+	root.CanQuery = false
+	root.Massless = true
+	root.CFrame = CFrame.new()
+	root.Parent = model
+	model.PrimaryPart = root
+
+	local body = rgb(def.Body)
+	local accent = rgb(def.Accent)
+	local dark = Color3.fromRGB(35, 35, 40)
+	local rubber = Color3.fromRGB(20, 20, 20)
+	local wheelRadius = if def.BigWheels then 0.75 else 0.55
+	local bodyMaterial = if def.Material then Enum.Material[def.Material] else Enum.Material.SmoothPlastic
+
+	-- Wheelie-König: der ganze Scooter steht auf dem Hinterrad.
+	local tilt = CFrame.new()
+	if def.Wheelie then
+		tilt = CFrame.new(0, wheelRadius, 1.9) * CFrame.Angles(math.rad(28), 0, 0) * CFrame.new(0, -wheelRadius, -1.9)
+	end
+
+	local bodyParts = {} -- Teile, die eine Mutation umfärbt
+
+	local function add(name, size, cf, color, material, shape)
+		local p = Instance.new("Part")
+		p.Name = name
+		p.Size = size
+		p.CFrame = tilt * cf
+		p.Color = color
+		p.Material = material or Enum.Material.SmoothPlastic
+		p.TopSurface = Enum.SurfaceType.Smooth
+		p.BottomSurface = Enum.SurfaceType.Smooth
+		if shape then
+			p.Shape = shape
+		end
+		p.Anchored = false
+		p.CanCollide = false
+		p.CanTouch = false
+		p.CanQuery = false
+		p.Massless = true
+		p.Parent = model
+		local weld = Instance.new("WeldConstraint")
+		weld.Part0 = root
+		weld.Part1 = p
+		weld.Parent = p
+		return p
+	end
+
+	local deckY = 0.75 + (wheelRadius - 0.55)
+
+	-- Trittbrett
+	table.insert(bodyParts, add("Deck", Vector3.new(1.5, 0.35, 4.0), CFrame.new(0, deckY, 0.1), body, bodyMaterial))
+	add("Grip", Vector3.new(1.3, 0.05, 3.4), CFrame.new(0, deckY + 0.2, 0.2), dark)
+
+	-- Räder (Zylinder liegen entlang der X-Achse, rollen also nach vorne)
+	local wheelSize = Vector3.new(0.45, wheelRadius * 2, wheelRadius * 2)
+	add("RearWheel", wheelSize, CFrame.new(0, wheelRadius, 1.9), rubber, nil, Enum.PartType.Cylinder)
+	add("FrontWheel", wheelSize, CFrame.new(0, wheelRadius, -1.95), rubber, nil, Enum.PartType.Cylinder)
+	add("RearHub", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, wheelRadius, 1.9), accent, nil, Enum.PartType.Cylinder)
+	add("FrontHub", Vector3.new(0.5, 0.5, 0.5), CFrame.new(0, wheelRadius, -1.95), accent, nil, Enum.PartType.Cylinder)
+	table.insert(
+		bodyParts,
+		add("Fender", Vector3.new(1.0, 0.15, 1.3), CFrame.new(0, wheelRadius * 2 + 0.1, 2.0), body, bodyMaterial)
+	)
+
+	-- Lenkstange, leicht nach hinten geneigt
+	add("Neck", Vector3.new(0.5, 0.3, 0.6), CFrame.new(0, deckY + 0.1, -1.75), body, bodyMaterial)
+	add("Stem", Vector3.new(0.35, 3.4, 0.35), CFrame.new(0, deckY + 1.9, -1.72) * CFrame.Angles(math.rad(7.8), 0, 0), dark)
+	local barY = deckY + 3.6
+	add("Handlebar", Vector3.new(2.6, 0.25, 0.25), CFrame.new(0, barY, -1.5), dark)
+	add("GripL", Vector3.new(0.6, 0.35, 0.35), CFrame.new(-1.25, barY, -1.5), rubber)
+	add("GripR", Vector3.new(0.6, 0.35, 0.35), CFrame.new(1.25, barY, -1.5), rubber)
+	add("Light", Vector3.new(0.5, 0.35, 0.2), CFrame.new(0, deckY + 2.85, -1.8), Color3.fromRGB(255, 245, 200), Enum.Material.Neon)
+
+	-- Leuchtstreifen und Unterboden-Licht für seltene Scooter
+	if def.Neon then
+		add("StripeL", Vector3.new(0.08, 0.14, 3.8), CFrame.new(-0.77, deckY, 0.1), accent, Enum.Material.Neon)
+		add("StripeR", Vector3.new(0.08, 0.14, 3.8), CFrame.new(0.77, deckY, 0.1), accent, Enum.Material.Neon)
+	end
+	if rarity >= 3 then
+		add("Glow", Vector3.new(1.2, 0.08, 3.6), CFrame.new(0, deckY - 0.22, 0.1), rgb(Config.Rarities[rarity].Color), Enum.Material.Neon)
+	end
+
+	-- Extras
+	if def.Extra == "box" then
+		table.insert(
+			bodyParts,
+			add("PizzaBox", Vector3.new(1.4, 1.0, 1.4), CFrame.new(0, wheelRadius * 2 + 0.7, 2.0), accent, nil)
+		)
+	elseif def.Extra == "flag" then
+		add("FlagPole", Vector3.new(0.12, 3.0, 0.12), CFrame.new(0.5, deckY + 1.6, 2.0), dark)
+		add("Flag", Vector3.new(0.06, 1.0, 1.0), CFrame.new(0.5, deckY + 2.6, 2.5), Color3.fromRGB(215, 30, 40))
+		add("CrossV", Vector3.new(0.08, 0.6, 0.18), CFrame.new(0.5, deckY + 2.6, 2.5), Color3.new(1, 1, 1))
+		add("CrossH", Vector3.new(0.08, 0.18, 0.6), CFrame.new(0.5, deckY + 2.6, 2.5), Color3.new(1, 1, 1))
+	elseif def.Extra == "rocket" then
+		local side = CFrame.Angles(0, math.rad(90), 0) -- Zylinder entlang Z
+		add("Rocket", Vector3.new(2.2, 0.8, 0.8), CFrame.new(0, deckY + 0.8, 2.3) * side, accent, nil, Enum.PartType.Cylinder)
+		add("Flame", Vector3.new(0.6, 0.55, 0.55), CFrame.new(0, deckY + 0.8, 3.6) * side, Color3.fromRGB(255, 160, 40), Enum.Material.Neon, Enum.PartType.Cylinder)
+	elseif def.Extra == "crown" then
+		local gold = Color3.fromRGB(255, 205, 40)
+		add("CrownBase", Vector3.new(0.9, 0.3, 0.9), CFrame.new(0, barY + 0.4, -1.5), gold, Enum.Material.Foil)
+		for i, offset in { Vector3.new(-0.3, 0, -0.3), Vector3.new(0.3, 0, -0.3), Vector3.new(-0.3, 0, 0.3), Vector3.new(0.3, 0, 0.3) } do
+			add("Spike" .. i, Vector3.new(0.2, 0.4, 0.2), CFrame.new(Vector3.new(0, barY + 0.75, -1.5) + offset), gold, Enum.Material.Foil)
+		end
+	end
+
+	-- Mutation einfärben
+	if mut then
+		for _, p in bodyParts do
+			if mut.Rainbow then
+				p.Material = Enum.Material.Neon
+				CollectionService:AddTag(p, "Rainbow")
+			elseif mut.Id == "diamant" then
+				p.Color = rgb(mut.Color)
+				p.Material = Enum.Material.Glass
+				p.Transparency = 0.15
+				p.Reflectance = 0.3
+			else
+				p.Color = rgb(mut.Color)
+				p.Material = Enum.Material.Foil
+				p.Reflectance = 0.2
+			end
+		end
+		local sparkles = Instance.new("Sparkles")
+		sparkles.SparkleColor = rgb(mut.Color)
+		sparkles.Parent = root
+	end
+
+	-- Schild über dem Scooter: Name, Seltenheit, Preis oder Einkommen
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "Info"
+	gui.Size = UDim2.fromOffset(220, 72)
+	gui.StudsOffset = Vector3.new(0, 6.2, 0)
+	gui.MaxDistance = 70
+	gui.Adornee = root
+	gui.Parent = root
+
+	local rarityDef = Config.Rarities[rarity]
+	addLabel(gui, "NameLabel", 1, Color3.new(1, 1, 1)).Text = def.Name
+	local rarityText = rarityDef.Name
+	if mut then
+		rarityText = mut.Name .. " · " .. rarityText
+	end
+	local rarityLabel = addLabel(gui, "RarityLabel", 2, rgb(rarityDef.Color))
+	rarityLabel.Text = rarityText
+	if rarity == 7 or (mut and mut.Rainbow) then
+		CollectionService:AddTag(rarityLabel, "Rainbow")
+	end
+	addLabel(gui, "InfoLabel", 3, Color3.fromRGB(120, 255, 120))
+
+	return model
+end
+
+function ScooterBuilder.setInfo(model: Model, text: string)
+	local root = model.PrimaryPart
+	local gui = root and root:FindFirstChild("Info")
+	local label = gui and gui:FindFirstChild("InfoLabel")
+	if label then
+		label.Text = text
+	end
+end
+
+return ScooterBuilder
+]]></ProtectedString>
+				</Properties>
+			</Item>
+		</Item>
+	</Item>
+	<Item class="ServerStorage" referent="RBX0000000E">
+		<Properties>
+			<string name="Name">ServerStorage</string>
+		</Properties>
+	</Item>
+	<Item class="StarterGui" referent="RBX0000000F">
+		<Properties>
+			<string name="Name">StarterGui</string>
+		</Properties>
+	</Item>
+	<Item class="StarterPack" referent="RBX00000010">
+		<Properties>
+			<string name="Name">StarterPack</string>
+		</Properties>
+	</Item>
+	<Item class="StarterPlayer" referent="RBX00000015">
+		<Properties>
+			<string name="Name">StarterPlayer</string>
+		</Properties>
+		<Item class="StarterPlayerScripts" referent="RBX00000013">
+			<Properties>
+				<string name="Name">StarterPlayerScripts</string>
+			</Properties>
+			<Item class="Folder" referent="RBX00000012">
+				<Properties>
+					<string name="Name">Client</string>
+				</Properties>
+				<Item class="LocalScript" referent="RBX00000011">
+					<Properties>
+						<string name="Name">Client</string>
+						<ProtectedString name="Source"><![CDATA[-- Scooter-Klau: alles, was jeder Spieler bei sich sieht (Anzeige, Meldungen,
+-- Akku-Balken, Hilfe) und ein paar Dinge, die nur lokal passieren.
+
+local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
+local Format = require(Shared:WaitForChild("Format"))
+local Remotes = ReplicatedStorage:WaitForChild("Remotes")
+
+local function now(): number
+	return workspace:GetServerTimeNow()
+end
+
+-- Prompts: "Klaue" nur bei fremden, "Verchaufe" nur bei eigenen Scootern -----
+local function setupOwnerPrompt(prompt)
+	if not prompt:IsA("ProximityPrompt") then
+		return
+	end
+	local mine = prompt:GetAttribute("OwnerUserId") == player.UserId
+	local isSell = prompt:GetAttribute("Kind") == "Sell"
+	prompt.Enabled = isSell == mine
+end
+CollectionService:GetInstanceAddedSignal("OwnerPrompt"):Connect(setupOwnerPrompt)
+for _, prompt in CollectionService:GetTagged("OwnerPrompt") do
+	setupOwnerPrompt(prompt)
+end
+
+-- Lasertor: fest für alle ausser den Besitzer -------------------------------
+local function setupGate(gate)
+	local function update()
+		local locked = gate:GetAttribute("Locked") == true
+		local mine = gate:GetAttribute("OwnerUserId") == player.UserId
+		gate.CanCollide = locked and not mine
+	end
+	gate:GetAttributeChangedSignal("Locked"):Connect(update)
+	gate:GetAttributeChangedSignal("OwnerUserId"):Connect(update)
+	update()
+end
+CollectionService:GetInstanceAddedSignal("PlotGate"):Connect(setupGate)
+for _, gate in CollectionService:GetTagged("PlotGate") do
+	setupGate(gate)
+end
+
+-- Regenbogen-Teile ---------------------------------------------------------
+RunService.RenderStepped:Connect(function()
+	local color = Color3.fromHSV((os.clock() * 0.25) % 1, 0.8, 1)
+	for _, item in CollectionService:GetTagged("Rainbow") do
+		if item:IsA("BasePart") then
+			item.Color = color
+		elseif item:IsA("TextLabel") then
+			item.TextColor3 = color
+		end
+	end
+end)
+
+-- Geschubst werden ---------------------------------------------------------
+Remotes:WaitForChild("Knockback").OnClientEvent:Connect(function(velocity: Vector3)
+	local character = player.Character
+	local hrp = character and character:FindFirstChild("HumanoidRootPart")
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not hrp or not humanoid then
+		return
+	end
+	humanoid.PlatformStand = true
+	hrp.AssemblyLinearVelocity = velocity
+	hrp.AssemblyAngularVelocity = Vector3.new(math.random(-8, 8), 0, math.random(-8, 8))
+	task.delay(0.9, function()
+		if humanoid.Parent then
+			humanoid.PlatformStand = false
+			humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+		end
+	end)
+end)
+
+-- Oberfläche ---------------------------------------------------------------
+local FONT = Enum.Font.FredokaOne
+local DARK = Color3.fromRGB(25, 25, 35)
+
+local function make(className: string, props, children)
+	local inst = Instance.new(className)
+	local parent = props.Parent
+	for key, value in props do
+		if key ~= "Parent" then
+			inst[key] = value
+		end
+	end
+	for _, child in children or {} do
+		child.Parent = inst
+	end
+	inst.Parent = parent
+	return inst
+end
+
+local function corner(radius)
+	return make("UICorner", { CornerRadius = UDim.new(0, radius or 12) })
+end
+
+local function stroke(color, thickness)
+	return make("UIStroke", { Color = color or Color3.new(0, 0, 0), Thickness = thickness or 2 })
+end
+
+local function label(props)
+	props.BackgroundTransparency = props.BackgroundTransparency or 1
+	props.Font = props.Font or FONT
+	props.TextScaled = true
+	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
+	return make("TextLabel", props)
+end
+
+local gui = make("ScreenGui", {
+	Name = "ScooterKlauUI",
+	ResetOnSpawn = false,
+	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	Parent = player:WaitForChild("PlayerGui"),
+})
+
+-- Geld oben in der Mitte
+local moneyFrame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 8),
+	Size = UDim2.fromOffset(280, 70),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.15,
+	Parent = gui,
+}, { corner(14), stroke(Color3.fromRGB(255, 215, 60), 2) })
+local moneyLabel = label({
+	Position = UDim2.new(0, 10, 0, 4),
+	Size = UDim2.new(1, -20, 0.6, -4),
+	TextColor3 = Color3.fromRGB(255, 225, 90),
+	Text = "Fr. 0",
+	Parent = moneyFrame,
+})
+local incomeLabel = label({
+	Position = UDim2.new(0, 10, 0.6, 0),
+	Size = UDim2.new(1, -20, 0.4, -6),
+	TextColor3 = Color3.fromRGB(140, 255, 140),
+	Text = "+ Fr. 0/s",
+	Parent = moneyFrame,
+})
+
+-- Stosszeit-Banner
+local rushLabel = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 122),
+	Size = UDim2.fromOffset(340, 40),
+	BackgroundTransparency = 0.1,
+	BackgroundColor3 = Color3.fromRGB(200, 30, 30),
+	Visible = false,
+	Parent = gui,
+})
+corner(10).Parent = rushLabel
+
+-- Knöpfe links
+local buttonColumn = make("Frame", {
+	AnchorPoint = Vector2.new(0, 0.5),
+	Position = UDim2.new(0, 12, 0.5, 0),
+	Size = UDim2.fromOffset(190, 150),
+	BackgroundTransparency = 1,
+	Parent = gui,
+}, {
+	make("UIListLayout", { Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder }),
+})
+
+local rebirthButton = make("TextButton", {
+	LayoutOrder = 1,
+	Size = UDim2.fromOffset(190, 64),
+	BackgroundColor3 = Color3.fromRGB(150, 60, 220),
+	Font = FONT,
+	TextScaled = true,
+	TextColor3 = Color3.new(1, 1, 1),
+	Text = "♻️ Rebirth",
+	AutoButtonColor = true,
+	Parent = buttonColumn,
+}, { corner(12), stroke(Color3.new(0, 0, 0), 2), make("UIPadding", {
+	PaddingLeft = UDim.new(0, 8),
+	PaddingRight = UDim.new(0, 8),
+	PaddingTop = UDim.new(0, 4),
+	PaddingBottom = UDim.new(0, 4),
+}) })
+
+local helpButton = make("TextButton", {
+	LayoutOrder = 2,
+	Size = UDim2.fromOffset(190, 40),
+	BackgroundColor3 = Color3.fromRGB(50, 120, 220),
+	Font = FONT,
+	TextScaled = true,
+	TextColor3 = Color3.new(1, 1, 1),
+	Text = "❓ Wie gaht das?",
+	Parent = buttonColumn,
+}, { corner(12), stroke(Color3.new(0, 0, 0), 2) })
+
+-- Garagen-Status unter dem Geld
+local lockLabel = label({
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 84),
+	Size = UDim2.fromOffset(300, 32),
+	BackgroundTransparency = 0.2,
+	BackgroundColor3 = DARK,
+	Text = "",
+	Parent = gui,
+})
+corner(10).Parent = lockLabel
+
+-- Akku-Balken (nur beim Klauen)
+local batteryFrame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -100),
+	Size = UDim2.fromOffset(360, 56),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.1,
+	Visible = false,
+	Parent = gui,
+}, { corner(12), stroke(Color3.new(1, 1, 1), 2) })
+local batteryBar = make("Frame", {
+	Position = UDim2.fromOffset(6, 30),
+	Size = UDim2.new(1, -12, 0, 20),
+	BackgroundColor3 = Color3.fromRGB(60, 60, 70),
+	Parent = batteryFrame,
+}, { corner(8) })
+local batteryFill = make("Frame", {
+	Size = UDim2.fromScale(1, 1),
+	BackgroundColor3 = Color3.fromRGB(80, 230, 90),
+	Parent = batteryBar,
+}, { corner(8) })
+local batteryText = label({
+	Position = UDim2.fromOffset(6, 2),
+	Size = UDim2.new(1, -12, 0, 26),
+	Text = "",
+	Parent = batteryFrame,
+})
+
+-- Meldungen rechts
+local toastList = make("Frame", {
+	AnchorPoint = Vector2.new(1, 0),
+	Position = UDim2.new(1, -12, 0, 90),
+	Size = UDim2.new(0, 330, 0.7, 0),
+	BackgroundTransparency = 1,
+	Parent = gui,
+}, {
+	make("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+	}),
+})
+
+local TOAST_COLORS = {
+	info = Color3.fromRGB(40, 90, 170),
+	good = Color3.fromRGB(30, 150, 70),
+	bad = Color3.fromRGB(190, 40, 40),
+	event = Color3.fromRGB(200, 120, 0),
+}
+
+local toastCounter = 0
+local function toast(text: string, kind: string?)
+	toastCounter += 1
+	local frame = make("Frame", {
+		LayoutOrder = toastCounter,
+		Size = UDim2.fromOffset(330, 50),
+		BackgroundColor3 = TOAST_COLORS[kind or "info"] or TOAST_COLORS.info,
+		BackgroundTransparency = 0.05,
+		Parent = toastList,
+	}, { corner(10), stroke(Color3.new(0, 0, 0), 1.5) })
+	local textLabel = label({
+		Position = UDim2.fromOffset(10, 4),
+		Size = UDim2.new(1, -20, 1, -8),
+		Text = text,
+		TextWrapped = true,
+		Parent = frame,
+	})
+	-- höchstens 6 Meldungen gleichzeitig
+	local frames = {}
+	for _, child in toastList:GetChildren() do
+		if child:IsA("Frame") then
+			table.insert(frames, child)
+		end
+	end
+	table.sort(frames, function(a, b)
+		return a.LayoutOrder < b.LayoutOrder
+	end)
+	for i = 1, #frames - 6 do
+		frames[i]:Destroy()
+	end
+	task.delay(4.5, function()
+		if frame.Parent then
+			local info = TweenInfo.new(0.4)
+			TweenService:Create(frame, info, { BackgroundTransparency = 1 }):Play()
+			TweenService:Create(textLabel, info, { TextTransparency = 1 }):Play()
+			task.wait(0.45)
+			frame:Destroy()
+		end
+	end)
+end
+Remotes:WaitForChild("Notify").OnClientEvent:Connect(toast)
+
+-- "+Fr. 123" schwebt beim Einsammeln nach oben
+Remotes:WaitForChild("Popup").OnClientEvent:Connect(function(text: string, position: Vector3)
+	local anchor = make("Part", {
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		Transparency = 1,
+		Size = Vector3.new(0.2, 0.2, 0.2),
+		Position = position,
+		Parent = workspace,
+	})
+	local billboard = make("BillboardGui", {
+		Size = UDim2.fromOffset(200, 50),
+		AlwaysOnTop = true,
+		Adornee = anchor,
+		Parent = anchor,
+	})
+	local popup = label({
+		Size = UDim2.fromScale(1, 1),
+		Text = text,
+		TextColor3 = Color3.fromRGB(255, 230, 80),
+		TextStrokeTransparency = 0,
+		Parent = billboard,
+	})
+	local info = TweenInfo.new(1, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	TweenService:Create(billboard, info, { StudsOffset = Vector3.new(0, 4, 0) }):Play()
+	TweenService:Create(popup, info, { TextTransparency = 1, TextStrokeTransparency = 1 }):Play()
+	task.delay(1.05, function()
+		anchor:Destroy()
+	end)
+end)
+
+-- Hilfe-Fenster ------------------------------------------------------------
+local helpFrame = make("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromScale(0.92, 0.85),
+	BackgroundColor3 = DARK,
+	BackgroundTransparency = 0.05,
+	Parent = gui,
+}, {
+	corner(16),
+	stroke(Color3.fromRGB(255, 215, 60), 3),
+	make("UISizeConstraint", { MaxSize = Vector2.new(460, 380) }),
+})
+label({
+	Position = UDim2.fromOffset(16, 10),
+	Size = UDim2.new(1, -32, 0, 48),
+	TextColor3 = Color3.fromRGB(255, 225, 90),
+	Text = "🛴 SCOOTER-KLAU",
+	Parent = helpFrame,
+})
+label({
+	Position = UDim2.fromOffset(20, 66),
+	Size = UDim2.new(1, -40, 1, -140),
+	Font = Enum.Font.GothamMedium,
+	TextXAlignment = Enum.TextXAlignment.Left,
+	TextYAlignment = Enum.TextYAlignment.Top,
+	TextWrapped = true,
+	Text = table.concat({
+		"🛒  Kauf Scooter uf de Strass (E drücke).",
+		"🏠  Sie fahred selber i dini Garage und verdiened Gäld.",
+		"💰  Lauf über di gälb Kasse, zum s'Gäld iizsammle.",
+		"😈  Klau Scooter vo de andere: du fahrsch druf hei, bevor de Akku leer isch!",
+		"🥊  Mit em Schubser schubsisch Diebe vom Scooter.",
+		"🔒  Stand uf de grüen Chnopf, zum dini Garage abzschliesse.",
+		"🚦  Bi de Stosszyt chömed meh und seltneri Scooter.",
+	}, "\n"),
+	Parent = helpFrame,
+})
+local closeHelp = make("TextButton", {
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.fromOffset(200, 50),
+	BackgroundColor3 = Color3.fromRGB(40, 170, 80),
+	Font = FONT,
+	TextScaled = true,
+	TextColor3 = Color3.new(1, 1, 1),
+	Text = "Los gahts! 🛴",
+	Parent = helpFrame,
+}, { corner(12), stroke(Color3.new(0, 0, 0), 2) })
+
+closeHelp.Activated:Connect(function()
+	helpFrame.Visible = false
+end)
+helpButton.Activated:Connect(function()
+	helpFrame.Visible = not helpFrame.Visible
+end)
+
+-- Rebirth mit Nachfrage ------------------------------------------------------
+local rebirthConfirmUntil = 0
+rebirthButton.Activated:Connect(function()
+	local cost = player:GetAttribute("RebirthCost") or Config.rebirthCost(0)
+	if (player:GetAttribute("Money") or 0) < cost then
+		toast("Für Rebirth bruchsch " .. Format.money(cost) .. ".", "bad")
+		return
+	end
+	if os.clock() < rebirthConfirmUntil then
+		rebirthConfirmUntil = 0
+		Remotes.Rebirth:FireServer()
+	else
+		rebirthConfirmUntil = os.clock() + 3
+	end
+end)
+
+-- Anzeige aktualisieren ---------------------------------------------------
+local function lerpColor(a: Color3, b: Color3, t: number)
+	return a:Lerp(b, math.clamp(t, 0, 1))
+end
+
+RunService.Heartbeat:Connect(function()
+	local t = now()
+	moneyLabel.Text = Format.money(player:GetAttribute("Money") or 0)
+	incomeLabel.Text = "+ " .. Format.money(player:GetAttribute("Income") or 0) .. "/s  ·  🛴 "
+		.. (player:GetAttribute("ScooterCount") or 0) .. "/" .. Config.PADS_PER_PLOT
+
+	-- Rebirth
+	local rebirths = player:GetAttribute("Rebirths") or 0
+	local cost = player:GetAttribute("RebirthCost") or Config.rebirthCost(rebirths)
+	if os.clock() < rebirthConfirmUntil then
+		rebirthButton.Text = "Sicher? Alles isch weg!\nNomol drücke"
+		rebirthButton.BackgroundColor3 = Color3.fromRGB(220, 50, 50)
+	else
+		rebirthButton.Text = "♻️ Rebirth " .. Format.money(cost) .. "\nIikomme x" .. Config.rebirthMult(rebirths + 1)
+		local affordable = (player:GetAttribute("Money") or 0) >= cost
+		rebirthButton.BackgroundColor3 = if affordable then Color3.fromRGB(150, 60, 220) else Color3.fromRGB(90, 80, 100)
+	end
+
+	-- Garage
+	local lockedUntil = player:GetAttribute("LockedUntil") or 0
+	local readyAt = player:GetAttribute("LockReadyAt") or 0
+	if player:GetAttribute("PlotIndex") == nil then
+		lockLabel.Text = "Kei Garage"
+	elseif t < lockedUntil then
+		lockLabel.Text = "🔒 Garage gschlosse " .. Format.time(lockedUntil - t)
+		lockLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
+	elseif t < readyAt then
+		lockLabel.Text = "🔓 Offe · Schloss lädt " .. Format.time(readyAt - t)
+		lockLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
+	else
+		lockLabel.Text = "🔓 Garage offe · Schloss bereit"
+		lockLabel.TextColor3 = Color3.fromRGB(140, 255, 140)
+	end
+
+	-- Stosszeit
+	local rushUntil = ReplicatedStorage:GetAttribute("RushUntil") or 0
+	if t < rushUntil then
+		rushLabel.Visible = true
+		rushLabel.Text = "🚦 STOSSZYT! " .. Format.time(rushUntil - t)
+	else
+		rushLabel.Visible = false
+	end
+
+	-- Akku
+	local carryingName = player:GetAttribute("Carrying")
+	if carryingName then
+		local battery = player:GetAttribute("Battery") or 0
+		batteryFrame.Visible = true
+		batteryFill.Size = UDim2.fromScale(math.clamp(battery, 0, 1), 1)
+		batteryFill.BackgroundColor3 =
+			lerpColor(Color3.fromRGB(230, 50, 40), Color3.fromRGB(80, 230, 90), battery * 1.6)
+		batteryText.Text = "🛴 " .. carryingName .. " · fahr hei i dini Garage!"
+	else
+		batteryFrame.Visible = false
+	end
+end)
+
+-- Hilfe nach 25 Sekunden von selbst schliessen
+task.delay(25, function()
+	helpFrame.Visible = false
+end)
+]]></ProtectedString>
+					</Properties>
+				</Item>
+			</Item>
+		</Item>
+		<Item class="StarterCharacterScripts" referent="RBX00000014">
+			<Properties>
+				<string name="Name">StarterCharacterScripts</string>
+			</Properties>
+		</Item>
+	</Item>
+	<Item class="SoundService" referent="RBX00000016">
+		<Properties>
+			<string name="Name">SoundService</string>
+		</Properties>
+	</Item>
+</roblox>

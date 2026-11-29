@@ -117,6 +117,12 @@ Bildschirm laufen, spielt alles durch (Menü, Farben, Wheelie, Tricks, Landen,
 Sturz, Burnout, Boost, Pause, Speichern) und zählt, wie viele Pixel pro Bild
 neu gemalt werden müssen.
 
+## Roblox-Spiel: Scooter-Klau
+
+Im Ordner [`roblox/`](roblox/README.md) liegt ein eigenes Roblox-Spiel:
+Scooter kaufen, in der Garage Geld verdienen und anderen die Scooter klauen.
+Die fertige Datei `roblox/ScooterKlau.rbxlx` öffnet man in Roblox Studio.
+
 ## MakeCode-Arcade-Version
 
 Im Ordner [`arcade/`](arcade/README.md) liegt eine frühere, andere Version des

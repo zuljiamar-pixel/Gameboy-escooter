@@ -1,0 +1,3 @@
+# Eigene kleine Roblox-Definition (roblox_mini.yml), weil "selene generate-roblox-std"
+# Internet braucht. Mit Internet kann man auch std = "roblox" nehmen.
+std = "roblox_mini"
