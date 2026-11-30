@@ -169,9 +169,9 @@ function ScooterBuilder.build(def, mut, rarity)
 	-- Schild über dem Scooter: Name, Seltenheit, Preis oder Einkommen
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "Info"
-	gui.Size = UDim2.fromOffset(220, 72)
-	gui.StudsOffset = Vector3.new(0, 6.2, 0)
-	gui.MaxDistance = 70
+	gui.Size = UDim2.new(7, 0, 2.4, 0) -- in Studs: wird kleiner, je weiter weg
+	gui.StudsOffset = Vector3.new(0, 5.9, 0)
+	gui.MaxDistance = 45
 	gui.Adornee = root
 	gui.Parent = root
 

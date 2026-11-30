@@ -105,12 +105,12 @@ local function stroke(color, thickness)
 	return make("UIStroke", { Color = color or Color3.new(0, 0, 0), Thickness = thickness or 2 })
 end
 
-local function label(props)
+local function label(props, children)
 	props.BackgroundTransparency = props.BackgroundTransparency or 1
 	props.Font = props.Font or FONT
 	props.TextScaled = true
 	props.TextColor3 = props.TextColor3 or Color3.new(1, 1, 1)
-	return make("TextLabel", props)
+	return make("TextLabel", props, children)
 end
 
 local gui = make("ScreenGui", {
@@ -123,8 +123,8 @@ local gui = make("ScreenGui", {
 -- Geld oben in der Mitte
 local moneyFrame = make("Frame", {
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 8),
-	Size = UDim2.fromOffset(280, 70),
+	Position = UDim2.new(0.5, 0, 0, 6),
+	Size = UDim2.fromOffset(230, 54),
 	BackgroundColor3 = DARK,
 	BackgroundTransparency = 0.15,
 	Parent = gui,
@@ -147,8 +147,8 @@ local incomeLabel = label({
 -- Stosszeit-Banner
 local rushLabel = label({
 	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 122),
-	Size = UDim2.fromOffset(340, 40),
+	Position = UDim2.new(0.5, 0, 0, 66),
+	Size = UDim2.fromOffset(280, 30),
 	BackgroundTransparency = 0.1,
 	BackgroundColor3 = Color3.fromRGB(200, 30, 30),
 	Visible = false,
@@ -156,11 +156,10 @@ local rushLabel = label({
 })
 corner(10).Parent = rushLabel
 
--- Knöpfe links
+-- Knöpfe oben links (unten links ist auf dem Handy der Joystick)
 local buttonColumn = make("Frame", {
-	AnchorPoint = Vector2.new(0, 0.5),
-	Position = UDim2.new(0, 12, 0.5, 0),
-	Size = UDim2.fromOffset(190, 150),
+	Position = UDim2.new(0, 12, 0, 12),
+	Size = UDim2.fromOffset(170, 140),
 	BackgroundTransparency = 1,
 	Parent = gui,
 }, {
@@ -169,7 +168,7 @@ local buttonColumn = make("Frame", {
 
 local rebirthButton = make("TextButton", {
 	LayoutOrder = 1,
-	Size = UDim2.fromOffset(190, 64),
+	Size = UDim2.fromOffset(170, 54),
 	BackgroundColor3 = Color3.fromRGB(150, 60, 220),
 	Font = FONT,
 	TextScaled = true,
@@ -186,7 +185,7 @@ local rebirthButton = make("TextButton", {
 
 local helpButton = make("TextButton", {
 	LayoutOrder = 2,
-	Size = UDim2.fromOffset(190, 40),
+	Size = UDim2.fromOffset(170, 36),
 	BackgroundColor3 = Color3.fromRGB(50, 120, 220),
 	Font = FONT,
 	TextScaled = true,
@@ -195,16 +194,15 @@ local helpButton = make("TextButton", {
 	Parent = buttonColumn,
 }, { corner(12), stroke(Color3.new(0, 0, 0), 2) })
 
--- Garagen-Status unter dem Geld
+-- Garagen-Status unter den Knöpfen links (oben in der Mitte bleibt frei)
 local lockLabel = label({
-	AnchorPoint = Vector2.new(0.5, 0),
-	Position = UDim2.new(0.5, 0, 0, 84),
-	Size = UDim2.fromOffset(300, 32),
+	LayoutOrder = 3,
+	Size = UDim2.fromOffset(170, 30),
 	BackgroundTransparency = 0.2,
 	BackgroundColor3 = DARK,
 	Text = "",
-	Parent = gui,
-})
+	Parent = buttonColumn,
+}, { make("UIPadding", { PaddingLeft = UDim.new(0, 6), PaddingRight = UDim.new(0, 6) }) })
 corner(10).Parent = lockLabel
 
 -- Akku-Balken (nur beim Klauen)
@@ -235,16 +233,17 @@ local batteryText = label({
 	Parent = batteryFrame,
 })
 
--- Meldungen rechts
+-- Meldungen rechts (auf kleinen Bildschirmen nur 2, damit sie nicht über
+-- dem Springen-Knopf liegen)
 local toastList = make("Frame", {
 	AnchorPoint = Vector2.new(1, 0),
-	Position = UDim2.new(1, -12, 0, 90),
-	Size = UDim2.new(0, 330, 0.7, 0),
+	Position = UDim2.new(1, -12, 0, 118),
+	Size = UDim2.new(0, 250, 0.7, 0),
 	BackgroundTransparency = 1,
 	Parent = gui,
 }, {
 	make("UIListLayout", {
-		Padding = UDim.new(0, 6),
+		Padding = UDim.new(0, 4),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,
 	}),
@@ -262,7 +261,7 @@ local function toast(text: string, kind: string?)
 	toastCounter += 1
 	local frame = make("Frame", {
 		LayoutOrder = toastCounter,
-		Size = UDim2.fromOffset(330, 50),
+		Size = UDim2.fromOffset(250, 38),
 		BackgroundColor3 = TOAST_COLORS[kind or "info"] or TOAST_COLORS.info,
 		BackgroundTransparency = 0.05,
 		Parent = toastList,
@@ -274,7 +273,9 @@ local function toast(text: string, kind: string?)
 		TextWrapped = true,
 		Parent = frame,
 	})
-	-- höchstens 6 Meldungen gleichzeitig
+	-- höchstens 4 Meldungen gleichzeitig, auf kleinen Bildschirmen 2
+	local camera = workspace.CurrentCamera
+	local maxToasts = if camera and camera.ViewportSize.Y < 500 then 2 else 4
 	local frames = {}
 	for _, child in toastList:GetChildren() do
 		if child:IsA("Frame") then
@@ -284,7 +285,7 @@ local function toast(text: string, kind: string?)
 	table.sort(frames, function(a, b)
 		return a.LayoutOrder < b.LayoutOrder
 	end)
-	for i = 1, #frames - 6 do
+	for i = 1, #frames - maxToasts do
 		frames[i]:Destroy()
 	end
 	task.delay(4.5, function()
@@ -312,7 +313,7 @@ Remotes:WaitForChild("Popup").OnClientEvent:Connect(function(text: string, posit
 		Parent = workspace,
 	})
 	local billboard = make("BillboardGui", {
-		Size = UDim2.fromOffset(200, 50),
+		Size = UDim2.fromOffset(150, 36),
 		AlwaysOnTop = true,
 		Adornee = anchor,
 		Parent = anchor,
@@ -434,13 +435,13 @@ RunService.Heartbeat:Connect(function()
 	if player:GetAttribute("PlotIndex") == nil then
 		lockLabel.Text = "Kei Garage"
 	elseif t < lockedUntil then
-		lockLabel.Text = "🔒 Garage gschlosse " .. Format.time(lockedUntil - t)
+		lockLabel.Text = "🔒 Gschlosse " .. Format.time(lockedUntil - t)
 		lockLabel.TextColor3 = Color3.fromRGB(255, 120, 120)
 	elseif t < readyAt then
-		lockLabel.Text = "🔓 Offe · Schloss lädt " .. Format.time(readyAt - t)
+		lockLabel.Text = "🔓 Schloss lädt " .. Format.time(readyAt - t)
 		lockLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
 	else
-		lockLabel.Text = "🔓 Garage offe · Schloss bereit"
+		lockLabel.Text = "🔓 Schloss bereit"
 		lockLabel.TextColor3 = Color3.fromRGB(140, 255, 140)
 	end
 

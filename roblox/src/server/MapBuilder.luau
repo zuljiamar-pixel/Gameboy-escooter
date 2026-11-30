@@ -59,7 +59,7 @@ local function billboard(adornee, size, offset, textColor)
 	local gui = Instance.new("BillboardGui")
 	gui.Size = size
 	gui.StudsOffset = offset
-	gui.MaxDistance = 90
+	gui.MaxDistance = 60
 	gui.Adornee = adornee
 	gui.Parent = adornee
 	local label = Instance.new("TextLabel")
@@ -168,7 +168,7 @@ local function buildPlot(folder, index)
 		Material = Enum.Material.Neon,
 		Parent = plotFolder,
 	})
-	local lockLabel = billboard(lockButton, UDim2.fromOffset(200, 50), Vector3.new(0, 3, 0), Color3.new(1, 1, 1))
+	local lockLabel = billboard(lockButton, UDim2.new(9, 0, 1.8, 0), Vector3.new(0, 3, 0), Color3.new(1, 1, 1))
 
 	-- Parkplätze mit Kasse davor
 	local pads = {}
@@ -204,7 +204,7 @@ local function buildPlot(folder, index)
 				Material = Enum.Material.Neon,
 				Parent = plotFolder,
 			})
-			local collectLabel = billboard(collect, UDim2.fromOffset(160, 40), Vector3.new(0, 2, 0), Color3.fromRGB(255, 240, 120))
+			local collectLabel = billboard(collect, UDim2.new(5, 0, 1.4, 0), Vector3.new(0, 2, 0), Color3.fromRGB(255, 240, 120))
 			table.insert(pads, {
 				Part = padPart,
 				CFrame = at(x, PAD_Y, z),

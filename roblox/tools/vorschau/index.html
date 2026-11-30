@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Scooter-Klau Vorschau</title>
+<link rel="stylesheet" href="node_modules/@fontsource/fredoka-one/index.css">
+<style>
+  html, body { margin: 0; background: #000; overflow: hidden; }
+  #wrap { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+  #wrap canvas { position: absolute; left: 0; top: 0; }
+  .layer { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
+  .g { position: absolute; box-sizing: border-box; }
+  img.e { width: 1em; height: 1em; vertical-align: -0.14em; margin: 0 0.06em; }
+  .t { position: absolute; inset: 0; display: flex; line-height: 1.05; white-space: pre-wrap; overflow-wrap: break-word; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="wrap"><div id="labels" class="layer"></div><div id="ui" class="layer"></div></div>
+<script type="module" src="vorschau.js"></script>
+</body>
+</html>

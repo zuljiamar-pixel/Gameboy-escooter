@@ -411,7 +411,8 @@ local PROPS = {
 	PlayerGui = {},
 	Lighting = { "ClockTime", "Brightness", "OutdoorAmbient" },
 	Players = { "LocalPlayer" },
-	Workspace = {},
+	Workspace = { "CurrentCamera" },
+	Camera = { "ViewportSize", "CFrame", "FieldOfView" },
 	DataModel = {},
 	ReplicatedStorage = {},
 	ServerScriptService = {},
@@ -635,6 +636,16 @@ end
 function methods.GetChildren(self)
 	return table.clone(rawget(self, "_children"))
 end
+function methods.IsDescendantOf(self, ancestor)
+	local p = rawget(self, "_props").Parent
+	while p do
+		if p == ancestor then
+			return true
+		end
+		p = rawget(p, "_props").Parent
+	end
+	return false
+end
 function methods.GetDescendants(self)
 	local out = {}
 	local function walk(inst)
@@ -734,6 +745,13 @@ service("TweenService")
 service("CollectionService")
 service("DataStoreService")
 service("Lighting")
+do
+	-- Kamera wie auf einem Handy quer
+	local camera = newInstance("Camera")
+	camera.ViewportSize = Mock.Vector2.new(844, 390)
+	camera.Parent = workspaceService
+	workspaceService.CurrentCamera = camera
+end
 
 local bindToClose = {}
 function methods.GetService(_self, name)

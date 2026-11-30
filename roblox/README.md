@@ -4,9 +4,23 @@ Ein eigenes Roblox-Spiel im Stil der „Klau-dir-was“-Spiele, die auf Roblox
 gerade viral sind (wie *Steal an Egg*), aber mit **E-Scootern** und ein paar
 eigenen Ideen. Alle Texte im Spiel sind auf Schweizerdeutsch.
 
+| Garage mit Geld | Auf der Strasse kaufen |
+|---|---|
+| ![Garage](docs/2_garage.png) | ![Kaufen](docs/3_kaufe.png) |
+| **Klauen: Ben fährt davon, Anna jagt ihn** | **Abgeschlossene Garage** |
+| ![Klauen](docs/4_klaue.png) | ![Abgeschlossen](docs/5_abgschlosse.png) |
+| **Stosszyt** | **Hilfe beim Start** |
+| ![Stosszyt](docs/6_stosszyt.png) | ![Hilfe](docs/1_hilfe.png) |
+
+![Übersicht](docs/7_uebersicht.png)
+
 ![Alle Scooter](docs/scooter.png)
 
-*(Modell-Vorschau aus `tools/scooter_vorschau.py`, kein Screenshot aus Roblox.)*
+*Diese Bilder sind **keine Screenshots aus Roblox**. Sie sind nachgebaut:
+Der echte Spielcode läuft im Nachbau-Roblox (`tests/roblox_mock.luau`), und
+`tools/vorschau/` zeichnet daraus die Teile, Schilder und Bildschirm-Anzeigen
+so, wie sie auf einem Handy (quer) aussehen würden. Figuren, Licht und die
+Roblox-Knöpfe (Joystick, Springen, Rucksack) sind nur ungefähr.*
 
 ## So geht das Spiel
 
@@ -111,11 +125,21 @@ roblox/
     ├── build_place.py         baut ScooterKlau.rbxlx ohne Rojo
     ├── luaurun/               kleiner Luau-Runner (Rust) für die Tests
     ├── dump_parts.luau        Scooter-Teile ausgeben …
-    └── scooter_vorschau.py    … und als Bild zeichnen
+    ├── scooter_vorschau.py    … und als Bild zeichnen
+    ├── szenen.luau            Spielszenen im Nachbau-Roblox nachstellen …
+    └── vorschau/              … und mit three.js als Handy-Bilder zeichnen
 ```
 
 Die Map und die Scooter werden beim Start komplett per Code gebaut. Man
 braucht also keine Modelle oder Meshes, und alles steht in `src/`.
+
+**Vorschau-Bilder neu machen** (braucht Node.js und Playwright):
+
+```sh
+(cd roblox/tools/vorschau && npm install)
+roblox/tools/luaurun/target/release/luaurun run roblox/tools/szenen.luau > szenen.txt
+node roblox/tools/vorschau/fotos.js szenen.txt roblox/docs
+```
 
 **Mit Rojo** (live aus VS Code nach Studio): `rojo serve` im Ordner `roblox/`
 und in Studio das Rojo-Plugin verbinden.
