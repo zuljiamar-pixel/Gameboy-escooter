@@ -256,9 +256,10 @@
     car.dual = t[DUAL] > 0;
     car.hack = t[HACK] > 0;
     car.F = car.accel * car.m;                            // größte Zugkraft beim Anfahren (N)
-    // Leistung: genau so viel, dass der Scooter (aufrecht) sein Spitzentempo schafft, + 15 % Reserve
+    // Leistung: doppelt so viel, wie der Scooter (aufrecht) für sein Spitzentempo braucht.
+    // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
     const vt = car.vmax, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
-    car.P = 1.15 * vt * need * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 : 1);
+    car.P = 2.0 * vt * need * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 : 1);
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
   }
 
@@ -1433,7 +1434,9 @@
     if (G.wmode) lean = G.landing ? 0.02 : -0.10;      // Wheelie: Gewicht nach hinten
     else if (G.smode) lean = G.slanding ? -0.04 : 0.06;    // Stoppie: Gewicht nach vorn
     else if (G.braking) lean = -0.05;                  // Bremsen: nach hinten stemmen
-    const xR = 0.385 + lean, yR = mdl.dy / PX_PER_M + RIDER_H - 0.12 * G.kn;
+    else if (G.gasOn) lean = max(lean, 0.30);          // Vollgas: weit nach vorn über den Lenker
+    const launch = G.gasOn && !G.wmode && !G.smode ? 0.15 * clamp(1 - G.v / 15, 0, 1) : 0;   // beim Start tief rein
+    const xR = 0.385 + lean, yR = mdl.dy / PX_PER_M + RIDER_H - 0.12 * G.kn - launch;
     const xS = 0.5 * L, yS = 0.13;
     const m = mR + mS, x = (mR * xR + mS * xS) / m, y = (mR * yR + mS * yS) / m;
     const ir = mR * (0.28 * 0.28 + xR * xR + yR * yR) + mS * (0.25 * 0.25 + xS * xS + yS * yS);
@@ -1578,7 +1581,7 @@
   function updatePlay(dt) {
     const gas = (held & BTN_A) !== 0, brake = (held & BTN_B) !== 0, ay = axleY();
     const dual = store.tune[store.scooter][DUAL] > 0, real = store.real;
-    G.braking = brake;
+    G.braking = brake; G.gasOn = gas && !brake;
     // Ein Knopf für beides: WHEELIE-Knopf allein = Wheelie, mit gehaltener Bremse = Stoppie
     const upStop = (pressed & BTN_UP) && (G.smode || (brake && !G.wmode && G.th === 0));
     if ((pressed & BTN_STOP) || upStop) {
