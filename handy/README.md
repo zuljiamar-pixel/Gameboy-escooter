@@ -29,10 +29,22 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   * Ohne Hände (No-Hander) gibt es weder Gas noch Bremse, mit einer Hand nur
     die halbe Bremse.
   * Der Dual-Motor verteilt die Kraft nach dem Gewicht auf beide Räder.
-* **Software-Hack** (Tuning, einmalig): hebt die Tempo-Sperre vom Controller
-  auf und gibt 25 % mehr Leistung. Dann fährt der Scooter so schnell, wie
-  Motor und Luftwiderstand es zulassen. (In echt ist das auf der Straße
-  verboten.)
+* **Software-Hack am Laptop** (Tuning → HACKEN, gratis, aber man muss es
+  können): Ein Laptop hängt am Scooter. In 3 Schritten (Firmware auslesen,
+  Tempo-Sperre entfernen, neu flashen) tauchen grüne Knöpfe auf dem
+  Bildschirm auf, die man antippen muss, bevor der Ring abläuft. Rote
+  ALARM-Knöpfe darf man nicht antippen. 3 Fehler = Verbindung getrennt.
+  Der erste Hack entfernt die Tempo-Sperre (+25 % Leistung), **jeder weitere
+  Hack gibt nochmal 15 % mehr, ohne Limit**, wird aber jedes Mal schwerer.
+  (In echt ist so ein Hack auf der Straße verboten.)
+* **Fahrmodi ECO / DRIVE / SPORT** (Schalter im Menü und während der Fahrt
+  oben rechts): ECO = halbe Kraft und 60 % Tempo (auch mit Hack), DRIVE =
+  normal, SPORT = 35 % mehr Kraft.
+* **Dual-Motor an/aus** (Schalter 2 MOT / 1 MOT daneben): aus = nur der
+  hintere Motor, weniger Kraft und weniger Grip beim Anfahren.
+* Beim Anfahren sucht der Fahrer selbst die beste Haltung (wie weit nach vorn,
+  wie tief in die Knie), der Controller hat eine Schlupf-Regelung, und bei
+  hohem Tempo duckt sich der Fahrer gegen den Wind.
 
 * **Stoppie:** Das Heck geht hoch und der Scooter rollt nur noch auf dem
   Vorderrad. Ab 12 km/h **BREMSE halten und WHEELIE drücken** (ein Knopf für beides: ohne Bremse gibt es einen Wheelie), dann balancieren:

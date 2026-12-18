@@ -83,10 +83,13 @@
     { name: 'AKKU', info: () => '+2 KM/H, BOOST STÄRKER' },
     { name: 'REIFEN', info: () => '+2 KM/H, BREMST BESSER' },
     { name: 'DUAL MOTOR', max: 1, info: () => '+5 KM/H, VIEL MEHR ANZUG' },
-    { name: 'SOFTWARE HACK', max: 1, info: () => 'KEINE TEMPO-SPERRE, +25% LEISTUNG' },
+    { name: 'SOFTWARE HACK', max: Infinity, info: () => '' },     // kein Limit: jeder Hack gibt mehr
   ];
   const HACK = 5;                         // Nummer vom Software-Hack in PARTS
-  const HACK_PRICE = 500;                 // Preis (mal "cost" vom Scooter)
+  // Fahrmodi wie am echten Scooter: [Name, Kraft/Leistung, Tempo-Grenze, Farbe]
+  const MODES = [['ECO', 0.5, 0.6, '#3ccb5a'], ['DRIVE', 1.0, 1.0, '#2f7de1'], ['SPORT', 1.35, 1.0, '#e8322b']];
+  const SINGLE = 0.6;                     // Dual-Motor aus: nur noch der hintere Motor (so viel Kraft bleibt)
+  const HACK_POWER = 1.15;                // jeder weitere Hack: so viel mal mehr Leistung
   const DUAL = 4;                         // Nummer vom Dual-Motor in PARTS
   const DUAL_PRICE = 400;                 // Preis vom zweiten Motor (mal "cost" vom Scooter)
   const DUAL_ACCEL = 2.5;                 // so viel mehr Beschleunigung bringt er (m/s²)
@@ -178,7 +181,8 @@
   // ------------------------------------------------------------------
   const KEY = 'escooter-wheelie-1';
   const store = {
-    best: 0, tbest: 0, sbest: 0, sound: true, real: true, coins: 0, scooter: 0,
+    best: 0, tbest: 0, sbest: 0, sound: true, real: true, mode: 2, coins: 0, scooter: 0,
+    dualOff: SCOOTERS.map(() => false),     // Dual-Motor ausgeschaltet
     ids: SCOOTERS.map(s => s.id),
     owned: SCOOTERS.map(s => s.price === 0),
     color: SCOOTERS.map(s => s.color),
@@ -195,6 +199,7 @@
     if (d.coins >= 0) store.coins = floor(d.coins);
     if (typeof d.sound === 'boolean') store.sound = d.sound;
     if (typeof d.real === 'boolean') store.real = d.real;
+    if (okIndex(d.mode, MODES)) store.mode = d.mode;
     // Gespeichert wird nach Kennung. Alte Spielstände hatten nur 3 Scooter ohne Kennung.
     const ids = Array.isArray(d.ids) ? d.ids : ['g3', 'g4', 'dx'];
     ids.forEach((id, j) => {
@@ -202,6 +207,7 @@
       if (i < 0) return;
       if (d.scooter === j) store.scooter = i;
       if (d.owned && d.owned[j]) store.owned[i] = true;
+      if (d.dualOff && d.dualOff[j] === true) store.dualOff[i] = true;
       if (d.color && d.color[j] >= 0 && d.color[j] < COLORS.length) store.color[i] = floor(d.color[j]);
       PARTS.forEach((p, k) => {
         const v = d.tune && d.tune[j] && d.tune[j][k];
@@ -226,18 +232,40 @@
   function topSpeed(i) {
     const t = store.tune[i];
     return SCOOTERS[i].kmh + SCOOTERS[i].gain * t[0] + 2 * (t[1] + t[2] + t[3]) +
-      (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + (t[HACK] ? 12 : 0);
+      (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + 12 * t[HACK];
+  }
+  function cycleMode() {
+    store.mode = (store.mode + 1) % MODES.length;
+    applyTuning(); saveStore();
+    toast(MODES[store.mode][0] + (store.mode === 0 ? ': SANFT UND SPARSAM' : store.mode === 2 ? ': VOLLE KRAFT' : ''));
+    play(SND_TICK);
+  }
+  function toggleDual() {
+    const i = store.scooter;
+    if (!store.tune[i][DUAL]) { toast('KEIN DUAL-MOTOR (TUNING)'); play(SND_OFF); return; }
+    store.dualOff[i] = !store.dualOff[i];
+    applyTuning(); saveStore();
+    toast(store.dualOff[i] ? 'DUAL-MOTOR AUS: NUR HINTEN' : 'DUAL-MOTOR AN: BEIDE RÄDER');
+    play(SND_TICK);
+  }
+  function modeButtons(x, y, inert) {
+    // zwei kleine Schalter wie am Display vom Scooter: Fahrmodus und Dual-Motor
+    const md = MODES[store.mode], hasDual = store.tune[store.scooter][DUAL] > 0;
+    if (button(x, y, 19, 8, md[0], { inert, size: 3.6, color: md[3] })) cycleMode();
+    if (button(x + 20.5, y, 16, 8, hasDual ? (store.dualOff[store.scooter] ? '1 MOT' : '2 MOT') : '1 MOT',
+      { inert, size: 3.4, color: hasDual && !store.dualOff[store.scooter] ? '#8a4fd6' : '#4a4f63' })) toggleDual();
   }
   function shownTop(i) {
     // angezeigtes Spitzentempo. Realistisch mit Software-Hack: dort, wo Motorleistung
     // und Luft- plus Rollwiderstand gleich groß sind (keine Sperre mehr)
-    if (!store.real || !store.tune[i][HACK] || i !== store.scooter) return topSpeed(i);
-    let lo = 1, hi = 120;
+    if (i !== store.scooter) return topSpeed(i);
+    if (!store.real || !store.tune[i][HACK]) return car.kmh;
+    let lo = 1, hi = 400;
     for (let k = 0; k < 40; k++) {
       const v = (lo + hi) / 2, F = min(car.F, car.P / v);
       if (F > 0.5 * RHO * CDA_STAND * v * v + CRR * car.m * G_ACC) lo = v; else hi = v;
     }
-    return Math.round(lo * 3.6);
+    return store.mode === 0 ? min(car.kmh, Math.round(lo * 3.6)) : Math.round(lo * 3.6);
   }
   function applyTuning() {
     const t = store.tune[store.scooter], mdl = SCOOTERS[store.scooter];
@@ -248,18 +276,26 @@
     car.accel = mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0);
     car.boost = BOOST_ACCEL + 2.0 * t[2];
     car.brake = BRAKE + 1.0 * t[3];
+    // Fahrmodus und Dual-Motor an/aus (wirkt auf beide Physiken)
+    const md = MODES[store.mode], single = t[DUAL] > 0 && store.dualOff[store.scooter];
+    const k2 = md[1] * (single ? SINGLE : 1);
+    car.accel *= k2;
+    car.power *= k2;
+    car.boost = BOOST_ACCEL * (single ? SINGLE : 1) + 2.0 * t[2];
+    car.vmax *= md[2];
+    car.kmh = Math.round(car.kmh * md[2]);
     // --- für die realistische Physik (echte Einheiten: kg, m, N, W) ---
     car.m = RIDER_KG + mdl.kg;                            // Fahrer + Scooter
     car.L = mdl.wb / PX_PER_M;                            // Radstand (m)
     car.rw = mdl.wheel;
     car.mu = mdl.mu + 0.05 * t[3];                        // Reifen-Tuning = mehr Grip
-    car.dual = t[DUAL] > 0;
+    car.dual = t[DUAL] > 0 && !single;
     car.hack = t[HACK] > 0;
     car.F = car.accel * car.m;                            // größte Zugkraft beim Anfahren (N)
     // Leistung: doppelt so viel, wie der Scooter (aufrecht) für sein Spitzentempo braucht.
     // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
-    const vt = car.vmax, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
-    car.P = 2.0 * vt * need * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 : 1);
+    const vt = (topSpeed(store.scooter) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
+    car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1);
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
   }
 
@@ -1306,7 +1342,7 @@
     markX: -99, markLen: 0, emit: 0, big: '', sub: '', msg: '', toast: '', toastT: 0, recordT: 0,
     rotF: 0, rotR: 0, hy: -18, tuning: false, lines: [0, 1, 2, 3].map(() => ({ x: -99, y: 0 })),
     body: 0x19C2A0, fps: 0, frames: 0, fpsT: 0,
-    custom: false, ctab: 0, crow: 0, cfx: 0,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
+    custom: false, ctab: 0, crow: 0, cfx: 0, hack: null,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
     marks: [], skid: 0, accS: 0, scrape: false,       // Bremsspuren, rutschende Reifen, Beschleunigung (geglättet)
     acc: 0, pullT: 0, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
@@ -1332,7 +1368,7 @@
     G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false;
     for (const l of G.lines) l.x = -99;
   }
-  function gotoMenu() { G.state = MENU; G.tuning = false; G.custom = false; resetRide(); }
+  function gotoMenu() { G.state = MENU; G.tuning = false; G.custom = false; G.hack = null; resetRide(); }
   function toast(s) { G.toast = s; G.toastT = 1.8; }
   function startGame() {
     saveStore();
@@ -1430,14 +1466,32 @@
   function geom() {
     // Schwerpunkt und Trägheit für die aktuelle Haltung vom Fahrer
     const mdl = model(), L = car.L, rw = car.rw, mS = mdl.kg, mR = RIDER_KG;
+    const xS = 0.5 * L, yS = 0.13;
     let lean = 0.04 + 0.16 * min(1, G.v / 38);         // normal: nach vorn, bei Tempo mehr (gegen den Wind)
     if (G.wmode) lean = G.landing ? 0.02 : -0.10;      // Wheelie: Gewicht nach hinten
     else if (G.smode) lean = G.slanding ? -0.04 : 0.06;    // Stoppie: Gewicht nach vorn
     else if (G.braking) lean = -0.05;                  // Bremsen: nach hinten stemmen
-    else if (G.gasOn) lean = max(lean, 0.30);          // Vollgas: weit nach vorn über den Lenker
-    const launch = G.gasOn && !G.wmode && !G.smode ? 0.15 * clamp(1 - G.v / 15, 0, 1) : 0;   // beim Start tief rein
-    const xR = 0.385 + lean, yR = mdl.dy / PX_PER_M + RIDER_H - 0.12 * G.kn - launch;
-    const xS = 0.5 * L, yS = 0.13;
+    const tuck = G.gasOn && !G.wmode && !G.smode ? clamp((G.v - 15) / 15, 0, 1) : 0;   // bei Tempo ducken
+    const y0 = mdl.dy / PX_PER_M + RIDER_H - 0.12 * max(G.kn, 1.2 * tuck);
+    let yR = y0;
+    if (G.gasOn && !G.wmode && !G.smode && !G.braking) {
+      // Vollgas: der Fahrer sucht die Haltung mit dem meisten Vortrieb (wie weit nach vorn,
+      // wie tief in die Knie). Zu weit hinten oder zu hoch kommt das Vorderrad hoch,
+      // zu weit vorn oder zu tief hat das Hinterrad zu wenig Gewicht (ohne Dual-Motor).
+      let best = -1, bestL = lean, bestY = y0;
+      const fade = clamp(1 - G.v / 18, 0, 1);              // tief reingehen nur beim Anfahren
+      for (let d = 0; d <= 4; d++) for (let k = 0; k <= 10; k++) {
+        const l = 0.04 + 0.034 * k, xr = 0.385 + l, yR = y0 - 0.08 * d * fade;
+        const x = (mR * xr + mS * xS) / (mR + mS), y = (mR * yR + mS * yS) / (mR + mS), h = rw + y;
+        const aW = G_ACC * x / h;                                     // Grenze: Vorderrad hebt ab
+        const aT = car.dual ? car.mu * G_ACC                          // Grenze: Reifen drehen durch
+          : car.mu * G_ACC * (L - x) / L / max(0.05, 1 - car.mu * h / L);
+        const a = min(aW, aT, car.F / (mR + mS));
+        if (a > best + 1e-6) { best = a; bestL = l; bestY = yR; }
+      }
+      lean = bestL; yR = bestY;
+    }
+    const xR = 0.385 + lean;
     const m = mR + mS, x = (mR * xR + mS * xS) / m, y = (mR * yR + mS * yS) / m;
     const ir = mR * (0.28 * 0.28 + xR * xR + yR * yR) + mS * (0.25 * 0.25 + xS * xS + yS * yS);
     const fR = L - xR, fS = L - xS;
@@ -1445,7 +1499,7 @@
     const balW = Math.atan2(x, y), balS = Math.atan2(L - x, y);    // Gleichgewichtspunkte
     return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS,
       crashW: min(balW + rad(30), rad(65)), crashS: balS + rad(22),
-      cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * G.kn / 2 };
+      cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * max(G.kn / 2, 0.6 * tuck) };
   }
 
   function motorForce(v, gas) {
@@ -1454,7 +1508,8 @@
     if (!gas && !G.boost) return 0;
     const P = car.P * (G.boost ? 1.6 : 1), Fmax = car.F * (G.boost ? 1.3 : 1);
     let F = min(Fmax, P / max(v, 0.5));
-    if (!car.hack) F *= clamp((car.vmax - v) / (0.005 * car.vmax + 0.15), 0, 1);
+    if (!car.hack || store.mode === 0)             // ECO begrenzt immer, auch mit Hack
+      F *= clamp((car.vmax - v) / (0.005 * car.vmax + 0.15), 0, 1);
     return F;
   }
 
@@ -1483,6 +1538,7 @@
       // Antrieb (mit Dual-Motor auf beide Räder verteilt), begrenzt durch den Grip
       let want = Fm;
       if (!G.wmode) want = min(want, 0.97 * mg * g.x / g.h + Froll);   // Fahrer drückt vorne runter
+      want = min(want, 0.98 * car.mu * (car.dual ? mg : Nr));   // Schlupf-Regelung: Reifen soll nicht durchdrehen
       if (car.dual) {
         const wr = want * Nr / mg, wf = want - wr;     // Kraft nach dem Gewicht auf den Rädern verteilen
         Fdr = wr; Fdf = wf;
@@ -1504,8 +1560,7 @@
       }
     } else {
       // im Wheelie: alles Gewicht auf dem Hinterrad, nur die Hinterradbremse wirkt
-      Fdr = Fm;
-      if (Fdr > car.mu * mg) { Fdr = SLIDE * car.mu * mg; G.spinR = true; }
+      Fdr = min(Fm, 0.98 * car.mu * mg);                 // Schlupf-Regelung auch im Wheelie
       if (brake && v > 0.01) {
         Frb = min(0.8 * car.Fb * hands, car.mu * mg);   // ganzes Gewicht hinten: Bremse packt kräftig zu
       }
@@ -1580,7 +1635,7 @@
 
   function updatePlay(dt) {
     const gas = (held & BTN_A) !== 0, brake = (held & BTN_B) !== 0, ay = axleY();
-    const dual = store.tune[store.scooter][DUAL] > 0, real = store.real;
+    const dual = car.dual, real = store.real;
     G.braking = brake; G.gasOn = gas && !brake;
     // Ein Knopf für beides: WHEELIE-Knopf allein = Wheelie, mit gehaltener Bremse = Stoppie
     const upStop = (pressed & BTN_UP) && (G.smode || (brake && !G.wmode && G.th === 0));
@@ -1879,7 +1934,7 @@
     }
   }
   function partPrice(i, level, k) {
-    return Math.round((k === DUAL ? DUAL_PRICE : k === HACK ? HACK_PRICE : PART_PRICE[level]) * SCOOTERS[i].cost / 10) * 10;
+    return Math.round((k === DUAL ? DUAL_PRICE : PART_PRICE[level]) * SCOOTERS[i].cost / 10) * 10;
   }
   function buyPart(k) {
     const i = store.scooter, lv = store.tune[i][k];
@@ -1967,6 +2022,7 @@
       }
       return;
     }
+    if (G.hack) { updateHack(dt); return; }
     if (G.tuning) {
       if (pressed & BTN_START) G.tuning = false;
       return;
@@ -2045,6 +2101,7 @@
     });
     // Münzen und Ton
     coins(store.coins, W - IR - 21, 6, 6.5, 2);
+    modeButtons(W - IR - 40.5, 28.5, inert);
     if (button(W - IR - 37, 18, 33, 9, store.real ? 'PHYSIK: REAL' : 'PHYSIK: ARCADE',
       { inert, size: 3.4, color: store.real ? '#2e7d5b' : '#6a4fa0' })) {
       store.real = !store.real;
@@ -2102,7 +2159,189 @@
       startOrBuy();
     }
     if (!owned) text('KAUFEN', sx + sw / 2, by - 6, 4.2, '#ffe27a', 1);
-    if (G.tuning) drawTuning();
+    if (G.tuning) {
+      if (G.hack) {                             // Laptop offen: das Tuning dahinter reagiert nicht
+        const t0 = taps; taps = [];
+        drawTuning();
+        taps = t0;
+        drawHack();
+      } else drawTuning();
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // SOFTWARE HACK: ein Laptop hängt am Scooter. Auf dem Bildschirm tauchen
+  // grüne Knöpfe auf, die man rechtzeitig antippen muss. Rote ALARM-Knöpfe
+  // darf man nicht antippen. 3 Fehler = Verbindung weg. Jede Stufe ist schwerer.
+  // ------------------------------------------------------------------
+  const HACK_STEPS = ['FIRMWARE AUSLESEN', 'TEMPO-SPERRE ENTFERNEN', 'NEU FLASHEN'];
+  const HACK_WORDS = ['0x7F', 'ROOT', 'SUDO', 'KEY', 'BYPASS', 'PATCH', '0xA3', 'ECU', 'UNLOCK', 'CHMOD', '0x1C', 'DUMP'];
+  const HACK_LINES = ['> connect ble://scooter', '> read fw 0x08000000', '> crc32 OK', '> find speed_limit',
+    '> limit = 0x19 (25)', '> patch 0x2F4C', '> mov r3, #0xFF', '> verify ...', '> erase sector 4', '> write ok',
+    '> reboot esc', '> unlock motor', '> pwr_max *= 1.15', '> checksum fix', '> handshake ok'];
+  function startHack() {
+    const lv = store.tune[store.scooter][HACK];
+    G.hack = { lv, step: 0, hits: 0, need: 5 + min(lv, 6), err: 0, maxErr: 3, t: 0, spawn: 0.4,
+      targets: [], fx: [], lines: [], lineT: 0, state: 'run', flash: 0, endT: 0 };
+    play(SND_START);
+  }
+  function hackLayout() {
+    // Laptop mitten auf dem Bildschirm: Deckel mit Bildschirm, darunter die Tastatur
+    const lw = min(W - IL - IR - 10, 190), lh = min(H - 8, 112);
+    const lx = (W - lw) / 2, ly = (H - lh) / 2 - 2, sh = lh * 0.76;
+    return { lx, ly, lw, lh, sx: lx + 6, sy: ly + 5, sw: lw - 12, sh: sh - 9 };
+  }
+  function hackLife(H_) { return max(0.6, 1.55 - 0.18 * H_.step - 0.06 * H_.lv); }
+  function updateHack(dt) {
+    const H_ = G.hack;
+    if (!H_) return;
+    if (pressed & BTN_START) { G.hack = null; play(SND_OFF); return; }    // Enter = abbrechen
+    H_.t += dt;
+    H_.flash = max(0, H_.flash - dt);
+    for (const f of H_.fx) f.t += dt;
+    H_.fx = H_.fx.filter(f => f.t < 0.5);
+    H_.lineT -= dt;                             // Code läuft durch
+    if (H_.lineT <= 0) {
+      H_.lineT = H_.state === 'run' ? 0.18 : 0.5;
+      H_.lines.push(HACK_LINES[floor(random() * HACK_LINES.length)] + (random() < 0.4 ? ' ' + floor(random() * 65536).toString(16).toUpperCase() : ''));
+      if (H_.lines.length > 40) H_.lines.shift();
+    }
+    if (H_.state !== 'run') { H_.endT += dt; return; }
+    const L = hackLayout(), life = hackLife(H_);
+    for (const t of H_.targets) t.age += dt;
+    for (const t of H_.targets) if (t.age >= t.life && !t.bad) hackError('ZU LANGSAM!');      // verpasst
+    H_.targets = H_.targets.filter(t => t.age < t.life);
+    if (!G.hack || H_.state !== 'run') return;
+    H_.spawn -= dt;
+    const most = H_.step >= 1 ? 3 : 2;
+    if (H_.spawn <= 0 && H_.targets.length < most) {
+      H_.spawn = 0.35 + random() * 0.4 - 0.04 * min(H_.lv, 5);
+      const bad = H_.step >= 1 && random() < 0.22 + 0.03 * min(H_.lv, 6);   // ab Schritt 2: rote Fallen
+      const r = 7.5;
+      for (let tries = 0; tries < 20; tries++) {                // Platz suchen, nicht über anderen Knöpfen
+        const x = L.sx + r + 2 + random() * (L.sw - 2 * r - 4), y = L.sy + 14 + r + random() * (L.sh - 2 * r - 18);
+        if (H_.targets.every(o => Math.hypot(o.x - x, o.y - y) > 2 * r + 3)) {
+          H_.targets.push({ x, y, r, age: 0, life: bad ? life * 1.4 : life, bad,
+            word: bad ? 'ALARM' : HACK_WORDS[floor(random() * HACK_WORDS.length)] });
+          break;
+        }
+      }
+    }
+  }
+  function hackError(why) {
+    const H_ = G.hack;
+    H_.err++;
+    H_.flash = 0.35;
+    play(SND_OFF);
+    buzz(80);
+    toast(why);
+    if (H_.err >= H_.maxErr) { H_.state = 'fail'; H_.endT = 0; H_.targets = []; play(SND_CRASH); }
+  }
+  function hackHit(t) {
+    const H_ = G.hack;
+    H_.fx.push({ x: t.x, y: t.y, t: 0 });
+    H_.hits++;
+    play(SND_TICK);
+    if (H_.hits >= H_.need) {                   // Schritt geschafft
+      H_.step++;
+      H_.hits = 0;
+      H_.targets = [];
+      H_.spawn = 0.7;
+      if (H_.step >= HACK_STEPS.length) {       // alles geschafft: Hack ist drauf
+        H_.state = 'win'; H_.endT = 0;
+        const i = store.scooter;
+        store.tune[i][HACK] = H_.lv + 1;
+        applyTuning();
+        saveStore();
+        play(SND_RECORD);
+        buzz(120);
+      } else play(SND_READY);
+    }
+  }
+  function drawHack() {
+    const H_ = G.hack, L = hackLayout(), { lx, ly, lw, lh, sx, sy, sw, sh } = L, t = H_.t;
+    ctx.fillStyle = 'rgba(4,6,12,0.7)'; ctx.fillRect(0, 0, W, H);
+    // Laptop: Tastatur unten (schräg), Deckel oben
+    const ky = ly + lh * 0.76;
+    poly([[lx - 4, ly + lh], [lx + lw + 4, ly + lh], [lx + lw - 4, ky], [lx + 4, ky]], '#3a3d48');
+    ctx.fillStyle = '#2a2c35';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 14; c++) {
+      const f = (r + 0.5) / 3, kx = lx + 8 - f * 6 + c * (lw - 16 + f * 12) / 14;
+      ctx.fillRect(kx, ky + 2 + r * (lh - lh * 0.76 - 6) / 3, (lw - 18) / 14 - 1.2, (lh - lh * 0.76 - 8) / 3);
+    }
+    ctx.fillStyle = '#1c1e26'; rrect(lx, ly, lw, ky - ly + 1, 3); ctx.fill();      // Deckel
+    ctx.strokeStyle = '#4a4e5c'; ctx.lineWidth = 0.6; rrect(lx, ly, lw, ky - ly + 1, 3); ctx.stroke();
+    circ([lx + lw / 2, ly + 2.4], 0.6, H_.state === 'run' ? '#3cff6a' : '#555');           // Kamera-Licht
+    // Bildschirm
+    ctx.save();
+    rrect(sx, sy, sw, sh, 1.5); ctx.clip();
+    ctx.fillStyle = H_.flash > 0 ? 'rgb(' + floor(60 * H_.flash / 0.35 + 6) + ',6,10)' : '#050a07';
+    ctx.fillRect(sx, sy, sw, sh);
+    ctx.font = '700 3.1px ui-monospace, Menlo, Consolas, monospace';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    const rows = floor((sh - 4) / 3.8);
+    H_.lines.slice(-rows).forEach((ln, k) => {                   // Code im Hintergrund
+      ctx.fillStyle = 'rgba(60,255,120,' + (0.12 + 0.2 * k / rows) + ')';
+      ctx.fillText(ln, sx + 2, sy + 2 + k * 3.8);
+    });
+    for (let y = sy; y < sy + sh; y += 1.2) { ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(sx, y, sw, 0.4); }   // Bildschirm-Linien
+    // Kopfzeile
+    ctx.fillStyle = 'rgba(5,20,10,0.92)'; ctx.fillRect(sx, sy, sw, 12);
+    const mono = (str, x, y, size, col, al) => {
+      ctx.font = '800 ' + size + 'px ui-monospace, Menlo, Consolas, monospace';
+      ctx.textAlign = al === 1 ? 'center' : al === 2 ? 'right' : 'left'; ctx.textBaseline = 'top';
+      ctx.fillStyle = col; ctx.fillText(str, x, y);
+    };
+    mono('ESC-HACK v' + (3 + H_.lv) + '.0  //  ' + SCOOTERS[store.scooter].name, sx + 2, sy + 1.3, 3.2, '#3cff6a');
+    if (H_.state === 'run') {
+      mono((H_.step + 1) + '/3 ' + HACK_STEPS[H_.step] + (floor(t * 3) & 1 ? '_' : ''), sx + 2, sy + 6, 3.6, '#c8ffd6');
+      for (let k = 0; k < H_.maxErr; k++)                    // Fehler: rote Punkte
+        circ([sx + sw - 16 + k * 4.5, sy + 4], 1.4, k < H_.err ? '#ff3b3b' : '#1f3a26');
+      const bx = sx + sw - 44, bw = 24;                        // Fortschritt
+      ctx.fillStyle = '#123a1e'; ctx.fillRect(bx, sy + 7, bw, 3);
+      ctx.fillStyle = '#3cff6a'; ctx.fillRect(bx, sy + 7, bw * H_.hits / H_.need, 3);
+      // Knöpfe: grün antippen, rot (ALARM) nicht. Der Ring zeigt, wie lange er noch da ist.
+      for (const tg of H_.targets) {
+        const f = tg.age / tg.life, pop = min(1, tg.age * 8), r = tg.r * (0.6 + 0.4 * pop);
+        const c1 = tg.bad ? '#ff3b3b' : '#3cff6a', c2 = tg.bad ? '#3a0c0c' : '#0c3a1a';
+        ctx.globalAlpha = 0.35; circ([tg.x, tg.y], r + 2.2, c1); ctx.globalAlpha = 1;
+        circ([tg.x, tg.y], r, c2);
+        ctx.strokeStyle = c1; ctx.lineWidth = 1.1;
+        ctx.beginPath(); ctx.arc(tg.x, tg.y, r - 0.4, -PI / 2, -PI / 2 + 2 * PI * (1 - f)); ctx.stroke();
+        mono(tg.word, tg.x, tg.y - 1.9, tg.word.length > 4 ? 3 : 3.6, c1, 1);
+      }
+      for (const fx of H_.fx) {                                // Treffer: Ring geht auf
+        ctx.globalAlpha = 1 - fx.t / 0.5; ctx.strokeStyle = '#c8ffd6'; ctx.lineWidth = 0.8;
+        ctx.beginPath(); ctx.arc(fx.x, fx.y, 6 + fx.t * 24, 0, 2 * PI); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+    } else if (H_.state === 'win') {
+      const k = min(1, H_.endT * 3);
+      mono('HACK ERFOLGREICH', sx + sw / 2, sy + sh * 0.3, 8 * (0.7 + 0.3 * k), '#3cff6a', 1);
+      mono(H_.lv ? 'STUFE ' + (H_.lv + 1) + ': +15% LEISTUNG' : 'TEMPO-SPERRE: WEG', sx + sw / 2, sy + sh * 0.3 + 11, 4.4, '#c8ffd6', 1);
+      mono('TOP JETZT ' + shownTop(store.scooter) + ' KM/H', sx + sw / 2, sy + sh * 0.3 + 18, 4.4, '#ffe27a', 1);
+    } else {
+      mono('VERBINDUNG GETRENNT', sx + sw / 2, sy + sh * 0.3, 7, '#ff3b3b', 1);
+      mono('3 FEHLER - DER SCOOTER HAT DICH BEMERKT', sx + sw / 2, sy + sh * 0.3 + 10, 3.6, '#ffb0b0', 1);
+    }
+    ctx.restore();
+    // Eingabe: Treffer auf dem Bildschirm
+    if (H_.state === 'run') {
+      for (const p of taps) {
+        if (p.x < sx || p.x > sx + sw || p.y < sy + 12 || p.y > sy + sh) continue;   // nur auf dem Bildschirm
+        let best = null, bd = 1e9;
+        for (const tg of H_.targets) { const d = Math.hypot(p.x - tg.x, p.y - tg.y); if (d < tg.r + 3 && d < bd) { bd = d; best = tg; } }
+        if (!best) continue;                    // daneben getippt: nichts passiert
+        H_.targets.splice(H_.targets.indexOf(best), 1);
+        if (best.bad) hackError('ALARM AUSGELÖST!'); else hackHit(best);
+        if (!G.hack || H_.state !== 'run') break;
+      }
+      if (button(lx + lw - 15, ly + lh * 0.76 - 10.5, 12, 8, 'X', { size: 4.6, color: '#6a3340' })) { G.hack = null; play(SND_OFF); }
+    } else if (H_.endT > 0.6) {
+      const by = ly + lh * 0.76 - 22;
+      if (H_.state === 'fail' && button(lx + lw / 2 - 42, by, 40, 12, 'NOCHMAL', { size: 5, color: '#127a3a' })) { startHack(); return; }
+      if (button(H_.state === 'fail' ? lx + lw / 2 + 2 : lx + lw / 2 - 20, by, 40, 12, H_.state === 'fail' ? 'ABBRECHEN' : 'FERTIG',
+        { size: 5, color: H_.state === 'fail' ? '#6a3340' : '#2f4a8f' })) G.hack = null;
+    }
   }
 
   function drawTuning() {
@@ -2123,6 +2362,13 @@
       const stock = k === DUAL && mdl.dual;
       ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, 11.6, 2.5); ctx.fill();
       text(p.name, px + 8, y + 0.9, 4.8, '#ffffff', 0);
+      if (k === HACK) {                                   // Software-Hack: am Laptop, ohne Limit
+        text(lv ? 'STUFE ' + lv + ' - KEINE SPERRE. NOCHMAL = +15% LEISTUNG' : 'TEMPO-SPERRE KNACKEN (MIT LAPTOP)',
+          px + 8, y + 7.2, 3.2, '#7dffa0', 0, false);
+        if (lv) text('LV ' + lv, px + pw - 52, y + 3, 4.4, '#7dffa0', 2, false);
+        if (button(px + pw - 46, y + 1.2, 39, 9.2, lv ? 'NOCHMAL' : 'HACKEN', { size: 4.8, color: '#127a3a' })) startHack();
+        continue;
+      }
       text(stock ? 'HAT ER SCHON AB WERK' : p.info(mdl.gain), px + 8, y + 7.2, 3.2, '#9fb4e8', 0, false);
       for (let s = 0; s < n; s++) {                       // Stufen-Anzeige
         ctx.fillStyle = s < lv ? '#3ccb5a' : '#33406e';
@@ -2203,7 +2449,7 @@
     if (G.markLen) {                            // Reifenspur
       ctx.fillStyle = '#1e1e24';
       ctx.fillRect(G.markX - G.markLen, GY - 0.6, G.markLen, 2);
-      if (store.tune[store.scooter][DUAL] > 0)    // Dual-Motor: zweite Spur vom Vorderrad
+      if (car.dual)                               // Dual-Motor: zweite Spur vom Vorderrad
         ctx.fillRect(G.markX - G.markLen + mdl.wb, GY - 0.6, G.markLen, 2);
     }
     // Scooter und Fahrer
@@ -2230,7 +2476,7 @@
       glow(tintSprite(led), x + mdl.wb / 2 * cos(ang) + 1, GY + 0.8, mdl.wb / 2 + 8 - 8 * lift, 3.6, 0.8 * (1 - lift));
       ctx.globalCompositeOperation = 'source-over';
     }
-    const dualOn = store.tune[store.scooter][DUAL] > 0, wspin = G.v * PX_PER_M / mdl.r;
+    const dualOn = car.dual, wspin = G.v * PX_PER_M / mdl.r;
     const o = { model: mdl, col: G.body, rotF: G.rotF, rotR: G.rotR, dual: dualOn, light: true, led,
       spinR: G.burn ? 45 : wspin, spinF: G.burn && dualOn ? 45 : wspin,
       brake: (st === PLAY && (held & BTN_B) !== 0) || st === CRASH };
@@ -2294,6 +2540,7 @@
     coins(store.coins, IL + 4, 11, 4.6, 0);
     text(Math.round(G.v * 3.6) + ' KM/H', W - IR - 20, 3.5, 8, '#ffffff', 2);
     if (car.kmh > model().kmh) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
+    if (st === PLAY || st === PAUSE) modeButtons(W - IR - 40, 19, st !== PLAY);
     if (st === PLAY || st === CRASH) {
       if (button(W - IR - 17, 3, 14, 14, 'II', { size: 6.5, color: 'rgba(24,36,74,0.8)', inert: st === CRASH }))
         setPause(true);
@@ -2391,7 +2638,7 @@
     const play_ = G.state === PLAY;
     engineSound(G.state !== PAUSE ? G.v : 0.0, play_ && (held & BTN_A) !== 0,
       play_ ? (G.boost ? 2 : (G.burn ? 1 : 0)) : 0, play_ ? G.skid : 0,
-      G.scrape && G.state !== PAUSE && G.state !== MENU, store.tune[store.scooter][DUAL] > 0);
+      G.scrape && G.state !== PAUSE && G.state !== MENU, car.dual);
     draw(dt);
     taps = [];
   }
