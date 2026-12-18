@@ -15,6 +15,25 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 ## Was ist neu?
 
+* **Realistische Physik** (Schalter im Menü: PHYSIK REAL / ARCADE; ARCADE ist
+  genau wie auf dem PyBadge). Mit REAL rechnet das Spiel mit echten Kräften:
+  * Gewicht von Fahrer (75 kg) und Scooter, Motor mit Strom- und
+    Leistungsgrenze, Luftwiderstand (in der Hocke weniger) und Rollwiderstand.
+  * Beschleunigen verschiebt das Gewicht nach hinten, Bremsen nach vorn. Bei
+    einer Vollbremsung blockiert deshalb meist das Hinterrad (Bremsspur hinten).
+  * Grip: zu viel Kraft = Rad dreht durch oder rutscht. Geländereifen haben
+    auf Asphalt weniger Grip, Reifen-Tuning gibt mehr.
+  * Wheelie und Stoppie drehen sich um die echte Achse. Das Gleichgewicht
+    hängt vom Schwerpunkt ab (in die Knie = tiefer), darum hat jeder Scooter
+    einen anderen Wheelie-Winkel. Gas hebt, die Hinterradbremse senkt.
+  * Ohne Hände (No-Hander) gibt es weder Gas noch Bremse, mit einer Hand nur
+    die halbe Bremse.
+  * Der Dual-Motor verteilt die Kraft nach dem Gewicht auf beide Räder.
+* **Software-Hack** (Tuning, einmalig): hebt die Tempo-Sperre vom Controller
+  auf und gibt 25 % mehr Leistung. Dann fährt der Scooter so schnell, wie
+  Motor und Luftwiderstand es zulassen. (In echt ist das auf der Straße
+  verboten.)
+
 * **Stoppie:** Das Heck geht hoch und der Scooter rollt nur noch auf dem
   Vorderrad. Ab 12 km/h **BREMSE halten und WHEELIE drücken** (ein Knopf für beides: ohne Bremse gibt es einen Wheelie), dann balancieren:
   nur mit der Bremse: **BREMSE halten = Heck höher**, **BREMSE loslassen = Heck runter**. Gas braucht es nicht.

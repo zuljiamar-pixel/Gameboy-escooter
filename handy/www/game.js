@@ -39,6 +39,19 @@
   const S_MIN_KMH = 12;       // so schnell muss man mindestens sein
   const COIN_PER_M_STOPPIE = 3;   // Münzen pro Meter Stoppie (Stoppies sind kürzer)
 
+  // REALISTISCHE PHYSIK: echte Massen, Kräfte und Drehmomente
+  const G_ACC = 9.81;         // Erdbeschleunigung (m/s²)
+  const RHO = 1.2;            // Luftdichte (kg/m³)
+  const CDA_STAND = 0.60;     // Luftwiderstand aufrecht (cw · Fläche, m²) ...
+  const CDA_TUCK = 0.44;      // ... und ganz in der Hocke
+  const CRR = 0.012;          // Rollwiderstand (Luftreifen auf Asphalt)
+  const RIDER_KG = 75;        // Gewicht vom Fahrer
+  const RIDER_H = 1.0;        // Schwerpunkt vom Fahrer über dem Trittbrett (m), in der Hocke tiefer
+  const SLIDE = 0.8;          // rutschender Reifen hat nur noch 80 % Grip
+  const PULL_TORQUE = 340;    // so stark reißt der Fahrer am Lenker (N·m) ...
+  const PULL_TIME = 0.22;     // ... so lange (s)
+  const BODY_TORQUE = 220;    // so stark kann der Fahrer mit dem Körper gegenhalten (N·m)
+
   // ------------------------------------------------------------------
   // SCOOTER und TUNING
   // ------------------------------------------------------------------
@@ -48,19 +61,20 @@
   // label = Schriftzug auf dem Scooter, tail / lamp = dort sitzen Rücklicht und Scheinwerfer,
   // bot = Unterkante vom Trittbrett (dort leuchtet die LED),
   // gain = km/h pro Motor-Stufe, cost = Tuning-Teile sind so viel mal teurer,
-  // id = feste Kennung (damit Käufe und Tuning auch nach dem Umsortieren richtig bleiben)
+  // id = feste Kennung (damit Käufe und Tuning auch nach dem Umsortieren richtig bleiben),
+  // kg = Gewicht vom Scooter, wheel = Radius vom Rad (m), mu = Grip der Reifen auf Asphalt
   const SCOOTERS = [
-    { id: 'g3', name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 0, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
+    { id: 'g3', kg: 24, wheel: 0.127, mu: 0.95, name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 0, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
       label: 'MAX G3', bot: -2.6, tail: [-5.9, 2.9], lamp: [22.9, 21.2] },
-    { id: 'g4', name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 300, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
+    { id: 'g4', kg: 33, wheel: 0.14, mu: 0.85, name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 300, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
       label: 'KUKIRIN G4', bot: -2.0, tail: [-3.8, 7.2], lamp: [24.9, 23.8] },
-    { id: 'gt2', name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 650, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
+    { id: 'gt2', kg: 52, wheel: 0.14, mu: 0.95, name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 650, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
       label: 'GT2', bot: -2.9, tail: [-5.6, 3.4], lamp: [22.6, 20.6] },
-    { id: 'ww', name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 950, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
+    { id: 'ww', kg: 47, wheel: 0.14, mu: 0.85, name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 950, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
       label: 'KAABO', bot: -3.2, tail: [-6.3, 4.6], lamp: [27.0, 12.4] },
-    { id: 'dx', name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 1200, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
+    { id: 'dx', kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 1200, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
       label: 'DUALTRON', bot: -4.0, tail: [-2.9, 7.9], lamp: [26.9, 13.7] },
-    { id: 'nami', name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 2000, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
+    { id: 'nami', kg: 46, wheel: 0.14, mu: 0.95, name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 2000, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
       label: 'NAMI BURN-E 2', bot: -3.6, tail: [-5.0, 5.0], lamp: [25.9, 12.4] },
   ];
   const PARTS = [
@@ -69,7 +83,10 @@
     { name: 'AKKU', info: () => '+2 KM/H, BOOST STÄRKER' },
     { name: 'REIFEN', info: () => '+2 KM/H, BREMST BESSER' },
     { name: 'DUAL MOTOR', max: 1, info: () => '+5 KM/H, VIEL MEHR ANZUG' },
+    { name: 'SOFTWARE HACK', max: 1, info: () => 'KEINE TEMPO-SPERRE, +25% LEISTUNG' },
   ];
+  const HACK = 5;                         // Nummer vom Software-Hack in PARTS
+  const HACK_PRICE = 500;                 // Preis (mal "cost" vom Scooter)
   const DUAL = 4;                         // Nummer vom Dual-Motor in PARTS
   const DUAL_PRICE = 400;                 // Preis vom zweiten Motor (mal "cost" vom Scooter)
   const DUAL_ACCEL = 2.5;                 // so viel mehr Beschleunigung bringt er (m/s²)
@@ -161,7 +178,7 @@
   // ------------------------------------------------------------------
   const KEY = 'escooter-wheelie-1';
   const store = {
-    best: 0, tbest: 0, sbest: 0, sound: true, coins: 0, scooter: 0,
+    best: 0, tbest: 0, sbest: 0, sound: true, real: true, coins: 0, scooter: 0,
     ids: SCOOTERS.map(s => s.id),
     owned: SCOOTERS.map(s => s.price === 0),
     color: SCOOTERS.map(s => s.color),
@@ -177,6 +194,7 @@
     if (d.sbest >= 0) store.sbest = +d.sbest;
     if (d.coins >= 0) store.coins = floor(d.coins);
     if (typeof d.sound === 'boolean') store.sound = d.sound;
+    if (typeof d.real === 'boolean') store.real = d.real;
     // Gespeichert wird nach Kennung. Alte Spielstände hatten nur 3 Scooter ohne Kennung.
     const ids = Array.isArray(d.ids) ? d.ids : ['g3', 'g4', 'dx'];
     ids.forEach((id, j) => {
@@ -208,7 +226,18 @@
   function topSpeed(i) {
     const t = store.tune[i];
     return SCOOTERS[i].kmh + SCOOTERS[i].gain * t[0] + 2 * (t[1] + t[2] + t[3]) +
-      (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]);
+      (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + (t[HACK] ? 12 : 0);
+  }
+  function shownTop(i) {
+    // angezeigtes Spitzentempo. Realistisch mit Software-Hack: dort, wo Motorleistung
+    // und Luft- plus Rollwiderstand gleich groß sind (keine Sperre mehr)
+    if (!store.real || !store.tune[i][HACK] || i !== store.scooter) return topSpeed(i);
+    let lo = 1, hi = 120;
+    for (let k = 0; k < 40; k++) {
+      const v = (lo + hi) / 2, F = min(car.F, car.P / v);
+      if (F > 0.5 * RHO * CDA_STAND * v * v + CRR * car.m * G_ACC) lo = v; else hi = v;
+    }
+    return Math.round(lo * 3.6);
   }
   function applyTuning() {
     const t = store.tune[store.scooter], mdl = SCOOTERS[store.scooter];
@@ -219,6 +248,18 @@
     car.accel = mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0);
     car.boost = BOOST_ACCEL + 2.0 * t[2];
     car.brake = BRAKE + 1.0 * t[3];
+    // --- für die realistische Physik (echte Einheiten: kg, m, N, W) ---
+    car.m = RIDER_KG + mdl.kg;                            // Fahrer + Scooter
+    car.L = mdl.wb / PX_PER_M;                            // Radstand (m)
+    car.rw = mdl.wheel;
+    car.mu = mdl.mu + 0.05 * t[3];                        // Reifen-Tuning = mehr Grip
+    car.dual = t[DUAL] > 0;
+    car.hack = t[HACK] > 0;
+    car.F = car.accel * car.m;                            // größte Zugkraft beim Anfahren (N)
+    // Leistung: genau so viel, dass der Scooter (aufrecht) sein Spitzentempo schafft, + 15 % Reserve
+    const vt = car.vmax, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
+    car.P = 1.15 * vt * need * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 : 1);
+    car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
   }
 
   // ------------------------------------------------------------------
@@ -1266,6 +1307,8 @@
     body: 0x19C2A0, fps: 0, frames: 0, fpsT: 0,
     custom: false, ctab: 0, crow: 0, cfx: 0,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
     marks: [], skid: 0, accS: 0, scrape: false,       // Bremsspuren, rutschende Reifen, Beschleunigung (geglättet)
+    acc: 0, pullT: 0, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
+    balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
   };
@@ -1284,6 +1327,7 @@
     puffs.length = 0;
     G.marks.length = 0; G.skid = 0; G.accS = 0; G.scrape = false;
     G.ps = 0; G.po = 0; G.smode = false; G.slanding = false;
+    G.acc = 0; G.pullT = 0; G.spinR = false; G.lockR = false; G.lockF = false;
     G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false;
     for (const l of G.lines) l.x = -99;
   }
@@ -1375,9 +1419,166 @@
     return false;
   }
 
+  // ==================================================================
+  // REALISTISCHE PHYSIK
+  // Der Scooter mit Fahrer ist ein starrer Körper. Im Wheelie dreht er sich um die
+  // Hinterachse, im Stoppie um die Vorderachse. Es wirken: Schwerkraft am Schwerpunkt,
+  // Motor- und Bremskraft am Reifen (begrenzt durch den Grip), Luft- und Rollwiderstand.
+  // Am Boden verschiebt Beschleunigen das Gewicht nach hinten, Bremsen nach vorn.
+  // ==================================================================
+  function geom() {
+    // Schwerpunkt und Trägheit für die aktuelle Haltung vom Fahrer
+    const mdl = model(), L = car.L, rw = car.rw, mS = mdl.kg, mR = RIDER_KG;
+    let lean = 0.04 + 0.16 * min(1, G.v / 38);         // normal: nach vorn, bei Tempo mehr (gegen den Wind)
+    if (G.wmode) lean = G.landing ? 0.02 : -0.10;      // Wheelie: Gewicht nach hinten
+    else if (G.smode) lean = G.slanding ? -0.04 : 0.06;    // Stoppie: Gewicht nach vorn
+    else if (G.braking) lean = -0.05;                  // Bremsen: nach hinten stemmen
+    const xR = 0.385 + lean, yR = mdl.dy / PX_PER_M + RIDER_H - 0.12 * G.kn;
+    const xS = 0.5 * L, yS = 0.13;
+    const m = mR + mS, x = (mR * xR + mS * xS) / m, y = (mR * yR + mS * yS) / m;
+    const ir = mR * (0.28 * 0.28 + xR * xR + yR * yR) + mS * (0.25 * 0.25 + xS * xS + yS * yS);
+    const fR = L - xR, fS = L - xS;
+    const iF = mR * (0.28 * 0.28 + fR * fR + yR * yR) + mS * (0.25 * 0.25 + fS * fS + yS * yS);
+    const balW = Math.atan2(x, y), balS = Math.atan2(L - x, y);    // Gleichgewichtspunkte
+    return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS,
+      crashW: min(balW + rad(30), rad(65)), crashS: balS + rad(22),
+      cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * G.kn / 2 };
+  }
+
+  function motorForce(v, gas) {
+    // Zugkraft vom Motor: unten begrenzt durch den Strom, oben durch die Leistung,
+    // ganz oben regelt der Controller ab (außer mit Software-Hack)
+    if (!gas && !G.boost) return 0;
+    const P = car.P * (G.boost ? 1.6 : 1), Fmax = car.F * (G.boost ? 1.3 : 1);
+    let F = min(Fmax, P / max(v, 0.5));
+    if (!car.hack) F *= clamp((car.vmax - v) / (0.005 * car.vmax + 0.15), 0, 1);
+    return F;
+  }
+
+  function physicsReal(h, gas, brake) {
+    // Ein kleiner Zeitschritt. Gibt true zurück, wenn das Vorderrad aufsetzt.
+    const g = G.geo, m = g.m, mg = m * G_ACC;
+    const hands = G.arms === 2 ? 0 : G.arms === 1 ? 0.5 : 1;   // ohne Hände: kein Gas, keine Bremse
+    gas = gas && G.arms < 2;
+    let v = G.v;
+    if (G.boost && (v >= car.vmax - 0.3 || brake || !gas)) G.boost = false;
+    const Fair = 0.5 * RHO * g.cda * v * v, Froll = v > 0.01 ? CRR * mg : 0;
+    const Fm = motorForce(v, gas);
+    let th = G.th, om = G.om;
+    const air = th > 0 || om > 0;                       // Vorderrad in der Luft
+    let Fdr = 0, Fdf = 0, Ffb = 0, Frb = 0;
+    G.spinR = false; G.lockR = false; G.lockF = false;
+    if (gas && brake && v < 0.5 && !air) {              // Burnout: Vorderbremse hält, Hinterrad dreht durch
+      G.v = 0; G.spinR = true;
+      return false;
+    }
+    if (!air) {
+      // Gewichtsverteilung mit der Beschleunigung vom letzten Schritt
+      let Nf = (mg * g.x - (m * G.acc + Fair) * g.h) / g.L;
+      Nf = clamp(Nf, 0, mg);
+      const Nr = mg - Nf;
+      // Antrieb (mit Dual-Motor auf beide Räder verteilt), begrenzt durch den Grip
+      let want = Fm;
+      if (!G.wmode) want = min(want, 0.97 * mg * g.x / g.h + Froll);   // Fahrer drückt vorne runter
+      if (car.dual) {
+        const wr = want * Nr / mg, wf = want - wr;     // Kraft nach dem Gewicht auf den Rädern verteilen
+        Fdr = wr; Fdf = wf;
+        if (wr > car.mu * Nr) { Fdr = SLIDE * car.mu * Nr; G.spinR = true; }
+        if (wf > car.mu * Nf) Fdf = SLIDE * car.mu * Nf;
+      } else {
+        Fdr = want;
+        if (want > car.mu * Nr) { Fdr = SLIDE * car.mu * Nr; G.spinR = true; }
+      }
+      if (brake && v > 0.01) {
+        // Bremsen: 60 % vorn, 40 % hinten. Der Fahrer bremst vorne nur so fest,
+        // dass er sich nicht überschlägt. Zu viel Bremse = Rad blockiert und rutscht.
+        let Fb = car.Fb * hands;
+        const endo = 0.95 * mg * (g.L - g.x) / g.h - Fair;
+        Fb = min(Fb, max(0, endo));
+        Ffb = 0.6 * Fb; Frb = 0.4 * Fb;
+        if (Ffb > car.mu * Nf) { Ffb = SLIDE * car.mu * Nf; G.lockF = true; }
+        if (Frb > car.mu * Nr) { Frb = SLIDE * car.mu * Nr; G.lockR = true; }
+      }
+    } else {
+      // im Wheelie: alles Gewicht auf dem Hinterrad, nur die Hinterradbremse wirkt
+      Fdr = Fm;
+      if (Fdr > car.mu * mg) { Fdr = SLIDE * car.mu * mg; G.spinR = true; }
+      if (brake && v > 0.01) {
+        Frb = min(0.8 * car.Fb * hands, car.mu * mg);   // ganzes Gewicht hinten: Bremse packt kräftig zu
+      }
+    }
+    let a = (Fdr + Fdf - Ffb - Frb - Fair - Froll) / m;
+    if (v <= 0.01 && a < 0) a = 0;
+    v = max(0, v + a * h);
+    G.v = v; G.acc = a;
+
+    // Drehung um die Hinterachse (Vorderrad hoch)
+    const ct = cos(th), st = sin(th);
+    const X = g.x * ct - g.y * st, Y = g.x * st + g.y * ct;      // Schwerpunkt ab Hinterachse
+    let tau = (Fdr - Frb) * (g.rw + Y) - Froll * Y - mg * X;
+    if (!air && tau <= 0 && !G.pullT) { G.th = 0; G.om = 0; return false; }   // bleibt am Boden
+    if (G.pullT > 0) { tau += PULL_TORQUE; G.pullT = max(0, G.pullT - h); }   // Fahrer reißt am Lenker
+    if (G.landing) tau -= BODY_TORQUE;                  // Fahrer lehnt sich nach vorn
+    else if (air && brake) tau -= 0.6 * BODY_TORQUE;    // beim Bremsen wirft er das Gewicht mit nach vorn
+    tau += g.ir * WOBBLE[G.arms] * sin(G.t * 3.1);
+    let al = tau / g.ir - 1.6 * om * (G.crouch ? 1.6 : 1.0);
+    om += al * h;
+    if (G.landing && om < -LAND_SPEED) om = -LAND_SPEED;
+    th += om * h;
+    if (th <= 0) {
+      const landed = G.th > 0, hit = -om * g.L;         // so schnell schlägt das Vorderrad auf (m/s)
+      if (landed) {
+        G.bv += BOUNCE * (0.6 - 0.5 * om);
+        if (hit > 2.4) G.v *= 0.94;                     // harte Landung kostet Tempo
+      }
+      G.th = 0; G.om = 0;
+      return landed;
+    }
+    G.th = th; G.om = om;
+    return false;
+  }
+
+  function physicsStoppieReal(h, gas, brake) {
+    // Ein kleiner Zeitschritt im Stoppie. Gibt true zurück, wenn das Hinterrad aufsetzt.
+    // Gas macht nichts (Hinterrad in der Luft). Nur die Vorderbremse hält das Heck oben.
+    void gas;
+    const g = G.geo, m = g.m, mg = m * G_ACC;
+    const hands = G.arms === 2 ? 0 : G.arms === 1 ? 0.5 : 1;
+    let v = G.v;
+    const Fair = 0.5 * RHO * g.cda * v * v, Froll = v > 0.01 ? CRR * mg : 0;
+    G.spinR = false; G.lockR = false; G.lockF = false;
+    let Ffb = 0;
+    if (brake && v > 0.05 && !G.slanding) Ffb = min(0.95 * car.Fb * hands, car.mu * mg);
+    let a = -(Ffb + Fair + Froll) / m;
+    v = max(0, v + a * h);
+    if (v === 0) a = 0;
+    G.v = v; G.acc = a;
+    let ps = G.ps, po = G.po;
+    if (ps <= 0 && po <= 0 && !G.smode) return false;
+    const cp = cos(ps), sp = sin(ps), xf = g.L - g.x;
+    const X = xf * cp - g.y * sp, Y = xf * sp + g.y * cp;        // Schwerpunkt hinter der Vorderachse
+    let tau = Ffb * (g.rw + Y) + Froll * Y - mg * X;
+    if (G.pullT > 0) { tau += PULL_TORQUE * 0.6; G.pullT = max(0, G.pullT - h); }   // Gewicht nach vorn werfen
+    if (!brake || G.slanding) tau -= BODY_TORQUE;      // Bremse los: Fahrer drückt sich zurück
+    tau += g.iF * WOBBLE[G.arms] * sin(G.t * 2.7);
+    const al = tau / g.iF - 1.6 * po * (G.crouch ? 1.6 : 1.0);
+    po += al * h;
+    if (G.slanding && po < -LAND_SPEED) po = -LAND_SPEED;
+    ps += po * h;
+    if (ps <= 0) {
+      const landed = G.ps > 0;
+      if (landed && -po * g.L > 2.4) G.v *= 0.96;
+      G.ps = 0; G.po = 0;
+      return landed;
+    }
+    G.ps = ps; G.po = po;
+    return false;
+  }
+
   function updatePlay(dt) {
     const gas = (held & BTN_A) !== 0, brake = (held & BTN_B) !== 0, ay = axleY();
-    const dual = store.tune[store.scooter][DUAL] > 0;
+    const dual = store.tune[store.scooter][DUAL] > 0, real = store.real;
+    G.braking = brake;
     // Ein Knopf für beides: WHEELIE-Knopf allein = Wheelie, mit gehaltener Bremse = Stoppie
     const upStop = (pressed & BTN_UP) && (G.smode || (brake && !G.wmode && G.th === 0));
     if ((pressed & BTN_STOP) || upStop) {
@@ -1389,12 +1590,16 @@
       } else if (G.v * 3.6 < S_MIN_KMH) {
         toast('SCHNELLER FÜR STOPPIE!');
       } else {
-        G.smode = true; G.slanding = false; G.po += S_POP; G.boost = false;  // Heck hochreißen
+        G.smode = true; G.slanding = false; G.boost = false;                 // Heck hochreißen
+        if (real) G.pullT = PULL_TIME; else G.po += S_POP;
       }
     }
     const inS = G.smode || G.ps > 0;            // im Stoppie
     if ((pressed & BTN_UP) && !inS && !upStop) {
-      if (!G.wmode) { G.wmode = true; G.landing = false; G.om += POP; }      // Vorderrad hochreißen
+      if (!G.wmode) {                                                        // Vorderrad hochreißen
+        G.wmode = true; G.landing = false;
+        if (real) G.pullT = PULL_TIME; else G.om += POP;
+      }
       else if (G.th > 0) G.landing = true;                                   // nochmal: sanft landen
       else G.wmode = false;
     }
@@ -1452,7 +1657,13 @@
     const v0 = G.v, wasBoost = G.boost;
     let landed = false;
     const n = floor(dt * 60) + 1, h = dt / n;
-    const step_ = inS ? physicsStoppie : physics;
+    if (real) {                                 // Schwerpunkt, Gleichgewicht und Sturz-Winkel für jetzt
+      G.geo = geom();
+      G.balW = G.geo.balW; G.crashW = G.geo.crashW; G.balS = G.geo.balS; G.crashS = G.geo.crashS;
+    } else {
+      G.balW = rad(BALANCE_DEG); G.crashW = CRASH_RAD; G.balS = rad(S_BALANCE_DEG); G.crashS = S_CRASH_RAD;
+    }
+    const step_ = inS ? (real ? physicsStoppieReal : physicsStoppie) : (real ? physicsReal : physics);
     for (let i = 0; i < n; i++) if (step_(h, gas, brake)) { landed = true; break; }
     let v = G.v;
     if (wasBoost && !G.boost) {
@@ -1496,9 +1707,15 @@
 
     // Nur fürs Auge und Ohr (ändert die Fahr-Physik nicht):
     G.accS += ((v - v0) / dt - G.accS) * min(1, dt * 7);          // Beschleunigung, geglättet
-    const skid = brake && G.th === 0 && v > 7 && !G.burn && !inS; // Vollbremsung: Reifen rutschen
+    const skid = real ? (G.lockR || G.lockF) && v > 1.5 && !G.burn
+      : brake && G.th === 0 && v > 7 && !G.burn && !inS;           // Vollbremsung: Reifen rutschen
+    if (real && G.spinR && !G.burn && v > 0.5) {                  // Hinterrad dreht durch: Rauch
+      G.emit += dt * 18;
+      G.rotR += dt * 30;
+      if (G.emit >= 1) { G.emit -= 1; emitPuff(RX - 2, GY - 1.5, -15 - random() * 30, -6 - random() * 12, 0.7, 0); }
+    }
     if (skid) {
-      if (!G.skid) G.marks.push({ x: RX, len: 0 });
+      if (!G.skid) G.marks.push({ x: RX, len: 0, f: real ? (G.lockF ? 1 : 0) + (G.lockR ? 2 : 0) : 3 });
       const mk = G.marks[G.marks.length - 1];
       mk.x = RX + G.dpx; mk.len += G.dpx;
       G.emit += dt * 14;
@@ -1506,7 +1723,7 @@
     }
     G.skid = skid ? min(1, v / 20) : 0;
     if (inS && brake && v > 3) G.skid = 0.25;                     // im Stoppie quietscht der Vorderreifen leise
-    G.scrape = G.th > 1.08 && v > 1;                              // kurz vor dem Umkippen schleift das Heck
+    G.scrape = G.th > G.crashW - rad(6) && v > 1;                 // kurz vor dem Umkippen schleift das Heck
     if (G.scrape) sparks(RX - model().r * 0.9, GY - 0.5, random() < dt * 70 ? 2 : 0, 30 + v * 3);
 
     if (G.th > 0 && !G.inWheelie) {
@@ -1527,7 +1744,7 @@
       G.st += dt;
       G.tp += d * RATE[arms + (crouch ? 3 : 0)];
     }
-    if (G.th >= CRASH_RAD || G.ps >= S_CRASH_RAD) { crash(); return; }
+    if (G.th >= G.crashW || G.ps >= G.crashS) { crash(); return; }
     if (landed && inS) {
       G.smode = false; G.slanding = false; G.dip = 0.16;
       if (v > 2) for (let i = 0; i < 3; i++)      // Staub, wenn das Hinterrad aufsetzt
@@ -1659,7 +1876,7 @@
     }
   }
   function partPrice(i, level, k) {
-    return Math.round((k === DUAL ? DUAL_PRICE : PART_PRICE[level]) * SCOOTERS[i].cost / 10) * 10;
+    return Math.round((k === DUAL ? DUAL_PRICE : k === HACK ? HACK_PRICE : PART_PRICE[level]) * SCOOTERS[i].cost / 10) * 10;
   }
   function buyPart(k) {
     const i = store.scooter, lv = store.tune[i][k];
@@ -1825,6 +2042,13 @@
     });
     // Münzen und Ton
     coins(store.coins, W - IR - 21, 6, 6.5, 2);
+    if (button(W - IR - 37, 18, 33, 9, store.real ? 'PHYSIK: REAL' : 'PHYSIK: ARCADE',
+      { inert, size: 3.4, color: store.real ? '#2e7d5b' : '#6a4fa0' })) {
+      store.real = !store.real;
+      saveStore();
+      toast(store.real ? 'REALISTISCHE PHYSIK' : 'ARCADE-PHYSIK (WIE PYBADGE)');
+      play(SND_TICK);
+    }
     if (button(W - IR - 17, 3, 13, 13, store.sound ? 'TON' : 'AUS', { inert, size: 4.2, color: store.sound ? '#2f4a8f' : '#6a3340' })) {
       store.sound = !store.sound;
       saveStore();
@@ -1843,7 +2067,7 @@
     const ncx = nx + nw / 2;
     ctx.fillStyle = 'rgba(16,24,58,0.72)'; rrect(nx, ny + 15, nw, 17, 3); ctx.fill();
     text(mdl.name, ncx, ny + 17 + (7 - ns) / 2, ns, '#ffffff', 1);
-    if (owned) text('TOP ' + topSpeed(i) + ' KM/H', ncx, ny + 25.5, 4.4, '#ffe27a', 1);
+    if (owned) text('TOP ' + shownTop(i) + ' KM/H', ncx, ny + 25.5, 4.4, '#ffe27a', 1);
     else coins(mdl.price, ncx, ny + 25.5, 4.6, 1, '#ffe27a');
     // Pfeile links und rechts vom Scooter
     if (button(cx - 56, GY - 32, 14, 20, '<', { inert, size: 8 })) setScooter(-1);
@@ -1892,24 +2116,24 @@
       return;
     }
     for (let k = 0; k < PARTS.length; k++) {
-      const y = py + 20 + k * 14.6, lv = store.tune[i][k], p = PARTS[k], n = levels(k);
+      const y = py + 20 + k * 12.6, lv = store.tune[i][k], p = PARTS[k], n = levels(k);
       const stock = k === DUAL && mdl.dual;
-      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, 13.4, 2.5); ctx.fill();
-      text(p.name, px + 8, y + 1.2, 5.2, '#ffffff', 0);
-      text(stock ? 'HAT ER SCHON AB WERK' : p.info(mdl.gain), px + 8, y + 8.2, 3.4, '#9fb4e8', 0, false);
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, 11.6, 2.5); ctx.fill();
+      text(p.name, px + 8, y + 0.9, 4.8, '#ffffff', 0);
+      text(stock ? 'HAT ER SCHON AB WERK' : p.info(mdl.gain), px + 8, y + 7.2, 3.2, '#9fb4e8', 0, false);
       for (let s = 0; s < n; s++) {                       // Stufen-Anzeige
         ctx.fillStyle = s < lv ? '#3ccb5a' : '#33406e';
-        rrect(px + pw - 74 + (s + PART_LEVELS - n) * 8, y + 3.6, 6.4, 6.4, 1.4); ctx.fill();
+        rrect(px + pw - 74 + (s + PART_LEVELS - n) * 8, y + 2.8, 6, 6, 1.4); ctx.fill();
       }
       if (lv >= n) {
-        button(px + pw - 46, y + 1.5, 39, 10.4, stock ? 'SERIE' : k === DUAL ? 'DRIN' : 'MAX', { off: true, size: 5 });
+        button(px + pw - 46, y + 1.2, 39, 9.2, stock ? 'SERIE' : k === DUAL ? 'DRIN' : k === HACK ? 'DRAUF' : 'MAX', { off: true, size: 5 });
       } else {
         const price = partPrice(i, lv, k);
-        if (button(px + pw - 46, y + 1.5, 39, 10.4, '', { price, size: 5.2, color: '#2e9e48', off: store.coins < price })) buyPart(k);
+        if (button(px + pw - 46, y + 1.2, 39, 9.2, '', { price, size: 5, color: '#2e9e48', off: store.coins < price })) buyPart(k);
       }
     }
-    const y = py + 20 + PARTS.length * 14.6 + 2.5;
-    text('TOP ' + topSpeed(i) + ' KM/H', px + 8, y + 2.5, 7, '#ffe27a', 0);
+    const y = py + 20 + PARTS.length * 12.6 + 2;
+    text('TOP ' + shownTop(i) + ' KM/H', px + 8, y + 2.5, 7, '#ffe27a', 0);
     if (button(px + pw - 54, y, 47, 13, 'FERTIG', { color: '#2f4a8f', size: 6 })) G.tuning = false;
     if (G.toast) text(G.toast, W / 2, py + ph - 9, 5, '#ff9d8f', 1);
   }
@@ -1970,8 +2194,8 @@
 
     ctx.fillStyle = 'rgba(20,20,26,0.5)';         // Bremsspuren
     for (const mk of G.marks) {
-      ctx.fillRect(mk.x - mk.len, GY - 0.3, mk.len, 1.3);
-      ctx.fillRect(mk.x - mk.len + mdl.wb, GY - 0.3, mk.len, 1.3);
+      if (mk.f & 2) ctx.fillRect(mk.x - mk.len, GY - 0.3, mk.len, 1.3);             // Hinterrad
+      if (mk.f & 1) ctx.fillRect(mk.x - mk.len + mdl.wb, GY - 0.3, mk.len, 1.3);    // Vorderrad
     }
     if (G.markLen) {                            // Reifenspur
       ctx.fillStyle = '#1e1e24';
@@ -2086,8 +2310,9 @@
     if (G.recordT > 0) G.recordT -= dt;
     if (G.big) text(G.big, cx, 9, 14, bigc, 1);
     if (G.sub) text(G.sub, cx, 25.5, 6.4, '#ffe27a', 1);
-    if (wheelie) drawMeter(cx - 42, 36, G.th, BALANCE_DEG, CRASH_DEG);
-    else if (stoppie) drawMeter(cx - 42, 36, G.ps, S_BALANCE_DEG, S_CRASH_DEG);
+    const deg = a => a * 180 / PI;
+    if (wheelie) drawMeter(cx - 42, 36, G.th, deg(G.balW), deg(G.crashW));
+    else if (stoppie) drawMeter(cx - 42, 36, G.ps, deg(G.balS), deg(G.crashS));
     else if (G.msg) text(G.msg, cx, 35, 6, '#ffffff', 1);
     if (G.toast) text(G.toast, cx, 46, 5.6, '#ffffff', 1);
 
@@ -2188,6 +2413,6 @@
 
   applyTuning();
   gotoMenu();
-  window.__game = { G, store, car, step, SCOOTERS, physics, physicsStoppie, applyTuning };     // für Tests
+  window.__game = { G, store, car, step, SCOOTERS, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();
