@@ -37,6 +37,18 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   Der erste Hack entfernt die Tempo-Sperre (+25 % Leistung), **jeder weitere
   Hack gibt nochmal 15 % mehr, ohne Limit**, wird aber jedes Mal schwerer.
   (In echt ist so ein Hack auf der Straße verboten.)
+* **Werkstatt** (im Tuning die Reiter AKKU und MOTOR): selber bauen.
+  * **Akku:** Zelltyp (18650 billig, 18650, 21700, 21700 Power), wie viele
+    Zellen in Reihe (S = Spannung, mehr Tempo) und parallel (P = mehr Strom
+    und Reichweite). Das Spiel zeigt Volt, Ah, Wh, Strom, Gewicht und
+    Reichweite. Jeder Scooter hat nur Platz für eine bestimmte Zahl Zellen.
+  * **Motor:** Statorbreite (mehr Leistung und Drehmoment, schwerer),
+    Wicklung (Drehmoment / normal / Speed), Magnete (N35 / N42 / N52),
+    Kühlung (keine / Ferrofluid / Lüfter).
+  * Ein starker Motor bringt nur etwas mit einem Akku, der genug Strom
+    liefert, und umgekehrt. Mehr Gewicht macht langsamer.
+  * **Akkustand:** Jede Fahrt startet voll. Gas und Burnout brauchen Strom.
+    Unter 15 % wird der Motor schwächer, bei 0 % gibt es nur noch Notbetrieb.
 * **Fahrmodi ECO / DRIVE / SPORT** (Schalter im Menü und während der Fahrt
   oben rechts): ECO = halbe Kraft und 60 % Tempo (auch mit Hack), DRIVE =
   normal, SPORT = 35 % mehr Kraft.

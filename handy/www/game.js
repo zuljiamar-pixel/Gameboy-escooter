@@ -62,19 +62,21 @@
   // bot = Unterkante vom Trittbrett (dort leuchtet die LED),
   // gain = km/h pro Motor-Stufe, cost = Tuning-Teile sind so viel mal teurer,
   // id = feste Kennung (damit Käufe und Tuning auch nach dem Umsortieren richtig bleiben),
-  // kg = Gewicht vom Scooter, wheel = Radius vom Rad (m), mu = Grip der Reifen auf Asphalt
+  // kg = Gewicht vom Scooter, wheel = Radius vom Rad (m), mu = Grip der Reifen auf Asphalt,
+  // pack = Serien-Akku [Zelle, seriell, parallel], motor = Serien-Motor [Stator, Wicklung, Magnete, Kühlung],
+  // cells = so viele Zellen passen ins Trittbrett
   const SCOOTERS = [
-    { id: 'g3', kg: 24, wheel: 0.127, mu: 0.95, name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 0, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
+    { id: 'g3', pack: [1, 13, 4], motor: [1, 1, 1, 0], cells: 70, kg: 24, wheel: 0.127, mu: 0.95, name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 0, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
       label: 'MAX G3', bot: -2.6, tail: [-5.9, 2.9], lamp: [22.9, 21.2] },
-    { id: 'g4', kg: 33, wheel: 0.14, mu: 0.85, name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 300, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
+    { id: 'g4', pack: [2, 16, 4], motor: [2, 1, 1, 0], cells: 90, kg: 33, wheel: 0.14, mu: 0.85, name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 300, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
       label: 'KUKIRIN G4', bot: -2.0, tail: [-3.8, 7.2], lamp: [24.9, 23.8] },
-    { id: 'gt2', kg: 52, wheel: 0.14, mu: 0.95, name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 650, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
+    { id: 'gt2', pack: [2, 15, 6], motor: [2, 1, 1, 0], cells: 110, kg: 52, wheel: 0.14, mu: 0.95, name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 650, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
       label: 'GT2', bot: -2.9, tail: [-5.6, 3.4], lamp: [22.6, 20.6] },
-    { id: 'ww', kg: 47, wheel: 0.14, mu: 0.85, name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 950, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
+    { id: 'ww', pack: [2, 16, 6], motor: [2, 1, 1, 0], cells: 110, kg: 47, wheel: 0.14, mu: 0.85, name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 950, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
       label: 'KAABO', bot: -3.2, tail: [-6.3, 4.6], lamp: [27.0, 12.4] },
-    { id: 'dx', kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 1200, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
+    { id: 'dx', pack: [3, 20, 8], motor: [3, 1, 1, 0], cells: 240, kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 1200, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
       label: 'DUALTRON', bot: -4.0, tail: [-2.9, 7.9], lamp: [26.9, 13.7] },
-    { id: 'nami', kg: 46, wheel: 0.14, mu: 0.95, name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 2000, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
+    { id: 'nami', pack: [3, 20, 6], motor: [3, 1, 1, 0], cells: 180, kg: 46, wheel: 0.14, mu: 0.95, name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 2000, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
       label: 'NAMI BURN-E 2', bot: -3.6, tail: [-5.0, 5.0], lamp: [25.9, 12.4] },
   ];
   const PARTS = [
@@ -86,6 +88,21 @@
     { name: 'SOFTWARE HACK', max: Infinity, info: () => '' },     // kein Limit: jeder Hack gibt mehr
   ];
   const HACK = 5;                         // Nummer vom Software-Hack in PARTS
+  // WERKSTATT: Akku aus Zellen bauen, Motor selbst zusammenstellen
+  // Zellen: [Name, Kapazität Ah, Dauerstrom A, Gewicht g, Preis pro Zelle, Farbe]
+  const CELLS = [['18650 BILLIG', 2.0, 5, 45, 1, '#8a909c'], ['18650', 3.0, 10, 46, 2, '#2f7de1'],
+    ['21700', 5.0, 15, 70, 3, '#3ccb5a'], ['21700 POWER', 4.0, 35, 70, 5, '#e8322b']];
+  const CELL_V = 3.6;                     // Spannung einer Zelle (V)
+  const S_RANGE = [10, 30], P_RANGE = [1, 16];
+  // Motor: Stator [Breite, Spitzenleistung W, Gewicht kg, Preis], Wicklung [Name, Drehzahl, Drehmoment, Preis],
+  // Magnete [Name, Stärke, Preis], Kühlung [Name, Leistung, Gewicht kg, Preis]
+  const STATORS = [['25 MM', 800, 3.0, 40], ['35 MM', 1500, 4.2, 80], ['45 MM', 2500, 5.5, 150],
+    ['55 MM', 3600, 7.0, 250], ['70 MM', 5000, 9.0, 400]];
+  const WINDS = [['DREHMOMENT', 0.8, 1.25, 0], ['NORMAL', 1.0, 1.0, 0], ['SPEED', 1.25, 0.8, 30]];
+  const MAGNETS = [['N35', 0.9, 0], ['N42', 1.0, 40], ['N52', 1.12, 120]];
+  const COOLING = [['KEINE', 1.0, 0, 0], ['FERROFLUID', 1.15, 0, 60], ['LÜFTER', 1.3, 0.4, 120]];
+  const MOTOR_PARTS = [STATORS, WINDS, MAGNETS, COOLING];
+
   // Fahrmodi wie am echten Scooter: [Name, Kraft/Leistung, Tempo-Grenze, Farbe]
   const MODES = [['ECO', 0.5, 0.6, '#3ccb5a'], ['DRIVE', 1.0, 1.0, '#2f7de1'], ['SPORT', 1.35, 1.0, '#e8322b']];
   const SINGLE = 0.6;                     // Dual-Motor aus: nur noch der hintere Motor (so viel Kraft bleibt)
@@ -183,6 +200,8 @@
   const store = {
     best: 0, tbest: 0, sbest: 0, sound: true, real: true, mode: 2, coins: 0, scooter: 0,
     dualOff: SCOOTERS.map(() => false),     // Dual-Motor ausgeschaltet
+    packs: SCOOTERS.map(() => null),        // selbst gebauter Akku (null = Serie)
+    motors: SCOOTERS.map(() => null),       // selbst gebauter Motor (null = Serie)
     ids: SCOOTERS.map(s => s.id),
     owned: SCOOTERS.map(s => s.price === 0),
     color: SCOOTERS.map(s => s.color),
@@ -208,6 +227,10 @@
       if (d.scooter === j) store.scooter = i;
       if (d.owned && d.owned[j]) store.owned[i] = true;
       if (d.dualOff && d.dualOff[j] === true) store.dualOff[i] = true;
+      const pk = d.packs && d.packs[j], mo = d.motors && d.motors[j];
+      if (Array.isArray(pk) && pk.length === 3 && okIndex(pk[0], CELLS) && Number.isInteger(pk[1]) && Number.isInteger(pk[2]) &&
+          pk[1] >= S_RANGE[0] && pk[1] <= S_RANGE[1] && pk[2] >= P_RANGE[0] && pk[2] <= P_RANGE[1]) store.packs[i] = pk;
+      if (Array.isArray(mo) && mo.length === 4 && mo.every((v, k) => okIndex(v, MOTOR_PARTS[k]))) store.motors[i] = mo;
       if (d.color && d.color[j] >= 0 && d.color[j] < COLORS.length) store.color[i] = floor(d.color[j]);
       PARTS.forEach((p, k) => {
         const v = d.tune && d.tune[j] && d.tune[j][k];
@@ -233,6 +256,29 @@
     const t = store.tune[i];
     return SCOOTERS[i].kmh + SCOOTERS[i].gain * t[0] + 2 * (t[1] + t[2] + t[3]) +
       (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + 12 * t[HACK];
+  }
+  function packInfo(pk) {
+    // Akku aus S Zellen in Reihe (Spannung) und P parallel (Strom und Kapazität)
+    const c = CELLS[pk[0]], V = CELL_V * pk[1], n = pk[1] * pk[2];
+    return { V, Ah: c[1] * pk[2], A: c[2] * pk[2], Wh: V * c[1] * pk[2], kg: n * c[3] / 1000 * 1.2, n,
+      price: 30 + n * c[4] };
+  }
+  function motorInfo(mo, count) {
+    const st = STATORS[mo[0]], w = WINDS[mo[1]], mg = MAGNETS[mo[2]], co = COOLING[mo[3]];
+    return { W: st[1] * mg[1] * co[1] * count, T: st[1] * mg[1] * w[2] * count, rpm: w[1],
+      kg: (st[2] + co[2]) * count, price: (st[3] + w[3] + mg[2] + co[3]) * count };
+  }
+  const packOf = i => store.packs[i] || SCOOTERS[i].pack;
+  const motorOf = i => store.motors[i] || SCOOTERS[i].motor;
+  const sameArr = (a, b) => a.length === b.length && a.every((v, k) => v === b[k]);
+  function wsFactors(i, pk, mo) {
+    // Umbau im Vergleich zur Serie: Tempo (Spannung × Drehzahl), Leistung (Akku oder Motor,
+    // was schwächer ist), Kraft (Drehmoment, zu schwacher Akku bremst), Gewicht
+    const sc = SCOOTERS[i], count = store.tune[i][DUAL] ? 2 : 1;
+    const b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count), b = packInfo(pk), m = motorInfo(mo, count);
+    const pb0 = b0.V * b0.A, pb = b.V * b.A;
+    return { spd: (b.V / b0.V) * (m.rpm / m0.rpm), pow: min(pb, m.W) / min(pb0, m0.W),
+      force: (m.T / m0.T) * min(1, Math.sqrt(pb / pb0)), dm: (b.kg - b0.kg) + (m.kg - m0.kg), wh: b.Wh };
   }
   function cycleMode() {
     store.mode = (store.mode + 1) % MODES.length;
@@ -269,11 +315,14 @@
   }
   function applyTuning() {
     const t = store.tune[store.scooter], mdl = SCOOTERS[store.scooter];
-    car.kmh = topSpeed(store.scooter);
+    const ws = wsFactors(store.scooter, packOf(store.scooter), motorOf(store.scooter));   // Werkstatt
+    const base = topSpeed(store.scooter), m0 = RIDER_KG + mdl.kg;
+    car.kmh = Math.round(base * ws.spd);
     car.vmax = car.kmh / 3.6;
-    const k = car.kmh / MAX_KMH;
-    car.power = POWER * k * k * k * (t[DUAL] ? DUAL_POWER : 1);   // genug Kraft für das neue Tempo
-    car.accel = mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0);
+    const k = base / MAX_KMH;
+    car.power = POWER * k * k * k * (t[DUAL] ? DUAL_POWER : 1) * ws.pow;   // genug Kraft für das Tempo
+    car.accel = (mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0)) * ws.force * m0 / (m0 + ws.dm);
+    car.wh = ws.wh;
     car.boost = BOOST_ACCEL + 2.0 * t[2];
     car.brake = BRAKE + 1.0 * t[3];
     // Fahrmodus und Dual-Motor an/aus (wirkt auf beide Physiken)
@@ -285,7 +334,7 @@
     car.vmax *= md[2];
     car.kmh = Math.round(car.kmh * md[2]);
     // --- für die realistische Physik (echte Einheiten: kg, m, N, W) ---
-    car.m = RIDER_KG + mdl.kg;                            // Fahrer + Scooter
+    car.m = m0 + ws.dm;                                   // Fahrer + Scooter (+ Umbau)
     car.L = mdl.wb / PX_PER_M;                            // Radstand (m)
     car.rw = mdl.wheel;
     car.mu = mdl.mu + 0.05 * t[3];                        // Reifen-Tuning = mehr Grip
@@ -295,7 +344,7 @@
     // Leistung: doppelt so viel, wie der Scooter (aufrecht) für sein Spitzentempo braucht.
     // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
     const vt = (topSpeed(store.scooter) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
-    car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1);
+    car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1) * ws.pow;
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
   }
 
@@ -1344,7 +1393,7 @@
     body: 0x19C2A0, fps: 0, frames: 0, fpsT: 0,
     custom: false, ctab: 0, crow: 0, cfx: 0, hack: null,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
     marks: [], skid: 0, accS: 0, scrape: false,       // Bremsspuren, rutschende Reifen, Beschleunigung (geglättet)
-    acc: 0, pullT: 0, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
+    acc: 0, pullT: 0, soc: 1, sag: 1, empty: false, ttab: 0, wd: null, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
@@ -1365,6 +1414,7 @@
     G.marks.length = 0; G.skid = 0; G.accS = 0; G.scrape = false;
     G.ps = 0; G.po = 0; G.smode = false; G.slanding = false;
     G.acc = 0; G.pullT = 0; G.spinR = false; G.lockR = false; G.lockF = false;
+    G.soc = 1; G.sag = 1; G.empty = false;               // jede Fahrt startet mit vollem Akku
     G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false;
     for (const l of G.lines) l.x = -99;
   }
@@ -1506,7 +1556,7 @@
     // Zugkraft vom Motor: unten begrenzt durch den Strom, oben durch die Leistung,
     // ganz oben regelt der Controller ab (außer mit Software-Hack)
     if (!gas && !G.boost) return 0;
-    const P = car.P * (G.boost ? 1.6 : 1), Fmax = car.F * (G.boost ? 1.3 : 1);
+    const P = car.P * (G.boost ? 1.6 : 1) * G.sag, Fmax = car.F * (G.boost ? 1.3 : 1) * G.sag;
     let F = min(Fmax, P / max(v, 0.5));
     if (!car.hack || store.mode === 0)             // ECO begrenzt immer, auch mit Hack
       F *= clamp((car.vmax - v) / (0.005 * car.vmax + 0.15), 0, 1);
@@ -1722,8 +1772,18 @@
       G.balW = rad(BALANCE_DEG); G.crashW = CRASH_RAD; G.balS = rad(S_BALANCE_DEG); G.crashS = S_CRASH_RAD;
     }
     const step_ = inS ? (real ? physicsStoppieReal : physicsStoppie) : (real ? physicsReal : physics);
+    // Akku fast leer: die Spannung sinkt, der Motor wird schwächer. Leer: nur noch Notbetrieb.
+    G.sag = G.soc > 0.15 ? 1 : G.soc > 0 ? 0.35 + 0.65 * G.soc / 0.15 : 0.15;
+    const keep = [car.accel, car.power, car.boost];
+    if (!real && G.sag < 1) { car.accel *= G.sag; car.power *= G.sag; car.boost *= G.sag; }
     for (let i = 0; i < n; i++) if (step_(h, gas, brake)) { landed = true; break; }
+    [car.accel, car.power, car.boost] = keep;
     let v = G.v;
+    if ((gas || G.boost || G.burn) && car.wh > 0) {    // Strom fürs Fahren (Wirkungsgrad 85 %)
+      const pd = G.burn ? 0.3 * car.P : max(0, car.m * (v - v0) / dt + 0.5 * RHO * CDA_STAND * v * v + CRR * car.m * G_ACC) * v;
+      G.soc = max(0, G.soc - pd / 0.85 * dt / 3600 / car.wh);
+      if (G.soc === 0 && !G.empty) { G.empty = true; toast('AKKU LEER! NUR NOCH NOTBETRIEB'); play(SND_OFF); }
+    }
     if (wasBoost && !G.boost) {
       G.big = '';
       if (v >= car.vmax - 0.5) toast(car.kmh + ' KM/H!');
@@ -2344,6 +2404,114 @@
     }
   }
 
+  function drawWorkshop(i, px, py, pw, ph) {
+    // WERKSTATT: links einstellen, rechts die Zeichnung, unten bauen
+    const akku = G.ttab === 1, sc = SCOOTERS[i], count = store.tune[i][DUAL] ? 2 : 1;
+    if (!G.wd || G.wd.i !== i) G.wd = { i, pack: packOf(i).slice(), motor: motorOf(i).slice() };
+    const pk = G.wd.pack, mo = G.wd.motor, lw = pw * 0.56, x0 = px + 4, y0 = py + 20, rh = 10.4;
+    const rows = akku ? [
+      ['ZELLEN', CELLS[pk[0]][0], d => { pk[0] = (pk[0] + d + CELLS.length) % CELLS.length; }],
+      ['SERIELL', pk[1] + 'S = ' + Math.round(CELL_V * pk[1]) + ' V', d => { pk[1] = clamp(pk[1] + d, S_RANGE[0], S_RANGE[1]); }],
+      ['PARALLEL', pk[2] + 'P', d => { pk[2] = clamp(pk[2] + d, P_RANGE[0], P_RANGE[1]); }],
+    ] : ['STATOR', 'WICKLUNG', 'MAGNETE', 'KÜHLUNG'].map((name, k) =>
+      [name, MOTOR_PARTS[k][mo[k]][0], d => { mo[k] = (mo[k] + d + MOTOR_PARTS[k].length) % MOTOR_PARTS[k].length; }]);
+    rows.forEach(([name, val, change], r) => {
+      const y = y0 + r * rh;
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(x0, y, lw, rh - 1.2, 2); ctx.fill();
+      text(name, x0 + 3, y + (rh - 1.2 - 3.4) / 2, 3.4, '#9fb4e8', 0, false);
+      if (button(x0 + lw - 50, y + 0.8, 8, rh - 2.8, akku && r ? '-' : '<', { size: 4.6 })) { change(-1); play(SND_TICK); }
+      if (button(x0 + lw - 9, y + 0.8, 8, rh - 2.8, akku && r ? '+' : '>', { size: 4.6 })) { change(1); play(SND_TICK); }
+      text(val, x0 + lw - 29.5, y + (rh - 1.2 - 3.8) / 2, 3.8, '#ffffff', 1, false);
+    });
+    // Zahlen zum Umbau
+    const b = packInfo(pk), m = motorInfo(mo, count), b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count);
+    const tooBig = akku && b.n > sc.cells;
+    let sy = y0 + rows.length * rh + 1.5;
+    const line = (str, col) => { text(str, x0 + 2, sy, 3.3, col || '#c8d4f0', 0, false); sy += 4.6; };
+    if (akku) {
+      line(Math.round(b.V) + ' V  ·  ' + b.Ah.toFixed(0) + ' AH  ·  ' + Math.round(b.Wh) + ' WH');
+      line('MAX ' + Math.round(b.A) + ' A  ·  ' + b.kg.toFixed(1) + ' KG  ·  ' + b.n + ' ZELLEN');
+      const v50 = 50 / 3.6, m_ = RIDER_KG + sc.kg + b.kg - b0.kg;
+      const p50 = (0.5 * RHO * CDA_STAND * v50 * v50 + CRR * m_ * G_ACC) * v50 / 0.85;
+      if (tooBig) line('PASST NICHT INS TRITTBRETT! MAX ' + sc.cells + ' ZELLEN', '#ff6a5c');
+      else line('REICHWEITE CA. ' + Math.round(b.Wh / p50 * 50) + ' KM (BEI 50 KM/H)', '#7dffa0');
+    } else {
+      line(Math.round(m.W) + ' W' + (count > 1 ? ' (2 MOTOREN)' : '') + '  ·  ' + m.kg.toFixed(1) + ' KG');
+      line('DREHMOMENT ×' + (m.T / m0.T).toFixed(2) + '  ·  DREHZAHL ×' + (m.rpm / m0.rpm).toFixed(2));
+    }
+    // Zeichnung rechts
+    const bx = x0 + lw + 4, bw = px + pw - 4 - bx, bh = 44, by_ = y0;
+    ctx.fillStyle = 'rgba(0,0,0,0.3)'; rrect(bx, by_, bw, bh, 2.5); ctx.fill();
+    if (akku) {
+      // Akku-Pack: S Reihen × P Zellen, Nickelstreifen, BMS
+      const cs = min((bw - 8) / pk[2], (bh - 10) / pk[1], 5), gw = cs * pk[2], gh = cs * pk[1];
+      const gx = bx + (bw - gw) / 2, gy = by_ + 3 + (bh - 10 - gh) / 2, col = CELLS[pk[0]][5];
+      ctx.fillStyle = '#2a2d38'; rrect(gx - 1.2, gy - 1.2, gw + 2.4, gh + 2.4, 1); ctx.fill();
+      for (let r = 0; r < pk[1]; r++) {
+        for (let c = 0; c < pk[2]; c++) circ([gx + (c + 0.5) * cs, gy + (r + 0.5) * cs], cs * 0.42, col);
+        ctx.fillStyle = 'rgba(210,215,225,0.55)'; ctx.fillRect(gx, gy + (r + 0.5) * cs - cs * 0.08, gw, cs * 0.16);
+      }
+      if (tooBig) { ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 0.8; rrect(gx - 1.6, gy - 1.6, gw + 3.2, gh + 3.2, 1); ctx.stroke(); }
+      ctx.fillStyle = '#1f9e9a'; rrect(bx + bw / 2 - 7, by_ + bh - 6.5, 14, 4.5, 1); ctx.fill();
+      text('BMS', bx + bw / 2, by_ + bh - 6.2, 3, '#ffffff', 1, false);
+      text('+', gx - 3.6, gy - 1.5, 3.6, '#ff6a5c', 1, false);
+      text('-', gx - 3.6, gy + gh - 3.5, 3.6, '#9fb4e8', 1, false);
+    } else {
+      // Nabenmotor im Schnitt: Gehäuse, Magnete (drehen), Stator mit Kupferwicklung, Kühlung
+      const cx = bx + bw / 2, cy = by_ + bh / 2, R = min(bw, bh) / 2 - 2, rot = G.t * 1.6;
+      circ([cx, cy], R, '#30333d');
+      if (mo[3] === 1) { ctx.globalAlpha = 0.55; circ([cx, cy], R - 1.2, '#0b0c10'); ctx.globalAlpha = 1; }   // Ferrofluid
+      const nm = 16 + 4 * mo[0];
+      for (let k = 0; k < nm; k++) {             // Magnete, abwechselnd Nord/Süd
+        const a = rot + k * 2 * PI / nm;
+        seg([cx + cos(a) * (R - 2.6), cy + sin(a) * (R - 2.6)], [cx + cos(a) * (R - 1.2), cy + sin(a) * (R - 1.2)],
+          1.6 + 0.4 * mo[2], k & 1 ? '#e8322b' : '#2f7de1');
+      }
+      const rs = R - 4.2, teeth = 12 + 3 * mo[0], wire = mo[1] === 0 ? 1.7 : mo[1] === 1 ? 1.3 : 0.9;
+      circ([cx, cy], rs, '#7c838f');
+      for (let k = 0; k < teeth; k++) {          // Stator-Zähne mit Kupfer
+        const a = k * 2 * PI / teeth;
+        seg([cx + cos(a) * rs * 0.45, cy + sin(a) * rs * 0.45], [cx + cos(a) * rs * 0.95, cy + sin(a) * rs * 0.95], wire, '#c87533');
+      }
+      circ([cx, cy], rs * 0.42, '#5b606c');
+      if (mo[3] === 2) for (let k = 0; k < 5; k++) {    // Lüfter
+        const a = -G.t * 9 + k * 2 * PI / 5;
+        seg([cx, cy], [cx + cos(a) * rs * 0.38, cy + sin(a) * rs * 0.38], 1.1, '#d6dae0');
+      }
+      circ([cx, cy], 1.2, '#d6dae0');
+      text(STATORS[mo[0]][0] + (count > 1 ? '  ×2' : ''), bx + 2, by_ + 1.5, 3.2, '#9fb4e8', 0, false);
+    }
+    // Was bringt's? (im Vergleich zur Serie)
+    const f = wsFactors(i, akku ? pk : packOf(i), akku ? motorOf(i) : mo), ey = by_ + bh + 2;
+    const fx = (label, v, good, k) => text(label + ' ' + v, bx + 1, ey + k * 4.4, 3.3, good ? '#7dffa0' : '#ff9d8f', 0, false);
+    fx('TEMPO ×', f.spd.toFixed(2), f.spd >= 1, 0);
+    fx('LEISTUNG ×', f.pow.toFixed(2), f.pow >= 1, 1);
+    fx('KRAFT ×', f.force.toFixed(2), f.force >= 1, 2);
+    fx('GEWICHT', (f.dm >= 0 ? '+' : '') + f.dm.toFixed(1) + ' KG', f.dm <= 0, 3);
+    // unten: Serie, Preis und bauen
+    const cur = akku ? packOf(i) : motorOf(i), draft = akku ? pk : mo, stock = akku ? sc.pack : sc.motor;
+    const same = sameArr(cur, draft), isStock = sameArr(draft, stock), price = isStock ? 0 : (akku ? b.price : m.price);
+    const yb = py + ph - 16;
+    if (button(px + 6, yb, 30, 12, 'SERIE', { size: 4.6, color: '#4a4f63' })) {
+      if (akku) G.wd.pack = sc.pack.slice(); else G.wd.motor = sc.motor.slice();
+      play(SND_TICK);
+    }
+    text(akku ? 'AKKU' : 'MOTOR', px + 40, yb + 0.8, 3.4, '#9fb4e8', 0, false);
+    text(same ? 'IST EINGEBAUT' : isStock ? 'ZURÜCK ZUR SERIE: GRATIS' : 'NEU BAUEN', px + 40, yb + 5.6, 4, '#ffffff', 0, false);
+    if (same || tooBig) button(px + pw - 54, yb, 47, 12, same ? 'EINGEBAUT' : 'ZU GROSS', { off: true, size: 4.6 });
+    else if (button(px + pw - 54, yb, 47, 12, '', { price, size: 5, color: '#2e9e48', off: store.coins < price })) {
+      if (store.coins < price) { toast('ZU WENIG MÜNZEN'); play(SND_OFF); }
+      else {
+        store.coins -= price;
+        if (akku) store.packs[i] = isStock ? null : pk.slice(); else store.motors[i] = isStock ? null : mo.slice();
+        applyTuning(); saveStore();
+        toast(akku ? 'AKKU EINGEBAUT!' : 'MOTOR EINGEBAUT!');
+        play(SND_BUY);
+      }
+    }
+    if (G.toast) text(G.toast, px + pw / 2, py + ph - 24, 4.4, '#ffe27a', 1);
+  }
+
   function drawTuning() {
     const i = store.scooter, mdl = SCOOTERS[i];
     ctx.fillStyle = 'rgba(8,10,24,0.6)'; ctx.fillRect(0, 0, W, H);
@@ -2357,6 +2525,13 @@
       G.tuning = false;
       return;
     }
+    const tw = min(22, (pw - 96) / 3);           // Reiter: Teile kaufen, Akku bauen, Motor bauen
+    ['TEILE', 'AKKU', 'MOTOR'].forEach((name, k) => {
+      if (button(px + 44 + k * (tw + 1.5), py + 3.5, tw, 9, name, { size: 3.6, color: G.ttab === k ? '#8a4fd6' : '#33406e' }) && G.ttab !== k) {
+        G.ttab = k; G.wd = null; play(SND_TICK);
+      }
+    });
+    if (G.ttab) { drawWorkshop(i, px, py, pw, ph); return; }
     for (let k = 0; k < PARTS.length; k++) {
       const y = py + 20 + k * 12.6, lv = store.tune[i][k], p = PARTS[k], n = levels(k);
       const stock = k === DUAL && mdl.dual;
@@ -2538,6 +2713,13 @@
     if (G.inStoppie || G.smode) text('STOPPIE-REKORD ' + store.sbest.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
     else text('REKORD ' + store.best.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
     coins(store.coins, IL + 4, 11, 4.6, 0);
+    {                                           // Akku-Anzeige
+      const bx = IL + 4, by = 17.5, f = G.soc, col = f > 0.5 ? '#3ccb5a' : f > 0.2 ? '#ffd23f' : '#ff3b3b';
+      ctx.fillStyle = '#101018'; rrect(bx, by, 13, 5.4, 1); ctx.fill();
+      ctx.fillRect(bx + 13, by + 1.5, 1.2, 2.4);
+      ctx.fillStyle = col; ctx.fillRect(bx + 0.8, by + 0.8, 11.4 * f, 3.8);
+      text(Math.ceil(f * 100) + '%', bx + 16, by + 0.4, 4.4, f > 0.2 || floor(G.t * 3) & 1 ? '#ffffff' : '#ff3b3b', 0);
+    }
     text(Math.round(G.v * 3.6) + ' KM/H', W - IR - 20, 3.5, 8, '#ffffff', 2);
     if (car.kmh > model().kmh) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
     if (st === PLAY || st === PAUSE) modeButtons(W - IR - 40, 19, st !== PLAY);
@@ -2663,6 +2845,6 @@
 
   applyTuning();
   gotoMenu();
-  window.__game = { G, store, car, step, SCOOTERS, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
+  window.__game = { G, store, car, step, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();
