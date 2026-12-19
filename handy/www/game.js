@@ -106,7 +106,6 @@
 
   // Fahrmodi wie am echten Scooter: [Name, Kraft/Leistung, Tempo-Grenze, Farbe]
   const MODES = [['ECO', 0.5, 0.6, '#3ccb5a'], ['DRIVE', 1.0, 1.0, '#2f7de1'], ['SPORT', 1.35, 1.0, '#e8322b']];
-  const GAME_RANGE = 4;                   // Akku hält im Spiel 4x länger als in echt
   const SINGLE = 0.6;                     // Dual-Motor aus: nur noch der hintere Motor (so viel Kraft bleibt)
   const HACK_POWER = 1.15;                // jeder weitere Hack: so viel mal mehr Leistung
   const DUAL = 4;                         // Nummer vom Dual-Motor in PARTS
@@ -1420,7 +1419,7 @@
     body: 0x19C2A0, fps: 0, frames: 0, fpsT: 0,
     custom: false, ctab: 0, crow: 0, cfx: 0, hack: null,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
     marks: [], skid: 0, accS: 0, scrape: false,       // Bremsspuren, rutschende Reifen, Beschleunigung (geglättet)
-    acc: 0, pullT: 0, soc: 1, sag: 1, empty: false, eWh: 0, km: 0, warn: 1, load: 0, regenT: 0, ttab: 0, wd: null, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
+    acc: 0, pullT: 0, sag: 1, ttab: 0, wd: null, braking: false, spinR: false, lockR: false, lockF: false, geo: null,   // realistische Physik
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
@@ -1441,8 +1440,7 @@
     G.marks.length = 0; G.skid = 0; G.accS = 0; G.scrape = false;
     G.ps = 0; G.po = 0; G.smode = false; G.slanding = false;
     G.acc = 0; G.pullT = 0; G.spinR = false; G.lockR = false; G.lockF = false;
-    G.soc = 1; G.sag = 1; G.empty = false;               // jede Fahrt startet mit vollem Akku
-    G.eWh = 0; G.km = 0; G.warn = 1; G.load = 0; G.regenT = 0;
+    G.sag = 1;
     G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false;
     for (const l of G.lines) l.x = -99;
   }
@@ -1802,32 +1800,9 @@
       G.balW = rad(BALANCE_DEG); G.crashW = CRASH_RAD; G.balS = rad(S_BALANCE_DEG); G.crashS = S_CRASH_RAD;
     }
     const step_ = inS ? (real ? physicsStoppieReal : physicsStoppie) : (real ? physicsReal : physics);
-    // Akku fast leer: die Spannung sinkt, der Motor wird schwächer. Leer: nur noch Notbetrieb.
-    G.sag = G.soc > 0.15 ? 1 : G.soc > 0 ? 0.35 + 0.65 * G.soc / 0.15 : 0.15;
-    const keep = [car.accel, car.power, car.boost];
-    if (!real && G.sag < 1) { car.accel *= G.sag; car.power *= G.sag; car.boost *= G.sag; }
+    G.sag = 1;                                  // kein Akkustand: der Motor hat immer volle Kraft
     for (let i = 0; i < n; i++) if (step_(h, gas, brake)) { landed = true; break; }
-    [car.accel, car.power, car.boost] = keep;
     let v = G.v;
-    if (car.wh > 0) {
-      // Strom fürs Fahren (Motor + Controller haben 90 % Wirkungsgrad)
-      let pd = 0;
-      if (G.burn) pd = min(0.15 * car.P, 3000);
-      else if (gas || G.boost) pd = max(0, car.m * (v - v0) / dt + 0.5 * RHO * CDA_STAND * v * v + CRR * car.m * G_ACC) * v / 0.9;
-      // Rekuperation: beim Bremsen arbeitet der Motor als Generator und lädt den Akku ein bisschen
-      let pr = 0;
-      if (brake && !gas && !G.burn && v > 1.5 && G.th === 0) pr = min(0.5 * car.m * max(0, (v0 - v) / dt) * v, 0.4 * car.P);
-      G.load = pd / max(1, car.P);
-      G.regenT = pr > 0 ? 0.3 : max(0, G.regenT - dt);
-      G.eWh += (pd - pr) * dt / 3600 / GAME_RANGE;
-      G.soc = clamp(G.soc - (pd - pr) * dt / 3600 / GAME_RANGE / car.wh, 0, 1);
-      G.km += v * dt / 1000;
-      for (const w of [0.2, 0.1]) if (G.soc <= w && G.warn > w) {      // Warnung bei 20 % und 10 %
-        G.warn = w; toast('AKKU ' + Math.round(w * 100) + '%'); play(SND_READY); buzz(60);
-      }
-      if (G.soc === 0 && !G.empty) { G.empty = true; toast('AKKU LEER! NUR NOCH NOTBETRIEB'); play(SND_OFF); }
-      if (G.soc > 0) G.empty = false;
-    }
     if (wasBoost && !G.boost) {
       G.big = '';
       if (v >= car.vmax - 0.5) toast(car.kmh + ' KM/H!');
@@ -2475,10 +2450,7 @@
     if (akku) {
       line(Math.round(b.V) + ' V  ·  ' + b.Ah.toFixed(0) + ' AH  ·  ' + Math.round(b.Wh) + ' WH');
       line('MAX ' + Math.round(b.A) + ' A  ·  ' + b.kg.toFixed(1) + ' KG  ·  ' + b.n + ' ZELLEN');
-      const v50 = 50 / 3.6, m_ = RIDER_KG + sc.kg + b.kg - b0.kg;
-      const p50 = (0.5 * RHO * CDA_STAND * v50 * v50 + CRR * m_ * G_ACC) * v50 / 0.85;
       if (tooBig) line('PASST NICHT INS TRITTBRETT! MAX ' + sc.cells + ' ZELLEN', '#ff6a5c');
-      else line('REICHWEITE CA. ' + Math.round(b.Wh * GAME_RANGE / p50 * 50) + ' KM (BEI 50 KM/H)', '#7dffa0');
     } else {
       line(Math.round(m.W) + ' W' + (count > 1 ? ' (2 MOTOREN)' : '') + '  ·  ' + m.kg.toFixed(1) + ' KG');
       line('DREHMOMENT ×' + (m.T / m0.T).toFixed(2) + '  ·  DREHZAHL ×' + (m.rpm / m0.rpm).toFixed(2));
@@ -2753,27 +2725,10 @@
     if (menu) { drawMenu(); return; }
 
     // Anzeigen
-    const cx = W / 2, gasNow = (held & BTN_A) !== 0;
+    const cx = W / 2;
     if (G.inStoppie || G.smode) text('STOPPIE-REKORD ' + store.sbest.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
     else text('REKORD ' + store.best.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
     coins(store.coins, IL + 4, 11, 4.6, 0);
-    {                                           // Akku-Anzeige: Balken, Prozent, Spannung, Reichweite
-      const bx = IL + 4, by = 17.5, f = G.soc, col = f > 0.5 ? '#3ccb5a' : f > 0.2 ? '#ffd23f' : '#ff3b3b';
-      const blink = f <= 0.1 && floor(G.t * 3) & 1;
-      ctx.fillStyle = 'rgba(16,16,24,0.85)'; rrect(bx - 1, by - 1, 44, 13.5, 2); ctx.fill();
-      ctx.strokeStyle = blink ? '#ff3b3b' : '#d6dae0'; ctx.lineWidth = 0.6; rrect(bx, by, 16, 6, 1); ctx.stroke();
-      ctx.fillStyle = blink ? '#ff3b3b' : '#d6dae0'; ctx.fillRect(bx + 16.2, by + 1.8, 1.2, 2.4);
-      for (let k = 0; k < 5; k++)               // 5 Segmente
-        if (f > k * 0.2 + 0.01) { ctx.fillStyle = col; ctx.fillRect(bx + 0.9 + k * 2.9, by + 0.9, 2.4 * clamp((f - k * 0.2) / 0.2, 0.25, 1), 4.2); }
-      if (G.regenT > 0) poly([[bx + 9, by - 0.6], [bx + 6, by + 3.4], [bx + 8.2, by + 3.4], [bx + 7, by + 6.8], [bx + 10.4, by + 2.4], [bx + 8.2, by + 2.4]], '#7fd8ff');
-      text(Math.ceil(f * 100) + '%', bx + 19.5, by - 0.2, 5, blink ? '#ff3b3b' : '#ffffff', 0);
-      const volt = car.cells * (3.3 + 0.85 * f - 0.25 * min(1, G.load) * (gasNow ? 1 : 0));
-      // Verbrauch Wh/km: am Anfang Schätzung bei 50 km/h, dann immer mehr der echte Verbrauch dieser Fahrt
-      const v50 = 50 / 3.6, est = (0.5 * RHO * CDA_STAND * v50 * v50 + CRR * car.m * G_ACC) * v50 / 0.9 / 50;
-      const wk = min(1, G.km / 1.0), perKm = wk * max(0.25, G.eWh) / max(G.km, 0.001) + (1 - wk) * est / GAME_RANGE;
-      const kmLeft = f * car.wh / max(5, perKm);
-      text(volt.toFixed(1) + ' V  ·  ' + (kmLeft < 10 ? kmLeft.toFixed(1) : Math.round(kmLeft)) + ' KM', bx, by + 7.6, 3.3, '#c8d4f0', 0, false);
-    }
     text(Math.round(G.v * 3.6) + ' KM/H', W - IR - 20, 3.5, 8, '#ffffff', 2);
     if (car.kmh > model().kmh) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
     if (st === PLAY || st === PAUSE) modeButtons(W - IR - 40, 19, st !== PLAY);

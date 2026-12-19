@@ -47,14 +47,6 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
     Kühlung (keine / Ferrofluid / Lüfter).
   * Ein starker Motor bringt nur etwas mit einem Akku, der genug Strom
     liefert, und umgekehrt. Mehr Gewicht macht langsamer.
-  * **Akkustand:** Jede Fahrt startet voll. Die Anzeige oben links zeigt
-    Prozent (5 Segmente), die echte Spannung (sinkt unter Last und wenn der
-    Akku leerer wird) und die Reichweite aus dem Verbrauch dieser Fahrt.
-    Gas und Burnout brauchen Strom, **Bremsen lädt etwas zurück**
-    (Rekuperation, Blitz in der Anzeige). Warnung bei 20 % und 10 %, unter
-    15 % wird der Motor schwächer, bei 0 % gibt es nur noch Notbetrieb.
-    Im Spiel hält der Akku 4x länger als in echt: der Serien-Akku schafft
-    über 10 Minuten Dauer-Vollgas.
 * Das angezeigte **TOP**-Tempo erreicht man auch wirklich: im Arcade-Modus
   knapp (auch nach Umbau, Hack oder mit nur einem Motor), im REAL-Modus wird
   es aus der Physik nachgerechnet. Bei hohem Tempo legt sich der Fahrer flach
