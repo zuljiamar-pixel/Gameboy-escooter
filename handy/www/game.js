@@ -50,7 +50,8 @@
   const SLIDE = 0.8;          // rutschender Reifen hat nur noch 80 % Grip
   const PULL_TORQUE = 340;    // so stark reißt der Fahrer am Lenker (N·m) ...
   const PULL_TIME = 0.22;     // ... so lange (s)
-  const BODY_TORQUE = 220;    // so stark kann der Fahrer mit dem Körper gegenhalten (N·m)
+  const BODY_TORQUE = 220;
+  const CLA = 0.45;           // Abtrieb vorn, wenn der Fahrer flach über dem Lenker liegt (Fläche m²)    // so stark kann der Fahrer mit dem Körper gegenhalten (N·m)
 
   // ------------------------------------------------------------------
   // SCOOTER und TUNING
@@ -105,6 +106,7 @@
 
   // Fahrmodi wie am echten Scooter: [Name, Kraft/Leistung, Tempo-Grenze, Farbe]
   const MODES = [['ECO', 0.5, 0.6, '#3ccb5a'], ['DRIVE', 1.0, 1.0, '#2f7de1'], ['SPORT', 1.35, 1.0, '#e8322b']];
+  const GAME_RANGE = 4;                   // Akku hält im Spiel 4x länger als in echt
   const SINGLE = 0.6;                     // Dual-Motor aus: nur noch der hintere Motor (so viel Kraft bleibt)
   const HACK_POWER = 1.15;                // jeder weitere Hack: so viel mal mehr Leistung
   const DUAL = 4;                         // Nummer vom Dual-Motor in PARTS
@@ -301,11 +303,29 @@
     if (button(x + 20.5, y, 16, 8, hasDual ? (store.dualOff[store.scooter] ? '1 MOT' : '2 MOT') : '1 MOT',
       { inert, size: 3.4, color: hasDual && !store.dualOff[store.scooter] ? '#8a4fd6' : '#4a4f63' })) toggleDual();
   }
+  function simTop() {
+    // REAL: Vollgas nachrechnen, bis das Tempo nicht mehr steigt. Spielzustand bleibt unberührt.
+    const keys = ['v', 'th', 'om', 'ps', 'po', 'wmode', 'smode', 'landing', 'slanding', 'boost', 'arms', 'crouch', 'kn',
+      'acc', 'pullT', 'braking', 'gasOn', 'spinR', 'lockR', 'lockF', 'geo', 'sag', 't'];
+    const keep = keys.map(k => G[k]);
+    Object.assign(G, { v: 0, th: 0, om: 0, ps: 0, po: 0, wmode: false, smode: false, landing: false, slanding: false,
+      boost: false, arms: 0, crouch: false, kn: 0, acc: 0, pullT: 0, braking: false, gasOn: true, sag: 1 });
+    let last = -1;
+    for (let s = 0; s < 400 && G.v - last > 0.005; s++) {
+      last = G.v;
+      for (let k = 0; k < 30; k++) { G.geo = geom(); physicsReal(1 / 60, true, false); G.th = 0; G.om = 0; }
+    }
+    const top = G.v;
+    keys.forEach((k, j) => { G[k] = keep[j]; });
+    return Math.round(top * 3.6);
+  }
   function shownTop(i) {
     // angezeigtes Spitzentempo. Realistisch mit Software-Hack: dort, wo Motorleistung
     // und Luft- plus Rollwiderstand gleich groß sind (keine Sperre mehr)
     if (i !== store.scooter) return topSpeed(i);
-    if (!store.real || !store.tune[i][HACK]) return car.kmh;
+    if (!store.real) return car.kmh;
+    if (car.topReal === undefined) car.topReal = simTop();
+    return car.topReal;
     let lo = 1, hi = 400;
     for (let k = 0; k < 40; k++) {
       const v = (lo + hi) / 2, F = min(car.F, car.P / v);
@@ -335,8 +355,9 @@
     car.kmh = Math.round(car.kmh * md[2]);
     // ARCADE: der Motor ist immer mindestens so stark, dass er das Spitzentempo knapp schafft
     // (auch nach Umbau, Hack oder mit nur einem Motor). Serie bleibt genau wie code.py.
-    const va = car.vmax;
-    car.power = max(car.power, 1.06 * (ROLL + AERO * va * va) * (va + 0.5));
+    const va = car.vmax, needA = 1.06 * (ROLL + AERO * va * va);
+    car.power = max(car.power, needA * (va + 0.5));
+    car.accel = max(car.accel, needA);
     car.cells = packOf(store.scooter)[1];
     // --- für die realistische Physik (echte Einheiten: kg, m, N, W) ---
     car.m = m0 + ws.dm;                                   // Fahrer + Scooter (+ Umbau)
@@ -345,12 +366,13 @@
     car.mu = mdl.mu + 0.05 * t[3];                        // Reifen-Tuning = mehr Grip
     car.dual = t[DUAL] > 0 && !single;
     car.hack = t[HACK] > 0;
-    car.F = car.accel * car.m;                            // größte Zugkraft beim Anfahren (N)
+    car.F = car.accel * car.m * (car.hack ? Math.pow(HACK_POWER, t[HACK]) : 1);   // größte Zugkraft (N), Hack hebt die Stromgrenze
     // Leistung: doppelt so viel, wie der Scooter (aufrecht) für sein Spitzentempo braucht.
     // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
     const vt = (topSpeed(store.scooter) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
     car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1) * ws.pow;
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
+    car.topReal = undefined;                              // Anzeige neu rechnen, wenn sie gebraucht wird
   }
 
   // ------------------------------------------------------------------
@@ -1553,7 +1575,7 @@
     const fR = L - xR, fS = L - xS;
     const iF = mR * (0.28 * 0.28 + fR * fR + yR * yR) + mS * (0.25 * 0.25 + fS * fS + yS * yS);
     const balW = Math.atan2(x, y), balS = Math.atan2(L - x, y);    // Gleichgewichtspunkte
-    return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS,
+    return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS, tuck,
       crashW: min(balW + rad(30), rad(65)), crashS: balS + rad(22),
       cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * max(G.kn / 2, 0.6 * tuck) };
   }
@@ -1578,6 +1600,8 @@
     if (G.boost && (v >= car.vmax - 0.3 || brake || !gas)) G.boost = false;
     const Fair = 0.5 * RHO * g.cda * v * v, Froll = v > 0.01 ? CRR * mg : 0;
     const Fm = motorForce(v, gas);
+    // Bei hohem Tempo liegt der Fahrer flach über dem Lenker: der Fahrtwind drückt vorne nach unten
+    const Fdown = 0.5 * RHO * CLA * v * v * g.tuck;
     let th = G.th, om = G.om;
     const air = th > 0 || om > 0;                       // Vorderrad in der Luft
     let Fdr = 0, Fdf = 0, Ffb = 0, Frb = 0;
@@ -1588,15 +1612,15 @@
     }
     if (!air) {
       // Gewichtsverteilung mit der Beschleunigung vom letzten Schritt
-      let Nf = (mg * g.x - (m * G.acc + Fair) * g.h) / g.L;
-      Nf = clamp(Nf, 0, mg);
-      const Nr = mg - Nf;
+      let Nf = (mg * g.x - (m * G.acc + Fair) * g.h) / g.L + Fdown;
+      Nf = clamp(Nf, 0, mg + Fdown);
+      const Nr = mg + Fdown - Nf;
       // Antrieb (mit Dual-Motor auf beide Räder verteilt), begrenzt durch den Grip
       let want = Fm;
-      if (!G.wmode) want = min(want, 0.97 * mg * g.x / g.h + Froll);   // Fahrer drückt vorne runter
-      want = min(want, 0.98 * car.mu * (car.dual ? mg : Nr));   // Schlupf-Regelung: Reifen soll nicht durchdrehen
+      if (!G.wmode) want = min(want, 0.97 * (mg * g.x + Fdown * g.L) / g.h + Froll);   // Fahrer drückt vorne runter
+      want = min(want, 0.98 * car.mu * (car.dual ? mg + Fdown : Nr));   // Schlupf-Regelung: Reifen soll nicht durchdrehen
       if (car.dual) {
-        const wr = want * Nr / mg, wf = want - wr;     // Kraft nach dem Gewicht auf den Rädern verteilen
+        const wr = want * Nr / (mg + Fdown), wf = want - wr;   // Kraft nach dem Gewicht auf den Rädern verteilen
         Fdr = wr; Fdf = wf;
         if (wr > car.mu * Nr) { Fdr = SLIDE * car.mu * Nr; G.spinR = true; }
         if (wf > car.mu * Nf) Fdf = SLIDE * car.mu * Nf;
@@ -1629,7 +1653,7 @@
     // Drehung um die Hinterachse (Vorderrad hoch)
     const ct = cos(th), st = sin(th);
     const X = g.x * ct - g.y * st, Y = g.x * st + g.y * ct;      // Schwerpunkt ab Hinterachse
-    let tau = (Fdr - Frb) * (g.rw + Y) - Froll * Y - mg * X;
+    let tau = (Fdr - Frb) * (g.rw + Y) - Froll * Y - mg * X - Fdown * g.L * ct;
     if (!air && tau <= 0 && !G.pullT) { G.th = 0; G.om = 0; return false; }   // bleibt am Boden
     if (G.pullT > 0) { tau += PULL_TORQUE; G.pullT = max(0, G.pullT - h); }   // Fahrer reißt am Lenker
     if (G.landing) tau -= BODY_TORQUE;                  // Fahrer lehnt sich nach vorn
@@ -1795,8 +1819,8 @@
       if (brake && !gas && !G.burn && v > 1.5 && G.th === 0) pr = min(0.5 * car.m * max(0, (v0 - v) / dt) * v, 0.4 * car.P);
       G.load = pd / max(1, car.P);
       G.regenT = pr > 0 ? 0.3 : max(0, G.regenT - dt);
-      G.eWh += (pd - pr) * dt / 3600;
-      G.soc = clamp(G.soc - (pd - pr) * dt / 3600 / car.wh, 0, 1);
+      G.eWh += (pd - pr) * dt / 3600 / GAME_RANGE;
+      G.soc = clamp(G.soc - (pd - pr) * dt / 3600 / GAME_RANGE / car.wh, 0, 1);
       G.km += v * dt / 1000;
       for (const w of [0.2, 0.1]) if (G.soc <= w && G.warn > w) {      // Warnung bei 20 % und 10 %
         G.warn = w; toast('AKKU ' + Math.round(w * 100) + '%'); play(SND_READY); buzz(60);
@@ -2454,7 +2478,7 @@
       const v50 = 50 / 3.6, m_ = RIDER_KG + sc.kg + b.kg - b0.kg;
       const p50 = (0.5 * RHO * CDA_STAND * v50 * v50 + CRR * m_ * G_ACC) * v50 / 0.85;
       if (tooBig) line('PASST NICHT INS TRITTBRETT! MAX ' + sc.cells + ' ZELLEN', '#ff6a5c');
-      else line('REICHWEITE CA. ' + Math.round(b.Wh / p50 * 50) + ' KM (BEI 50 KM/H)', '#7dffa0');
+      else line('REICHWEITE CA. ' + Math.round(b.Wh * GAME_RANGE / p50 * 50) + ' KM (BEI 50 KM/H)', '#7dffa0');
     } else {
       line(Math.round(m.W) + ' W' + (count > 1 ? ' (2 MOTOREN)' : '') + '  ·  ' + m.kg.toFixed(1) + ' KG');
       line('DREHMOMENT ×' + (m.T / m0.T).toFixed(2) + '  ·  DREHZAHL ×' + (m.rpm / m0.rpm).toFixed(2));
@@ -2746,7 +2770,7 @@
       const volt = car.cells * (3.3 + 0.85 * f - 0.25 * min(1, G.load) * (gasNow ? 1 : 0));
       // Verbrauch Wh/km: am Anfang Schätzung bei 50 km/h, dann immer mehr der echte Verbrauch dieser Fahrt
       const v50 = 50 / 3.6, est = (0.5 * RHO * CDA_STAND * v50 * v50 + CRR * car.m * G_ACC) * v50 / 0.9 / 50;
-      const wk = min(1, G.km / 1.0), perKm = wk * max(1, G.eWh) / max(G.km, 0.001) + (1 - wk) * est;
+      const wk = min(1, G.km / 1.0), perKm = wk * max(0.25, G.eWh) / max(G.km, 0.001) + (1 - wk) * est / GAME_RANGE;
       const kmLeft = f * car.wh / max(5, perKm);
       text(volt.toFixed(1) + ' V  ·  ' + (kmLeft < 10 ? kmLeft.toFixed(1) : Math.round(kmLeft)) + ' KM', bx, by + 7.6, 3.3, '#c8d4f0', 0, false);
     }
@@ -2875,6 +2899,7 @@
 
   applyTuning();
   gotoMenu();
+  window.__shown = () => shownTop(store.scooter);
   window.__game = { G, store, car, step, updatePlay, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();

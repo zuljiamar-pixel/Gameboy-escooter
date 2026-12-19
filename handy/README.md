@@ -53,9 +53,12 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
     Gas und Burnout brauchen Strom, **Bremsen lädt etwas zurück**
     (Rekuperation, Blitz in der Anzeige). Warnung bei 20 % und 10 %, unter
     15 % wird der Motor schwächer, bei 0 % gibt es nur noch Notbetrieb.
-    Der Serien-Akku hält bei Dauer-Vollgas 4 bis 8 Minuten.
-* Im **Arcade-Modus** schafft jeder Scooter sein Spitzentempo immer knapp,
-  auch nach einem Umbau, mit Hack oder mit nur einem Motor.
+    Im Spiel hält der Akku 4x länger als in echt: der Serien-Akku schafft
+    über 10 Minuten Dauer-Vollgas.
+* Das angezeigte **TOP**-Tempo erreicht man auch wirklich: im Arcade-Modus
+  knapp (auch nach Umbau, Hack oder mit nur einem Motor), im REAL-Modus wird
+  es aus der Physik nachgerechnet. Bei hohem Tempo legt sich der Fahrer flach
+  über den Lenker, dann drückt der Fahrtwind vorne nach unten.
 * **Fahrmodi ECO / DRIVE / SPORT** (Schalter im Menü und während der Fahrt
   oben rechts): ECO = halbe Kraft und 60 % Tempo (auch mit Hack), DRIVE =
   normal, SPORT = 35 % mehr Kraft.
