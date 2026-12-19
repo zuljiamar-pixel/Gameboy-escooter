@@ -47,8 +47,15 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
     Kühlung (keine / Ferrofluid / Lüfter).
   * Ein starker Motor bringt nur etwas mit einem Akku, der genug Strom
     liefert, und umgekehrt. Mehr Gewicht macht langsamer.
-  * **Akkustand:** Jede Fahrt startet voll. Gas und Burnout brauchen Strom.
-    Unter 15 % wird der Motor schwächer, bei 0 % gibt es nur noch Notbetrieb.
+  * **Akkustand:** Jede Fahrt startet voll. Die Anzeige oben links zeigt
+    Prozent (5 Segmente), die echte Spannung (sinkt unter Last und wenn der
+    Akku leerer wird) und die Reichweite aus dem Verbrauch dieser Fahrt.
+    Gas und Burnout brauchen Strom, **Bremsen lädt etwas zurück**
+    (Rekuperation, Blitz in der Anzeige). Warnung bei 20 % und 10 %, unter
+    15 % wird der Motor schwächer, bei 0 % gibt es nur noch Notbetrieb.
+    Der Serien-Akku hält bei Dauer-Vollgas 4 bis 8 Minuten.
+* Im **Arcade-Modus** schafft jeder Scooter sein Spitzentempo immer knapp,
+  auch nach einem Umbau, mit Hack oder mit nur einem Motor.
 * **Fahrmodi ECO / DRIVE / SPORT** (Schalter im Menü und während der Fahrt
   oben rechts): ECO = halbe Kraft und 60 % Tempo (auch mit Hack), DRIVE =
   normal, SPORT = 35 % mehr Kraft.
