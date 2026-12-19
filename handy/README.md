@@ -34,8 +34,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   Tempo-Sperre entfernen, neu flashen) tauchen grüne Knöpfe auf dem
   Bildschirm auf, die man antippen muss, bevor der Ring abläuft. Rote
   ALARM-Knöpfe darf man nicht antippen. 3 Fehler = Verbindung getrennt.
-  Der erste Hack entfernt die Tempo-Sperre (+25 % Leistung), **jeder weitere
-  Hack gibt nochmal 15 % mehr, ohne Limit**, wird aber jedes Mal schwerer.
+  Jeder Hack gibt **+12 km/h und 15 % mehr Leistung, ohne Limit**, wird aber
+  jedes Mal schwerer.
   (In echt ist so ein Hack auf der Straße verboten.)
 * **Werkstatt** (im Tuning die Reiter AKKU und MOTOR): selber bauen.
   * **Akku:** Zelltyp (18650 billig, 18650, 21700, 21700 Power), wie viele
@@ -47,10 +47,10 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
     Kühlung (keine / Ferrofluid / Lüfter).
   * Ein starker Motor bringt nur etwas mit einem Akku, der genug Strom
     liefert, und umgekehrt. Mehr Gewicht macht langsamer.
-* Das angezeigte **TOP**-Tempo erreicht man auch wirklich: im Arcade-Modus
-  knapp (auch nach Umbau, Hack oder mit nur einem Motor), im REAL-Modus wird
-  es aus der Physik nachgerechnet. Bei hohem Tempo legt sich der Fahrer flach
-  über den Lenker, dann drückt der Fahrtwind vorne nach unten.
+* Die Zahl bei **TOP** (Menü, Tuning) und **TUNING** (während der Fahrt) ist
+  genau das Spitzentempo, das man erreicht, in ARCADE und REAL, in jedem
+  Fahrmodus. Bei hohem Tempo legt sich der Fahrer flach über den Lenker,
+  dann drückt der Fahrtwind den Scooter auf die Straße.
 * **Fahrmodi ECO / DRIVE / SPORT** (Schalter im Menü und während der Fahrt
   oben rechts): ECO = halbe Kraft und 60 % Tempo (auch mit Hack), DRIVE =
   normal, SPORT = 35 % mehr Kraft.

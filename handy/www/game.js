@@ -51,7 +51,7 @@
   const PULL_TORQUE = 340;    // so stark reißt der Fahrer am Lenker (N·m) ...
   const PULL_TIME = 0.22;     // ... so lange (s)
   const BODY_TORQUE = 220;
-  const CLA = 0.45;           // Abtrieb vorn, wenn der Fahrer flach über dem Lenker liegt (Fläche m²)    // so stark kann der Fahrer mit dem Körper gegenhalten (N·m)
+  const CLA_F = 0.6, CLA_R = 0.75;   // Abtrieb vorn/hinten, wenn der Fahrer flach liegt (Fläche m²)    // so stark kann der Fahrer mit dem Körper gegenhalten (N·m)
 
   // ------------------------------------------------------------------
   // SCOOTER und TUNING
@@ -322,9 +322,7 @@
     // angezeigtes Spitzentempo. Realistisch mit Software-Hack: dort, wo Motorleistung
     // und Luft- plus Rollwiderstand gleich groß sind (keine Sperre mehr)
     if (i !== store.scooter) return topSpeed(i);
-    if (!store.real) return car.kmh;
-    if (car.topReal === undefined) car.topReal = simTop();
-    return car.topReal;
+    return car.kmh;
     let lo = 1, hi = 400;
     for (let k = 0; k < 40; k++) {
       const v = (lo + hi) / 2, F = min(car.F, car.P / v);
@@ -371,6 +369,10 @@
     const vt = (topSpeed(store.scooter) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
     car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1) * ws.pow;
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
+    // Der Motor schafft immer das TUNING-Tempo (geduckt gegen den Wind), mit 20 % Reserve
+    const vT = car.vmax, dragT = 0.5 * RHO * (CDA_STAND - 0.6 * (CDA_STAND - CDA_TUCK)) * vT * vT + CRR * car.m * G_ACC;
+    car.P = max(car.P, 1.2 * dragT * vT);
+    car.F = max(car.F, 1.2 * dragT);
     car.topReal = undefined;                              // Anzeige neu rechnen, wenn sie gebraucht wird
   }
 
@@ -1584,8 +1586,7 @@
     if (!gas && !G.boost) return 0;
     const P = car.P * (G.boost ? 1.6 : 1) * G.sag, Fmax = car.F * (G.boost ? 1.3 : 1) * G.sag;
     let F = min(Fmax, P / max(v, 0.5));
-    if (!car.hack || store.mode === 0)             // ECO begrenzt immer, auch mit Hack
-      F *= clamp((car.vmax - v) / (0.005 * car.vmax + 0.15), 0, 1);
+    if (v >= car.vmax - 0.01) F = min(F, 0.5 * RHO * G.geo.cda * v * v + CRR * car.m * G_ACC);   // oben: nur noch Tempo halten
     return F;
   }
 
@@ -1599,7 +1600,7 @@
     const Fair = 0.5 * RHO * g.cda * v * v, Froll = v > 0.01 ? CRR * mg : 0;
     const Fm = motorForce(v, gas);
     // Bei hohem Tempo liegt der Fahrer flach über dem Lenker: der Fahrtwind drückt vorne nach unten
-    const Fdown = 0.5 * RHO * CLA * v * v * g.tuck;
+    const Fdown = 0.5 * RHO * CLA_F * v * v * g.tuck, FdR = 0.5 * RHO * CLA_R * v * v * g.tuck;
     let th = G.th, om = G.om;
     const air = th > 0 || om > 0;                       // Vorderrad in der Luft
     let Fdr = 0, Fdf = 0, Ffb = 0, Frb = 0;
@@ -1611,14 +1612,14 @@
     if (!air) {
       // Gewichtsverteilung mit der Beschleunigung vom letzten Schritt
       let Nf = (mg * g.x - (m * G.acc + Fair) * g.h) / g.L + Fdown;
-      Nf = clamp(Nf, 0, mg + Fdown);
-      const Nr = mg + Fdown - Nf;
+      Nf = clamp(Nf, 0, mg + Fdown + FdR);
+      const Nr = mg + Fdown + FdR - Nf;
       // Antrieb (mit Dual-Motor auf beide Räder verteilt), begrenzt durch den Grip
       let want = Fm;
       if (!G.wmode) want = min(want, 0.97 * (mg * g.x + Fdown * g.L) / g.h + Froll);   // Fahrer drückt vorne runter
-      want = min(want, 0.98 * car.mu * (car.dual ? mg + Fdown : Nr));   // Schlupf-Regelung: Reifen soll nicht durchdrehen
+      want = min(want, 0.98 * car.mu * (car.dual ? mg + Fdown + FdR : Nr));   // Schlupf-Regelung: Reifen soll nicht durchdrehen
       if (car.dual) {
-        const wr = want * Nr / (mg + Fdown), wf = want - wr;   // Kraft nach dem Gewicht auf den Rädern verteilen
+        const wr = want * Nr / (mg + Fdown + FdR), wf = want - wr;   // Kraft nach dem Gewicht auf den Rädern verteilen
         Fdr = wr; Fdf = wf;
         if (wr > car.mu * Nr) { Fdr = SLIDE * car.mu * Nr; G.spinR = true; }
         if (wf > car.mu * Nf) Fdf = SLIDE * car.mu * Nf;
@@ -1645,7 +1646,9 @@
     }
     let a = (Fdr + Fdf - Ffb - Frb - Fair - Froll) / m;
     if (v <= 0.01 && a < 0) a = 0;
+    const vOld = v;
     v = max(0, v + a * h);
+    if (v > car.vmax && v > vOld) v = max(vOld, car.vmax);    // der Motor schiebt nie über das TUNING-Tempo
     G.v = v; G.acc = a;
 
     // Drehung um die Hinterachse (Vorderrad hoch)
@@ -2396,7 +2399,7 @@
     } else if (H_.state === 'win') {
       const k = min(1, H_.endT * 3);
       mono('HACK ERFOLGREICH', sx + sw / 2, sy + sh * 0.3, 8 * (0.7 + 0.3 * k), '#3cff6a', 1);
-      mono(H_.lv ? 'STUFE ' + (H_.lv + 1) + ': +15% LEISTUNG' : 'TEMPO-SPERRE: WEG', sx + sw / 2, sy + sh * 0.3 + 11, 4.4, '#c8ffd6', 1);
+      mono('STUFE ' + (H_.lv + 1) + ': +12 KM/H, +15% LEISTUNG', sx + sw / 2, sy + sh * 0.3 + 11, 4.4, '#c8ffd6', 1);
       mono('TOP JETZT ' + shownTop(store.scooter) + ' KM/H', sx + sw / 2, sy + sh * 0.3 + 18, 4.4, '#ffe27a', 1);
     } else {
       mono('VERBINDUNG GETRENNT', sx + sw / 2, sy + sh * 0.3, 7, '#ff3b3b', 1);
@@ -2554,7 +2557,7 @@
       ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, 11.6, 2.5); ctx.fill();
       text(p.name, px + 8, y + 0.9, 4.8, '#ffffff', 0);
       if (k === HACK) {                                   // Software-Hack: am Laptop, ohne Limit
-        text(lv ? 'STUFE ' + lv + ' - KEINE SPERRE. NOCHMAL = +15% LEISTUNG' : 'TEMPO-SPERRE KNACKEN (MIT LAPTOP)',
+        text(lv ? 'STUFE ' + lv + '. NOCHMAL = +12 KM/H UND +15% LEISTUNG' : 'TEMPO-SPERRE KNACKEN: +12 KM/H (MIT LAPTOP)',
           px + 8, y + 7.2, 3.2, '#7dffa0', 0, false);
         if (lv) text('LV ' + lv, px + pw - 52, y + 3, 4.4, '#7dffa0', 2, false);
         if (button(px + pw - 46, y + 1.2, 39, 9.2, lv ? 'NOCHMAL' : 'HACKEN', { size: 4.8, color: '#127a3a' })) startHack();
