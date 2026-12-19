@@ -1462,7 +1462,8 @@
     const VMAX = car.vmax;
     let v = G.v;
     if (G.boost) {                              // Boost: zieht richtig schnell bis zur Höchstgeschwindigkeit
-      v += car.boost * h;
+      // nie schwächer als der normale Motor (sonst bleibt man bei viel Tuning im Boost stecken)
+      v += max(car.boost, min(car.accel, car.power / (v + 0.5))) * h;
       if (v >= VMAX || brake || !gas) G.boost = false;
     } else if (gas && !brake) {                 // Motor: unten viel Kraft, oben weniger
       v += min(car.accel, car.power / (v + 0.5)) * h;
