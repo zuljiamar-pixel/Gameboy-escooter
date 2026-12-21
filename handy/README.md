@@ -15,15 +15,21 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 ## Was ist neu?
 
-* **3D beim Fahren** (Schalter ANSICHT 3D / 2D im Menü): Straße mit
-  Mittelstreifen, Häuser mit Fenstern, Hochhäuser im Hintergrund, Bäume,
-  Laternen, Wolken, Schatten, geparkte Autos, Läden mit Markisen und
-  Glasfenstern, Kanaldeckel. Echter Himmel mit Sonne, Spiegelungen auf Lack und
-  Metall, Film-Farben, Fahrtwind-Streifen bei Tempo. Stollenreifen, Bremsscheiben,
-  Display am Lenker. Auch der Startbildschirm ist 3D: die Kamera fliegt langsam um den Scooter herum. Scooter und Fahrer als 3D-Modell (mit deinen
-  CUSTOM-Farben), Rauch, Flammen und Funken in 3D. Die Kamera fährt schräg
-  hinter dir mit und geht bei Tempo weiter zurück. Physik und Knöpfe sind
-  gleich wie in 2D, Menüs bleiben 2D. Benutzt three.js (`www/lib/`, MIT-Lizenz).
+* **3D-Welt** (`www/welt.js`; Schalter ANSICHT 3D / 2D im Menü):
+  * **Gegenden**, die alle 600 m wechseln: Stadt, Landstraße, Dorf, See, Wald.
+    Der Start ist jedes Mal woanders. Stadt mit Altbauten, Loft-, Büro- und
+    Wohnhäusern und Hochhäusern; Dorf mit Fachwerk, Chalets, Scheunen, Kirche.
+    Dazu Felder, Kühe, Windräder, Segelboote, Leitplanken, Ortsschilder, Verkehr.
+    Der Verkehr ist nur Kulisse, man kann nicht hineinfahren.
+  * **Himmel und Sonne**: Wolken ziehen, die Sonne wandert zwischen tiefem
+    Abendlicht und Mittag, dazu Schatten, Dunst, Lichtstrahlen, Linsenflecken,
+    Schneeberge am Horizont.
+  * **Kamera** hinter dem Scooter, kippt in Kurven mit, Fahrt-Unschärfe bei Tempo.
+    Die Kurven sind nur Optik: gelenkt wird nicht.
+  * **Automatische Qualität**: unter 34 Bildern pro Sekunde wird die Grafik in
+    zwei Stufen einfacher.
+  * Startbildschirm und CUSTOM-Vorschau sind auch 3D. Physik und Knöpfe sind
+    gleich wie in 2D. Benutzt three.js (`www/lib/`, MIT-Lizenz).
 
 * **Realistische Physik** (Schalter im Menü: PHYSIK REAL / ARCADE; ARCADE ist
   genau wie auf dem PyBadge). Mit REAL rechnet das Spiel mit echten Kräften:
