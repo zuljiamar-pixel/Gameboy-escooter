@@ -592,17 +592,18 @@
       }
     } catch (e) { /* egal */ }
   }
-  function clapSound() {
-    // Klatschen: ganz kurzes, helles Rauschen
+  function noiseHit(freq, q, vol, dur, type) {
+    // kurzes Geräusch aus Rauschen: Klatschen, dumpfer Aufprall, Scheppern
     if (!ac || !snd || !store.sound) return;
     try {
       const t = ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-      n.buffer = snd.buf; f.type = 'bandpass'; f.frequency.value = 1500 + random() * 400; f.Q.value = 0.9;
-      g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      n.buffer = snd.buf; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       n.connect(f); f.connect(g); g.connect(snd.out);
-      n.start(t, random() * 1.5, 0.1);
+      n.start(t, random() * 1.5, dur + 0.02);
     } catch (e) { /* egal */ }
   }
+  const clapSound = () => noiseHit(1500 + random() * 400, 0.9, 0.8, 0.09);
   function engineSound(v, gas, wild, skid, scrape, dual) {
     // v = Tempo (m/s); wild = 1 Burnout, 2 Boost; skid = Reifen rutschen (0..1); scrape = es schleift
     if (!ac || !snd) return;
@@ -1517,13 +1518,13 @@
   // ------------------------------------------------------------------
   // kind: 0 Rauch, 1 Staub, 2 Bremsrauch, 3 Flamme, 4 Funke
   const puffs = [];
-  function emitPuff(x, y, vx, vy, life, kind) {
+  function emitPuff(x, y, vx, vy, life, kind, z) {
     if (puffs.length < 220)
-      puffs.push({ x, y, vx, vy, age: 0, life, kind, s: 0.8 + random() * 0.5, spr: kind === 0 ? smokeSprite() : null });
+      puffs.push({ x, y, vx, vy, age: 0, life, kind, s: 0.8 + random() * 0.5, z: z || 0, spr: kind === 0 ? smokeSprite() : null });
   }
-  function sparks(x, y, n, speed) {
+  function sparks(x, y, n, speed, z) {
     for (let i = 0; i < n; i++)
-      emitPuff(x, y, -speed * (0.3 + random()), -20 - random() * 70, 0.18 + random() * 0.3, 4);
+      emitPuff(x, y, -speed * (0.3 + random()), -20 - random() * 70, 0.18 + random() * 0.3, 4, z);
   }
   function updatePuffs(dt, scroll) {
     const k = Math.pow(0.96, dt * 30);
@@ -1581,7 +1582,7 @@
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
-    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0,   // Trick-Animation, fliegende Münzen
+    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
   };
   const model = () => SCOOTERS[store.scooter];
   const axleY = () => GY - model().r;
@@ -1591,7 +1592,7 @@
     G.wmode = false; G.landing = false; G.inWheelie = false;
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
-    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0;
+    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0; G.rag = null; G.look = null;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -2211,13 +2212,162 @@
     saveStore();
   }
 
+  // ==================================================================
+  // STURZ: Fahrer als Ragdoll (Punkte mit festen Abständen, schlaffe Gelenke), der Scooter
+  // fliegt als eigener Körper davon. Meter; x nach vorn, y nach oben, z nach rechts.
+  // ==================================================================
+  const HIP = 0, CHEST = 1, HEAD = 2, SHR = 3, SHL = 4, ELR = 5, ELL = 6, HAR = 7, HAL = 8, HPR = 9, HPL = 10,
+    KNR = 11, KNL = 12, ANR = 13, ANL = 14, AXR = 15, AXF = 16, GRR = 17, GRL = 18, DECK = 19, STEM = 20, NRAG = 15, NPT = 21;
+  const PT_R = [0.11, 0.12, 0.15, 0.07, 0.07, 0.046, 0.046, 0.04, 0.04, 0.085, 0.085, 0.06, 0.06, 0.075, 0.075, 0, 0, 0.03, 0.03, 0.05, 0.04];
+  const v3 = {
+    sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+    cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]],
+    norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; },
+    at: (p, a, k, b, m) => [p[0] + a[0] * k + (b ? b[0] * m : 0), p[1] + a[1] * k + (b ? b[1] * m : 0), p[2] + a[2] * k + (b ? b[2] * m : 0)],
+  };
+  // Achsen aus zwei Richtungen: y (oder x) genau, z möglichst nach rechts
+  const basisUp = (up, right) => { const y = v3.norm(up), x = v3.norm(v3.cross(y, right)); return [x, y, v3.cross(x, y)]; };
+  const torsoAxes = p => basisUp(v3.sub(p[CHEST], p[HIP]), v3.at(v3.sub(p[SHR], p[SHL]), v3.sub(p[HPR], p[HPL]), 1));
+  const scootAxes = p => { const x = v3.norm(v3.sub(p[AXF], p[AXR])), y = v3.norm(v3.cross(v3.sub(p[GRR], p[GRL]), x)); return [x, y, v3.cross(x, y)]; };
+
+  function startWreck() {
+    const mdl = model(), U = 1 / PX_PER_M, fwd = G.crashFwd, th = fwd ? -G.ps : G.th;
+    const bx = fwd ? mdl.wb * (1 - cos(G.ps)) * U : 0, by = (mdl.r + (fwd ? mdl.wb * sin(G.ps) : 0)) * U;
+    // genau die Haltung vom letzten Bild übernehmen
+    const o = Object.assign({ pose: G.kn, lean: fwd ? S_LEAN : LEAN, swing: null, tilt: 0, one: 0, clap: 0, feet: 0, arms: 0 }, G.look, { th });
+    const g = body(th, o.pose, o.lean, mdl.dy), psi = g.psi + o.tilt, a = rad(psi), S = g.S;
+    const T = (al, fr, z) => [g.hip[0] - sin(a) * al + cos(a) * fr, g.hip[1] - cos(a) * al - sin(a) * fr, z];
+    const sh = T(TORSO - 0.6, 0, 0), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false), fl = frontLeg(g, o, mdl.dy);
+    const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, g.hip, LEG, LEG, g.cp, -g.sp), sc = (x, y, z) => [...S(x, y), z];
+    const pts = [T(0, 0, 0), sh, T(16.1, 0.5, 0), T(TORSO - 0.6, 0, 3.9), T(TORSO - 0.6, 0, -3.9), aR.el, aL.el, aR.hand, aL.hand, T(0, 0, 2.6), T(0, 0, -2.6),
+      [...fl.knee, 2.6], [...kn, -2.6], [...fl.ankle, 2.6], [...an, -2.6],
+      sc(0, 0, 0), sc(mdl.wb, 0, 0), sc(20.3, 22.8, 5.7), sc(20.3, 22.8, -5.7), sc(9.5, 1, 0), sc(22.4, 13, 0)];
+    const p = pts.map(q => [bx + q[0] * U, by - q[1] * U, q[2] * U]);
+    const L = [], len = (i, j) => Math.hypot(...v3.sub(p[i], p[j])), link = (i, j, d, kind) => L.push([i, j, d === undefined ? len(i, j) : d, kind || 0]);
+    const stiff = ids => ids.forEach((i, k) => ids.slice(k + 1).forEach(j => link(i, j)));
+    stiff([HIP, CHEST, SHR, SHL, HPR, HPL]); stiff([AXR, AXF, GRR, GRL, DECK, STEM]);
+    link(CHEST, HEAD); link(HIP, HEAD, 0.55, 1); link(SHR, HEAD, 0.2, 1); link(SHL, HEAD, 0.2, 1);   // 1 = mindestens so weit weg
+    for (const [s0, e, h, hp, k, f] of [[SHR, ELR, HAR, HPR, KNR, ANR], [SHL, ELL, HAL, HPL, KNL, ANL]]) {
+      link(s0, e, ARM * U); link(e, h, ARM * U); link(s0, h, 0.13, 1); link(HIP, h, 0.17, 1); link(CHEST, h, 0.19, 1); link(HEAD, h, 0.19, 1); link(HIP, e, 0.17, 1);
+      link(hp, k, LEG * U); link(k, f, LEG * U); link(hp, f, 0.24, 1); link(CHEST, k, 0.25, 1);
+    }
+    link(KNR, KNL, 0.14, 1); link(ANR, ANL, 0.14, 1);
+    const w = { p, v: p.map(() => [0, 0, 0]), L, mdl, t: 0, acc: 0, c: 0, cv: G.v, x0: 0, kickR: 0.3, kickS: 0.2, nR: 0, nS: 0, hits: 0, thud: 0, clank: 0, scrape: false, deb: [], floor: 0, pr: mdl.r * U };
+    for (let i = 0; i < 25; i++) solveWreck(w, false);
+    // Anfangs-Schwung: Fahrt + Drehung um die Achse, die noch am Boden ist, dazu der Schleuder-Effekt
+    const v = G.v, piv = fwd ? [mdl.wb * U, mdl.r * U] : [0, mdl.r * U], om = fwd ? -G.po : G.om, side = random() < 0.5 ? -1 : 1, s1 = min(1, v / 12);
+    for (let i = 0; i < NPT; i++) { const x = p[i][0] - piv[0], y = p[i][1] - piv[1]; const k = i < NRAG ? 0.35 : 0.8; w.v[i] = [v - om * y * k, om * x * k, 0]; }
+    if (fwd) {                                  // über den Lenker: der Fahrer fliegt voraus
+      push(w, 0, NRAG, [0.5 + 0.8 * s1, 1.6 + 2.4 * s1, side * 0.35], [side * 1.5 * s1, side * 1.0, -2.5 - 4.5 * s1]);
+      push(w, NRAG, NPT, [-0.18 * v, 0.8 + 1.8 * s1, -side * 0.6], [-side * 3.5 * s1 - side, -side * 1.5, -2 - 3 * s1]);
+    } else {                                    // nach hinten: der Scooter schießt unter den Füßen weg
+      push(w, 0, NRAG, [-0.4 - 0.08 * v, 0.6 + 2.6 * s1, side * 0.35], [side * 1.5 * s1, side * 1.2, 1.2 + 4.2 * s1]);
+      push(w, NRAG, NPT, [0.9 + 0.06 * v, 0.8 + 2.4 * s1, -side * 0.6], [-side * 3.5 * s1 - side, -side * 2, 2 + 4 * s1]);
+    }
+    for (let i = 0, n = 5 + floor(9 * s1); i < n; i++) {      // Trümmer: Kunststoff, Schrauben, Glas
+      const q = p[[AXR, DECK, STEM, GRR, GRL][i % 5]];
+      w.deb.push({ p: q.slice(), v: [v * (0.7 + random() * 0.45), 1 + random() * 4 * (0.4 + s1), (random() - 0.5) * 3], r: [random() * 6, random() * 6, random() * 6],
+        w: [(random() - 0.5) * 30, (random() - 0.5) * 30, (random() - 0.5) * 30], s: [0.02 + random() * 0.07, 0.008 + random() * 0.015, 0.015 + random() * 0.04], c: i % 4 });
+    }
+    G.rag = w;
+  }
+  function push(w, a, b, dv, om) {
+    // gibt den Punkten a..b einen Stoß und eine Drehung um ihren Mittelpunkt
+    const m = [0, 0, 0];
+    for (let i = a; i < b; i++) for (let k = 0; k < 3; k++) m[k] += w.p[i][k] / (b - a);
+    for (let i = a; i < b; i++) { const c = v3.cross(om, v3.sub(w.p[i], m)); for (let k = 0; k < 3; k++) w.v[i][k] += dv[k] + c[k]; }
+  }
+  function solveWreck(w, ground) {
+    const p = w.p;
+    for (const [i, j, d, kind] of w.L) {
+      const a = p[i], b = p[j], x = b[0] - a[0], y = b[1] - a[1], z = b[2] - a[2], l = Math.hypot(x, y, z) || 1e-6;
+      if (kind === 1 && l >= d) continue;
+      const k = (l - d) / l * 0.5;
+      a[0] += x * k; a[1] += y * k; a[2] += z * k; b[0] -= x * k; b[1] -= y * k; b[2] -= z * k;
+    }
+    // Gelenke: Knie knicken nur nach vorn, Ellbogen nur nach hinten, der Oberschenkel geht nicht weit nach hinten
+    const f = torsoAxes(p)[0];
+    const hinge = (a, m, b, sign, lim) => {
+      const e = sign * ((p[m][0] - (p[a][0] + p[b][0]) / 2) * f[0] + (p[m][1] - (p[a][1] + p[b][1]) / 2) * f[1] + (p[m][2] - (p[a][2] + p[b][2]) / 2) * f[2]) - lim;
+      if (e < 0) for (let k = 0; k < 3; k++) { const c = -e * sign * f[k] * 0.4; p[m][k] += c; p[a][k] -= c / 2; p[b][k] -= c / 2; }
+    };
+    hinge(HPR, KNR, ANR, 1, 0.01); hinge(HPL, KNL, ANL, 1, 0.01); hinge(SHR, ELR, HAR, -1, 0.0); hinge(SHL, ELL, HAL, -1, 0.0);
+    for (const [h, k] of [[HPR, KNR], [HPL, KNL]]) {
+      const e = v3.dot(v3.sub(p[k], p[h]), f) + 0.12;
+      if (e < 0) for (let q = 0; q < 3; q++) { p[k][q] -= e * f[q] * 0.4; p[h][q] += e * f[q] * 0.4; }
+    }
+    if (!ground) return;
+    if (w.t > 0.3) for (const i of [DECK, STEM, AXR, AXF]) for (const j of [HIP, CHEST, HEAD, KNR, KNL]) {   // Fahrer und Scooter stoßen zusammen
+      const d = v3.sub(p[j], p[i]), l = Math.hypot(...d) || 1e-6, m = 0.2;
+      if (l < m) for (let q = 0; q < 3; q++) { const c = d[q] / l * (m - l) * 0.25; p[j][q] += c; p[i][q] -= c; }
+    }
+    for (let i = 0; i < NPT; i++) {
+      const r = i === AXR || i === AXF ? w.wr : PT_R[i];
+      if (p[i][1] < r) { p[i][1] = r; w.hit[i] = 1; }
+      if (p[i][2] < -1.3) p[i][2] = -1.3; else if (p[i][2] > 1.1) p[i][2] = 1.1;      // bleibt auf unserer Spur
+    }
+  }
+  function stepWreck(w, h) {
+    const { p, v } = w, old = p.map(q => q.slice()), vy = [];
+    w.t += h; w.hit = new Uint8Array(NPT);
+    const ez = scootAxes(p)[2]; w.wr = w.pr * Math.sqrt(max(0, 1 - ez[1] * ez[1])) + 0.045 * Math.abs(ez[1]);    // Rad: hoch, wenn es steht, flach, wenn es liegt
+    for (let i = 0; i < NPT; i++) { v[i][1] -= 9.81 * h; vy[i] = v[i][1]; for (let k = 0; k < 3; k++) p[i][k] += v[i][k] * h; }
+    for (let k = 0; k < 8; k++) solveWreck(w, true);
+    for (let i = 0; i < NPT; i++) for (let k = 0; k < 3; k++) v[i][k] = (p[i][k] - old[i][k]) / h;
+    const calm = w.t > 2 && v[HIP][0] < 1 ? 3 * h : 0;      // am Schluss ruhig liegen bleiben
+    for (const q of v) { const k = max(0.5, 1 - 0.0075 * Math.abs(q[0]) * h - calm); q[0] *= k; q[2] *= 1 - calm; }     // Luftwiderstand
+    let rider = 0, scoot = 0, nr = 0, ns = 0, at = null;
+    for (let i = 0; i < NPT; i++) if (w.hit[i]) { if (i < NRAG) nr++; else ns++; }
+    for (let i = 0; i < NPT; i++) {
+      if (!w.hit[i]) continue;
+      const isR = i < NRAG, imp = max(0, -vy[i]), q = v[i], sp = Math.hypot(q[0], q[2]);
+      if (imp > 0.7) q[1] = max(q[1], imp * (isR ? 0.28 : 0.38));
+      if (isR) rider = max(rider, imp); else if (imp >= scoot) { scoot = imp; }
+      if (!isR) at = at === null || random() < 0.5 ? i : at;
+      const dec = (isR ? 0.75 : 0.5) * (9.81 * h * min(6, (isR ? NRAG : 6) / (isR ? nr : ns)) + 0.35 * imp) + 0.45 * sp * h;    // Reibung auf dem Asphalt
+      const f = sp > dec ? 1 - dec / sp : 0; q[0] *= f; q[2] *= f;
+    }
+    for (const [i, j, , kind] of w.L) if (!kind && i < NRAG) for (let k = 0; k < 3; k++) { const d = (v[i][k] - v[j][k]) * 0.006; v[i][k] -= d; v[j][k] += d; }   // Gelenke bremsen etwas
+    // Bei Tempo bleibt immer wieder etwas am Boden hängen: es wirft Fahrer und Scooter neu hoch
+    const vr = v[HIP][0], vs = v[DECK][0], rnd = () => random() - 0.5;
+    w.kickR -= h; w.kickS -= h;
+    if (nr && w.kickR <= 0 && vr > 4) { w.kickR = 0.25 + random() * 0.4; const e = min(1, vr / 22) * Math.pow(0.84, w.nR++); push(w, 0, NRAG, [0, 0.4 + 2.7 * e, rnd() * 0.8], [rnd() * 5 * e, rnd() * 4 * e, (G.crashFwd || random() < 0.6 ? -1 : 1) * (2 + 5 * e)]); }
+    if (ns && w.kickS <= 0 && vs > 3) { w.kickS = 0.2 + random() * 0.4; const e = min(1, vs / 22) * Math.pow(0.84, w.nS++); push(w, NRAG, NPT, [0, 0.4 + 2.8 * e, rnd() * 1.0], [rnd() * 9 * e, rnd() * 5 * e, -(2 + 6 * e)]); }
+    // Der Scooter bleibt in der Nähe, damit man beide Unfälle sieht
+    const gap = p[DECK][0] - p[HIP][0], far = gap > 1.7 ? gap - 1.7 : gap < -1.2 ? gap + 1.2 : 0;
+    if (far) for (let i = NRAG; i < NPT; i++) v[i][0] -= (clamp(far, -3, 3) * 9 + (vs - vr) * 2.5) * h;
+    // Folgen vom Aufprall: Ton, Staub, Funken, Wackeln
+    w.thud -= h; w.clank -= h;
+    const px = i => RX + (p[i][0] - w.c) * PX_PER_M;
+    if (rider > 1.6 && w.thud <= 0) {
+      w.thud = 0.12; noiseHit(170 + random() * 60, 0.8, min(1.6, 0.35 * rider), 0.16, 'lowpass');
+      if (rider > 3) { G.shakeT = max(G.shakeT, 0.12); if (w.hits++ < 3) buzz(60); }
+      for (let i = 0; i < min(6, 2 + rider); i++) emitPuff(px(HIP) + rnd() * 12, GY - 1, 10 + rnd() * 40, -6 - random() * 14, 0.5 + random() * 0.4, 1, p[HIP][2]);
+    }
+    if (scoot > 1.2 && w.clank <= 0) {
+      w.clank = 0.1; noiseHit(1900 + random() * 1800, 7, min(2, 0.5 * scoot), 0.2); noiseHit(420, 2, min(1, 0.25 * scoot), 0.1);
+      if (at !== null) sparks(px(at), GY - 0.5, 5, 25 + max(0, vs) * 2, p[at][2]);
+    }
+    w.scrape = ns > 0 && vs > 1.5;
+    if (w.scrape && at !== null && random() < h * 70) sparks(px(at), GY - 0.5, 2, 20 + vs * 2.5, p[at][2]);
+    for (const d of w.deb) {
+      d.v[1] -= 9.81 * h;
+      for (let k = 0; k < 3; k++) { d.p[k] += d.v[k] * h; d.r[k] += d.w[k] * h; }
+      if (d.p[1] < 0.012) { d.p[1] = 0.012; const k = d.v[1] < -0.8 ? 0.7 : max(0, 1 - 5 * h); d.v = [d.v[0] * k, d.v[1] < -0.8 ? -0.4 * d.v[1] : 0, d.v[2] * k]; d.w = d.w.map(x => x * k); if (k < 0.99 && d.v[1] === 0) { d.r[0] *= 1 - 9 * h; d.r[2] *= 1 - 9 * h; } }
+    }
+    // Die Kamera folgt dem Fahrer weich (w.c = Strecke, w.cv = Tempo)
+    w.cv = max(0, w.cv + ((p[HIP][0] - 0.25 - w.c) * 14 + (vr - w.cv) * 7) * h);
+    w.c += w.cv * h;
+  }
+
   function crash() {
     G.state = CRASH;
     G.crashFwd = G.ps > 0;                      // aus dem Stoppie: über den Lenker
     const dist = G.crashFwd ? G.sd : G.wd;
+    startWreck();
     G.inWheelie = false; G.wmode = false; G.landing = false; G.burn = false; G.boost = false;
-    G.inStoppie = false; G.smode = false; G.slanding = false;
-    G.crashT = 0.0; G.shakeT = 0.4; G.bannerT = 0.0; G.skid = 0;
+    G.inStoppie = false; G.smode = false; G.slanding = false; G.marks = [];
+    G.crashT = 0.0; G.shakeT = 0.25; G.bannerT = 0.0; G.skid = 0;
     sparks(G.crashFwd ? RX + model().wb + 3 : RX - 4, GY - 1, 14, 60 + G.v * 3);
     G.big = 'GESTÜRZT!';
     G.sub = dist >= MIN_WHEELIE ? dist.toFixed(1) + ' M ZÄHLT NICHT' : G.crashFwd ? 'ÜBER DEN LENKER!' : 'AUTSCH!';
@@ -2228,27 +2378,54 @@
 
   function updateCrash(dt) {
     G.crashT += dt;
-    if (G.crashFwd) {                           // überschlägt sich nach vorn bis 100 Grad
-      if (G.ps < 1.745) {
-        G.po += 6.0 * dt;
-        G.ps = min(G.ps + G.po * dt, 1.745);
-      }
-    } else if (G.th < 1.745) {                  // kippt weiter bis 100 Grad
-      G.om += 6.0 * dt;
-      G.th = min(G.th + G.om * dt, 1.745);
-    }
-    G.v = max(0.0, G.v - 7.0 * dt);
-    G.dpx = G.v * dt * PX_PER_M;
-    G.scrape = max(G.th, G.ps) >= 1.6 && G.v > 1.5;     // der Scooter rutscht auf dem Lenker: Funken
-    if (G.scrape && random() < dt * 60)
-      sparks(G.crashFwd ? RX + model().wb + 4 + random() * 10 : RX - 6 - random() * 16, GY - 0.5, 2, 20 + G.v * 3);
+    const w = G.rag, T = G.crashT, c0 = w.c;
+    G.th = G.ps = 0;                            // ab jetzt bestimmt die Sturz-Physik, wo alles ist
+    const slow = T < 0.12 ? 1 : T < 0.8 ? 0.38 : min(1, 0.38 + (T - 0.8) * 2);     // kurze Zeitlupe beim Abflug
+    w.acc = min(w.acc + dt * slow, 0.11);
+    while (w.acc >= 1 / 120) { stepWreck(w, 1 / 120); w.acc -= 1 / 120; }
+    G.v = w.cv;
+    G.dpx = (w.c - c0) * PX_PER_M;
+    G.scrape = w.scrape;
     if (G.crashT > 1.0) {
       G.msg = floor(G.t * 2.5) & 1 ? '' : (usedTouch ? 'TIPPEN = NOCHMAL' : 'START = NOCHMAL');
-      if ((pressed & (BTN_START | BTN_A)) || (taps.length && !tapped(W / 2 - 22, 58, 44, 13))) {
+      if ((pressed & (BTN_START | BTN_A)) || (taps.length && !tapped(W - IR - 41, 20, 38, 12))) {
         G.state = PLAY;
         resetRide();
       }
     }
+  }
+
+  function drawWreck(w, o) {
+    // Sturz in 2D: alles leicht von oben gesehen, damit man auch Liegendes sieht
+    const tip = 0.3 * min(1, w.t * 4), ct = cos(tip), st = sin(tip), mdl = o.model;
+    const flat = a => [a[0], -(a[1] * ct - a[2] * st)];                       // Richtung im Bild
+    const Q = a => [RX + (a[0] - w.c) * PX_PER_M, GY - (a[1] * ct - a[2] * st) * PX_PER_M];
+    const p = w.p, q = p.map(Q), frame = (at, x, y, mx, my) => {              // Zeichnung in die gedrehte Ebene legen
+      let X = flat(x), Y = flat(y); const lx = Math.hypot(...X), ly = Math.hypot(...Y);
+      if (ly < my) Y = ly < 0.01 ? [0, -my] : [Y[0] * my / ly, Y[1] * my / ly];
+      if (lx < mx || Math.abs(X[0] * Y[1] - X[1] * Y[0]) < mx * 0.6 * Math.hypot(...Y)) { const n = Math.hypot(...Y), s1 = X[1] * Y[0] - X[0] * Y[1] < 0 ? -1 : 1; X = [-Y[1] / n * mx * s1, Y[0] / n * mx * s1]; }
+      ctx.save(); ctx.transform(X[0], X[1], -Y[0], -Y[1], at[0], at[1]);
+    };
+    const shadow = (a, rx) => { const g = Q([a[0], 0, a[2]]), k = clamp(1 - a[1] * 0.4, 0.3, 1); glow(SPR.dark, g[0], g[1], rx * k, 2.6, 0.55 * k); };
+    shadow(p[DECK], 17); shadow(p[HIP], 15);
+    for (const d of w.deb) {
+      const a = Q(d.p); ctx.save(); ctx.translate(a[0], a[1]); ctx.rotate(d.r[2]);
+      ctx.fillStyle = [hex(o.col), '#2b2d36', '#c9ced6', '#ff4a3a'][d.c]; ctx.fillRect(-d.s[0] * 13, -d.s[1] * 20, d.s[0] * 26, d.s[1] * 40); ctx.restore();
+    }
+    const sx = scootAxes(p), scooter = () => { frame(q[AXR], sx[0], sx[1], 0.3, 0.3); drawScooter(mdl, (x, y) => [x, -y], 0, o.col, o.rotF, o.rotR, o.dual, 0, 0); ctx.restore(); };
+    const tx = torsoAxes(p);
+    const limbs = R => {
+      const [s0, e, h, hp, k, a] = R ? [SHR, ELR, HAR, HPR, KNR, ANR] : [SHL, ELL, HAL, HPL, KNL, ANL], front = R === (tx[2][2] > 0);
+      const leg = front ? LEG_F : LEG_B, up = v3.norm(v3.sub(p[k], p[a])), toe = basisUp(up, tx[2])[0], f = i => Q(v3.at(p[a], toe, i, up, -0.02));
+      seg(q[a], q[k], 3.2, leg); seg(q[k], q[hp], 3.8, leg); seg(f(-0.05), f(0.1), 2.4, SHOE);
+      seg(q[s0], q[e], 2.6, front ? SHIRT : SHIRT_D); seg(q[e], q[h], 2.2, front ? SKIN : SKIN_D); circ(q[h], 1.5, front ? SKIN : SKIN_D);
+    };
+    const near = p[DECK][2] > p[HIP][2];
+    if (!near) scooter();
+    limbs(tx[2][2] <= 0);
+    frame(q[HIP], tx[0], tx[1], 0.75, 0.45); drawTorso([0, 0], 0, HELMET_C); circ([0, 0], 2.2, LEG_F); ctx.restore();
+    limbs(tx[2][2] > 0);
+    if (near) scooter();
   }
 
   // ---------------- Menü ----------------
@@ -2936,10 +3113,10 @@
     if (shx || shy) { x += shx; y += shy; }
     else if (G.burn && st === PLAY) x += floor(t * 30) & 1 ? 0.7 : 0;      // Burnout: der Scooter zittert
     const ang = min(max(G.th, G.ps), 1.5), lift = sin(ang);    // weicher Schatten, wird im Wheelie kürzer
-    if (!use3d) glow(SPR.dark, x + mdl.wb / 2 * cos(ang) + 1, GY + 1, mdl.wb / 2 + mdl.r + 3 - 7 * lift, 2.6, 0.55);
-    if (!use3d) glow(SPR.dark, G.ps > 0 ? x + mdl.wb * cos(ang) : x, GY + 0.6, mdl.r + 1.5, 1.6, 0.5);
+    if (!use3d && st !== CRASH) glow(SPR.dark, x + mdl.wb / 2 * cos(ang) + 1, GY + 1, mdl.wb / 2 + mdl.r + 3 - 7 * lift, 2.6, 0.55);
+    if (!use3d && st !== CRASH) glow(SPR.dark, G.ps > 0 ? x + mdl.wb * cos(ang) : x, GY + 0.6, mdl.r + 1.5, 1.6, 0.5);
     const ledI = store.mods[store.scooter][2], led = ledI ? pick(LEDS, ledI, t * 1.5) : null;
-    if (led !== null && lift < 0.9 && !use3d) { // LED leuchtet auf die Straße
+    if (led !== null && lift < 0.9 && !use3d && st !== CRASH) { // LED leuchtet auf die Straße
       ctx.globalCompositeOperation = 'lighter';
       glow(tintSprite(led), x + mdl.wb / 2 * cos(ang) + 1, GY + 0.8, mdl.wb / 2 + 8 - 8 * lift, 3.6, 0.8 * (1 - lift));
       ctx.globalCompositeOperation = 'source-over';
@@ -2949,12 +3126,9 @@
     const o = { model: mdl, col: G.body, rotF: G.rotF, rotR: G.rotR, dual: dualOn, light: true, led,
       spinR: G.burn ? 45 : wspin, spinF: G.burn && dualOn ? 45 : wspin,
       brake: (st === PLAY && (held & BTN_B) !== 0 && G.arms < 2) || st === CRASH };
-    if (st === CRASH && G.crashFwd) {          // Sturz nach vorn: über den Lenker
-      const k = clamp((G.ps - S_CRASH_RAD) / (1.745 - S_CRASH_RAD), 0, 1);
-      o.th = -G.ps; o.pose = 0; o.arms = 2; o.swing = null; o.lean = S_LEAN + (1 - S_LEAN) * k;
-    } else if (st === CRASH) {
-      const k = clamp((G.th - CRASH_RAD) / (1.745 - CRASH_RAD), 0, 1);
-      o.th = G.th; o.pose = 0; o.arms = 2; o.swing = null; o.lean = LEAN + (1 - LEAN) * k;
+    const wreck = st === CRASH ? G.rag : null;
+    if (wreck) {                                // Sturz: siehe drawWreck / wreck3d
+      o.th = 0; o.pose = 0; o.arms = 0; o.swing = null; o.lean = LEAN; o.rag = wreck;
     } else if (G.ps > 0) {                      // Stoppie: der Fahrer bleibt fast aufrecht und lehnt sich zurück
       o.th = -G.ps;
       o.pose = max(G.kn, 1.2);
@@ -2974,9 +3148,11 @@
     if (st === PLAY && (G.inWheelie || G.inStoppie)) {
       if (G.crouch) o.pose = min(2, o.pose + 0.18 * sin(t * 9));                                 // Knie federn
     }
+    if (st === PLAY) G.look = o;                // der Sturz fängt mit genau dieser Haltung an
     if (menu && !custom && !store.owned[store.scooter]) ctx.globalAlpha = 0.6;
     o.custom = custom ? pcx / W : 0;
     if (use3d) render3d(o, (x - RX) / PX_PER_M, (GY - y) / PX_PER_M, dt);
+    else if (wreck) drawWreck(wreck, o);
     else drawRider(x, y, o);
     ctx.globalAlpha = 1;
     if (zoom !== 1) ctx.restore();
@@ -3053,7 +3229,7 @@
     if (usedTouch || pointers.size) drawPads();
     else if (st === PLAY && G.v === 0 && !G.burn)
       text('TASTEN: X = GAS   C = BREMSE   OBEN = WHEELIE   C + OBEN = STOPPIE   PFEILE = TRICKS', cx, H - 9, 4, 'rgba(255,255,255,0.85)', 1);
-    if (st === CRASH && G.crashT > 1.0 && button(cx - 22, 58, 44, 13, 'MENÜ', { size: 6 })) gotoMenu();
+    if (st === CRASH && G.crashT > 1.0 && button(W - IR - 41, 20, 38, 12, 'MENÜ', { size: 5.6 })) gotoMenu();
   }
 
   function setPause(on) {
@@ -3111,7 +3287,7 @@
       const rig = new T.Group(), frame = new T.Group(), riderG = new T.Group();
       rig.add(frame, riderG); scene.add(rig);
       const shadowOn = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
-      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, built: null,
+      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, deb: [], built: null,
         camPos: new T.Vector3(-3, 1.6, 5), camLook: new T.Vector3(1, 0.7, 0) };
       V3.cv = cv;
       V3.ok = true;
@@ -3429,6 +3605,35 @@
     if (k.built && k.built.ledGlow) k.built.ledGlow.parent.remove(k.built.ledGlow);
     k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, M, P, ledGlow, rgbM };
   }
+  function wreck3d(k, B, w, o) {
+    // Sturz in 3D: Körperteile und Scooter dorthin setzen, wo die Sturz-Physik sie hat
+    const T = k.T, P = B.P, p = w.p, u = v => v / PX_PER_M, m4 = new T.Matrix4();
+    const turn = (m, [x, y, z]) => m.quaternion.setFromRotationMatrix(m4.makeBasis(new T.Vector3(...x), new T.Vector3(...y), new T.Vector3(...z)));
+    k.rig.position.set(-w.c, 0, 0);
+    const sa = scootAxes(p); k.frame.position.set(...p[AXR]); turn(k.frame, sa);
+    const ax = torsoAxes(p), At = (al, fr) => v3.at(p[HIP], ax[1], u(al), ax[0], u(fr || 0));
+    const part = (m, al, a2, fr) => { m.position.set(...At((al + a2) / 2, fr)); m.scale.y = u(a2 - al); turn(m, ax); };
+    part(P.torso, -0.4, TORSO + 2, 0.1); part(P.bund, 0.4, 1.4); part(P.stripe, 4.7, 5.9); part(P.kragen, TORSO + 0.9, TORSO + 2.4, 0.3);
+    P.hip.position.set(...p[HIP]); P.hip.scale.set(0.125, 0.11, 0.15); turn(P.hip, ax);
+    P.pack.position.set(...At(6.0, -4.6)); turn(P.pack, ax);
+    const ha = basisUp(v3.sub(p[HEAD], p[CHEST]), ax[2]); P.kopf.g.position.set(...p[HEAD]); turn(P.kopf.g, ha);
+    limb3(T, P.neck, At(TORSO), v3.at(p[HEAD], ha[1], -0.1));
+    const side = (s0, e, h, hp, kn, an, up, lo, el, hand, th, shin, knee, ankle, shoe, S) => {
+      S.position.set(...p[s0]); limb3(T, up, p[s0], p[e]); limb3(T, lo, p[e], p[h]); el.position.set(...p[e]); hand.position.set(...p[h]); hand.scale.set(0.044, 0.034, 0.048);
+      limb3(T, th, p[hp], p[kn]); limb3(T, shin, p[kn], p[an]); knee.position.set(...p[kn]); ankle.position.set(...p[an]);
+      const f = basisUp(v3.sub(p[kn], p[an]), ax[2]); shoe.position.set(...v3.at(p[an], f[0], u(0.4), f[1], -u(0.55))); turn(shoe, f);
+    };
+    side(SHR, ELR, HAR, HPR, KNR, ANR, P.upF, P.loF, P.elF, P.handF, P.thighF, P.shinF, P.kneeF, P.ankleF, P.shoeF, P.shF);
+    side(SHL, ELL, HAL, HPL, KNL, ANL, P.upB, P.loB, P.elB, P.handB, P.thighB, P.shinB, P.kneeB, P.ankleB, P.shoeB, P.shB);
+    k.blob.position.set(p[DECK][0] - w.c, 0.012, p[DECK][2]); k.blob.scale.set(0.9, 0.5, 1);
+    B.ledGlow.material.opacity = 0;
+    w.deb.forEach((d, i) => {
+      let m = k.deb[i];
+      if (!m) { m = k.deb[i] = new T.Mesh(k.box, k.mat(0x2b2d36, { roughness: 0.5, metalness: 0.2 })); m.castShadow = true; k.scene.add(m); }
+      m.visible = true; col(m.material.color, [o.col, 0x2b2d36, 0xc9ced6, 0xff4a3a][d.c]);
+      m.position.set(d.p[0] - w.c, d.p[1], d.p[2]); m.rotation.set(...d.r); m.scale.set(...d.s);
+    });
+  }
   function render3d(o, rx, ry, dt) {
     // ein Bild in 3D: Welt verschieben, Scooter kippen, Fahrer legen, Kamera nachführen
     const k = V3.k, T = k.T, mdl = o.model, u = v => v / PX_PER_M;
@@ -3436,7 +3641,8 @@
     const B = k.built, dm = G.dist / PX_PER_M + V3.start, menu = G.state === MENU;
     // Scooter: Position der Hinterachse, Kippen, Farben
     k.rig.position.set(rx, ry, 0);
-    k.frame.rotation.z = o.th;
+    k.frame.position.set(0, 0, 0); k.frame.rotation.set(0, 0, o.th);
+    for (const m of k.deb) m.visible = false;
     col(B.body.color, o.col);
     col(B.rim.color, RIM_C !== null ? RIM_C : 0xaeb4bd);
     col(B.cal.color, CAL_C || '#d8262c');
@@ -3455,6 +3661,8 @@
     col(M.legF.color, LEG_F); col(M.legB.color, LEG_B); col(M.shoe.color, SHOE); col(M.helm.color, HELMET_C);
     col(M.visor.color, VISOR); col(M.stripe.color, PATTERN === 3 ? HELMET_C : STRIPE);
     P.stripe.visible = PATTERN !== 1;
+    P.kopf.offen.visible = !HELMET_T; P.kopf.voll.visible = !!HELMET_T; P.kopf.cross.visible = HELMET_T === 2;
+    if (o.rag) wreck3d(k, B, o.rag, o); else {
     const g = body(o.th, o.pose, o.lean, mdl.dy), q = pt => [u(pt[0]), -u(pt[1])];
     const S = g.S, hip = g.hip;
     const shoe = (m, a, b, z) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]);
@@ -3466,18 +3674,17 @@
     const fl = frontLeg(g, o, mdl.dy);           // vorderes Bein, im Wheelie frei
     limb(P.thighF, q(hip), q(fl.knee), 0.1); limb(P.shinF, q(fl.knee), q(fl.ankle), 0.1);
     P.kneeF.position.set(...q(fl.knee), 0.1); P.ankleF.position.set(...q(fl.ankle), 0.1); shoe(P.shoeF, q(fl.heel), q(fl.toe), 0.1);
-    P.hip.position.set(...q(hip), 0); P.hip.scale.set(0.125, 0.11, 0.15);
+    P.hip.rotation.set(0, 0, 0); P.hip.position.set(...q(hip), 0); P.hip.scale.set(0.125, 0.11, 0.15);
     const psi = g.psi + (o.tilt || 0), a = rad(psi), ux = -sin(a), uy = -cos(a), fx = cos(a), fy = -sin(a);
     const Pt = (al, fr) => [hip[0] + ux * al + fx * (fr || 0), hip[1] + uy * al + fy * (fr || 0)];
     limb(P.torso, q(Pt(-0.4)), q(Pt(TORSO + 2.0, 0.2)), 0);
     limb(P.bund, q(Pt(0.4)), q(Pt(1.4)), 0); limb(P.stripe, q(Pt(4.7)), q(Pt(5.9)), 0); limb(P.kragen, q(Pt(TORSO + 0.9, 0.2)), q(Pt(TORSO + 2.4, 0.4)), 0);
-    P.pack.position.set(...q(Pt(6.0, -4.6)), 0); P.pack.rotation.z = -a;
+    P.pack.position.set(...q(Pt(6.0, -4.6)), 0); P.pack.rotation.set(0, 0, -a);
     limb(P.neck, q(Pt(TORSO)), q(Pt(TORSO + 2.6, 0.5)), 0);
     const sh = Pt(TORSO - 0.6);
     P.shF.position.set(...q(sh), 0.15); P.shB.position.set(...q(sh), -0.15);
     const head = q(Pt(16.1, 0.5));
-    P.kopf.g.position.set(...head, 0); P.kopf.g.rotation.z = -a * 0.45;
-    P.kopf.offen.visible = !HELMET_T; P.kopf.voll.visible = !!HELMET_T; P.kopf.cross.visible = HELMET_T === 2;
+    P.kopf.g.position.set(...head, 0); P.kopf.g.rotation.set(0, 0, -a * 0.45);
     const arm = (side, up, lo, el, hand) => {
       const p = armPose(o, sh, g, psi, side, false), v = c => [u(c[0]), -u(c[1]), u(c[2])], E = v(p.el), H_ = v(p.hand);
       limb3(T, up, v(p.sh), E); limb3(T, lo, E, H_); el.position.set(...E); hand.position.set(...H_);
@@ -3485,13 +3692,14 @@
       hand.scale.set(0.044 + 0.012 * f, 0.034 + 0.022 * f, 0.048 - 0.026 * f);
     };
     arm(1, P.upF, P.loF, P.elF, P.handF); arm(-1, P.upB, P.loB, P.elB, P.handB);
+    }
     // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)
     let j = 0;
     for (const p of puffs) {
       if (j >= k.puffS.length) break;
       const sp = k.puffS[j++], f = p.age / p.life, kind = p.kind, m = sp.material;
       sp.visible = true;
-      sp.position.set((p.x - RX) / PX_PER_M, max(0.03, (GY - p.y) / PX_PER_M), ((j * 37) % 7 - 3) * 0.04);
+      sp.position.set((p.x - RX) / PX_PER_M, max(0.03, (GY - p.y) / PX_PER_M), p.z + ((j * 37) % 7 - 3) * 0.04);
       let size, alpha, map, add = false;
       if (kind === 3) { size = (5.4 - 3.4 * f) * 1.3; alpha = 1 - f; map = SPR.fire; add = true; }
       else if (kind === 4) { size = 0.9; alpha = 1 - f; map = SPR.warm; add = true; }
@@ -3514,6 +3722,11 @@
     const back = min(1.4, v * 0.016), tx = rx + 0.5;
     const want = new T.Vector3(tx - 2.75 - back, 1.3 + min(0.3, v * 0.004) + ang * 0.35, 2.3 + back * 0.12);
     const look = new T.Vector3(tx + 1.6, 1.02 + ang * 0.5, -0.3);
+    if (o.rag) {                                // Sturz: näher dran, schaut dem Fahrer nach
+      const h = o.rag.p[HIP], hx = h[0] - o.rag.c, a = min(1, o.rag.t * 0.4);
+      want.set(hx - 2.9 + a * 1.1, 1.15 + 0.25 * a + max(0, h[1] - 0.8) * 0.3, 2.45);
+      look.set(hx + 0.35, max(0.35, h[1] * 0.75), h[2] * 0.6);
+    }
     const kk = 1 - Math.pow(0.002, dt);
     if (menu) {                                 // Startbildschirm: die Kamera fliegt um den Scooter herum
       const a = G.t * 0.22 + 5.2, cx = rx + u(mdl.wb) / 2, R = (o.custom ? 3.2 : 4.0) + 0.35 * sin(G.t * 0.21);
@@ -3615,6 +3828,6 @@
   applyTuning();
   gotoMenu();
   window.__shown = () => shownTop(store.scooter);
-  window.__game = { G, store, car, step, updatePlay, V3, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
+  window.__game = { G, store, car, step, updatePlay, updateCrash, V3, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();

@@ -110,6 +110,10 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   No-Hander klatscht der Fahrer über dem Lenker in die Hände (mit Ton). Beim
   Knie-Trick federt er und hat beide Füße auf dem Trittbrett. Nach der Landung fliegen die gewonnenen Münzen zum Zähler, der
   dabei hochzählt.
+* **Sturz als Ragdoll:** Der Fahrer fliegt mit schlaffen Gliedern durch die Luft,
+  prallt auf und überschlägt sich. Der Scooter fliegt als eigener Körper davon,
+  dazu Trümmer, Funken, Staub, Aufprall-Töne und kurze Zeitlupe. Je mehr Tempo,
+  desto wilder; jeder Sturz ist anders. Nach 1 Sekunde kann man neu starten.
 * **Tuning** für jeden Scooter einzeln, 4 Teile mit je 3 Stufen und der Dual-Motor:
 
   | Teil | bringt pro Stufe |
