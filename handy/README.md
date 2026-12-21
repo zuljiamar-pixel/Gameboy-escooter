@@ -42,8 +42,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   * Wheelie und Stoppie drehen sich um die echte Achse. Das Gleichgewicht
     hängt vom Schwerpunkt ab (in die Knie = tiefer), darum hat jeder Scooter
     einen anderen Wheelie-Winkel. Gas hebt, die Hinterradbremse senkt.
-  * Ohne Hände (No-Hander) gibt es weder Gas noch Bremse, mit einer Hand nur
-    die halbe Bremse.
+  * Ohne Hände (No-Hander) gibt es weder Gas noch Bremse (auch bei PHYSIK
+    ARCADE), mit einer Hand nur die halbe Bremse.
   * Der Dual-Motor verteilt die Kraft nach dem Gewicht auf beide Räder.
 * **Software-Hack am Laptop** (Tuning → HACKEN, gratis, aber man muss es
   können): Ein Laptop hängt am Scooter. In 3 Schritten (Firmware auslesen,
@@ -106,8 +106,9 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   Dual-Motor 600).
 * **Trick-Animation:** Sobald im Wheelie oder Stoppie ein Trick startet, springt
   der Trick-Name mit bunten Strahlen auf, Sterne fliegen weg, in 3D zoomt die
-  Kamera kurz rein. Der Fahrer winkt mit den freien Armen, beim Knie-Trick
-  federt er. Nach der Landung fliegen die gewonnenen Münzen zum Zähler, der
+  Kamera kurz rein. Beim Einhänder kreist der linke Arm in der Luft, beim
+  No-Hander klatscht der Fahrer über dem Lenker in die Hände (mit Ton). Beim
+  Knie-Trick federt er und hat beide Füße auf dem Trittbrett. Nach der Landung fliegen die gewonnenen Münzen zum Zähler, der
   dabei hochzählt.
 * **Tuning** für jeden Scooter einzeln, 4 Teile mit je 3 Stufen und der Dual-Motor:
 

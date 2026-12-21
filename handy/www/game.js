@@ -569,7 +569,7 @@
       const scrape = gain(0, out), sbp = filter('bandpass', 3400, 1.2, scrape);
       noise.connect(wlp); noise.connect(tbp); noise.connect(tbp2); noise.connect(sbp);
       noise.start();
-      snd = { motor, mlp, hum, hum2, whine, wh, wh2, wind, wlp, tyre, tbp, tbp2, scrape };
+      snd = { out, buf, motor, mlp, hum, hum2, whine, wh, wh2, wind, wlp, tyre, tbp, tbp2, scrape };
     } catch (e) { ac = null; snd = null; }
   }
   function play(notes) {
@@ -590,6 +590,17 @@
         beeps.push(o);
         t += d;
       }
+    } catch (e) { /* egal */ }
+  }
+  function clapSound() {
+    // Klatschen: ganz kurzes, helles Rauschen
+    if (!ac || !snd || !store.sound) return;
+    try {
+      const t = ac.currentTime, n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      n.buffer = snd.buf; f.type = 'bandpass'; f.frequency.value = 1500 + random() * 400; f.Q.value = 0.9;
+      g.gain.setValueAtTime(0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      n.connect(f); f.connect(g); g.connect(snd.out);
+      n.start(t, random() * 1.5, 0.1);
     } catch (e) { /* egal */ }
   }
   function engineSound(v, gas, wild, skid, scrape, dual) {
@@ -1214,23 +1225,18 @@
     CAL_C = md[1] === 0 ? null : hex(CALIPERS[md[1]][1]);
   }
 
-  function drawLeg(g, model, front) {
-    const S = g.S, ax = front ? 14.5 : 5.5, c = front ? LEG_F : LEG_B, dy = model.dy;
-    const ankle = S(ax, 2.3 + dy);
-    const knee = joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp);
-    seg(ankle, knee, 3.2, c);
-    seg(knee, g.hip, 3.8, c);
-    seg(S(ax - 1.6, 1.7 + dy), S(ax + 2.2, 1.7 + dy), 2.4, SHOE);
-    seg(S(ax - 1.8, 0.8 + dy), S(ax + 2.4, 0.8 + dy), 0.6, '#9a9aa6');
-  }
-
-  function drawSwing(hip, ph) {
-    // das freie Bein im Wheelie: hängt an der Hüfte, ph = Winkel nach hinten
-    const knee = [hip[0] - 8.6 * sin(ph), hip[1] + 8.6 * cos(ph)], q = ph + 0.3;
-    const foot = [knee[0] - 8.4 * sin(q), knee[1] + 8.4 * cos(q)];
-    seg(hip, knee, 3.8, LEG_F);
-    seg(knee, foot, 3.2, LEG_F);
-    seg([foot[0] - 1.0 * cos(q), foot[1] - 1.0 * sin(q)], [foot[0] + 2.6 * cos(q), foot[1] + 2.6 * sin(q)], 2.4, SHOE);
+  function drawLeg(g, model, front, o) {
+    const S = g.S, ax = 5.5, c = front ? LEG_F : LEG_B, dy = model.dy;
+    let L;
+    if (front) L = frontLeg(g, o, dy);
+    else {
+      const ankle = S(ax, 2.3 + dy);
+      L = { ankle, knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp), heel: S(ax - 1.6, 1.7 + dy), toe: S(ax + 2.2, 1.7 + dy) };
+    }
+    seg(L.ankle, L.knee, 3.2, c);
+    seg(L.knee, g.hip, 3.8, c);
+    seg(L.heel, L.toe, 2.4, SHOE);
+    if (!front || o.swing === null || o.feet >= 1) { const x = front ? 14.5 : ax; seg(S(x - 1.8, 0.8 + dy), S(x + 2.4, 0.8 + dy), 0.6, '#9a9aa6'); }
   }
 
   function drawTorso(hip, psi, col) {
@@ -1278,22 +1284,53 @@
     return P(TORSO);
   }
 
-  function drawBarArm(sh, grip, psi) {
-    const a = rad(psi);
-    const el = joint(sh, grip, ARM, ARM, sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a));
-    seg(sh, el, 2.6, SHIRT);
-    seg(el, grip, 2.2, SKIN);
-    circ(grip, 1.5, SKIN);
+  const soft = k => k * k * (3 - 2 * k);
+  function frontLeg(g, o, dy) {
+    // vorderes Bein: steht auf dem Trittbrett, im Wheelie schwingt es frei. o.feet = 1 (Knie-Trick) holt es zurück
+    const S = g.S, hip = g.hip, mix = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    let ankle = S(14.5, 2.3 + dy), heel = S(12.9, 1.75 + dy), toe = S(16.9, 1.75 + dy);
+    if (o.swing !== null) {
+      const ph = o.swing, q = ph + 0.3, k = soft(o.feet || 0);
+      const kn = [hip[0] - 8.6 * sin(ph), hip[1] + 8.6 * cos(ph)], ft = [kn[0] - 8.4 * sin(q), kn[1] + 8.4 * cos(q)];
+      ankle = mix(ft, ankle, k);
+      heel = mix([ft[0] - cos(q), ft[1] - sin(q)], heel, k);
+      toe = mix([ft[0] + 2.8 * cos(q), ft[1] + 2.8 * sin(q)], toe, k);
+    }
+    return { ankle, heel, toe, knee: joint(ankle, hip, LEG, LEG, g.cp, -g.sp) };
   }
 
-  function drawUpArm(sh, phi, o) {
-    // hochgestreckter Arm (o = -1 hinten, 1 vorn), phi in Grad
-    const cp = cos(rad(phi)), sp = sin(rad(phi));
-    const el = [sh[0] + o * 3.5 * cp - 5.5 * sp, sh[1] - o * 3.5 * sp - 5.5 * cp];
-    const hand = [sh[0] + o * 5.5 * cp - 11.5 * sp, sh[1] - o * 5.5 * sp - 11.5 * cp];
-    seg(sh, el, 2.6, o < 0 ? SHIRT_D : SHIRT);
-    seg(el, hand, 2.2, o < 0 ? SKIN_D : SKIN);
-    circ(hand, 1.5, o < 0 ? SKIN_D : SKIN);
+  function armPose(o, sh, g, psi, side, flat) {
+    // Ein Arm, für 2D und 3D gleich. side: 1 = rechts (vorn im Bild), -1 = links. Punkte [x, y, z], z = zur Seite.
+    // flat: 2D sieht die Seite nicht, darum gehen die Hände beim Klatschen dort nach oben und unten auseinander.
+    const a = rad(psi), up = [-g.sp, -g.cp], fw = [g.cp, -g.sp], S0 = [sh[0], sh[1], side * 3.9];
+    const grip = g.S(20.3, 22.8), hand = [grip[0], grip[1], side * 5.7];
+    let pole = [sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a), 0];
+    const add = (T, P, k) => { for (let i = 0; i < 3; i++) { hand[i] += (T[i] - hand[i]) * k; pole[i] += (P[i] - pole[i]) * k; } };
+    if (o.arms === 2 && !o.clap && !o.one) {                    // Sturz: Arme fliegen hoch
+      const f = side * 5.5;
+      add([sh[0] + fw[0] * f + up[0] * 10.5, sh[1] + fw[1] * f + up[1] * 10.5, side * 5], [fw[0] * side, fw[1] * side, side * 0.5], 1);
+    }
+    if (o.one && side < 0) {                                    // Einhänder: der linke Arm kreist wie mit einem Lasso
+      const w = G.swT, f = 6.2 * cos(w), h = 8.4 + 1.4 * sin(w * 2);
+      add([sh[0] + fw[0] * f + up[0] * h, sh[1] + fw[1] * f + up[1] * h, -8.2 + 3.8 * sin(w)], [-fw[0] * 0.4 - up[0] * 0.4, -fw[1] * 0.4 - up[1] * 0.4, -1], soft(o.one));
+    }
+    if (o.clap) {                                               // No-Hander: Klatschen über dem Lenker
+      const open = Math.abs(cos(PI * G.clapT)), off = side * open * (flat ? 3.4 : 0.8);
+      let cx = grip[0] + up[0] * 10 + fw[0] * 2 - sh[0], cy = grip[1] + up[1] * 10 + fw[1] * 2 - sh[1];
+      const d = Math.hypot(cx, cy) || 1, r = clamp(d, 7, 11); cx *= r / d; cy *= r / d;
+      add([sh[0] + cx + up[0] * off, sh[1] + cy + up[1] * off, side * (0.75 + 6.2 * open)], [-up[0] * 0.7, -up[1] * 0.7, side], soft(o.clap));
+    }
+    // Ellbogen: gleich weit von Schulter und Hand, in Richtung pole
+    const D = [0, 1, 2].map(i => hand[i] - S0[i]), L = Math.hypot(...D) || 0.001, u = D.map(v => v / L);
+    const pu = pole[0] * u[0] + pole[1] * u[1] + pole[2] * u[2], n = pole.map((v, i) => v - pu * u[i]), nl = Math.hypot(...n) || 1;
+    const b = Math.sqrt(max(0, ARM * ARM - L * L / 4));
+    return { sh: S0, el: S0.map((v, i) => v + D[i] / 2 + n[i] / nl * b), hand };
+  }
+
+  function drawArm(p, back) {
+    seg(p.sh, p.el, 2.6, back ? SHIRT_D : SHIRT);
+    seg(p.el, p.hand, 2.2, back ? SKIN_D : SKIN);
+    circ(p.hand, 1.5, back ? SKIN_D : SKIN);
   }
 
   function drawRider(x, y, o) {
@@ -1326,15 +1363,12 @@
       glow(SPR.red, tail[0], tail[1], o.brake ? 6.5 : 2.6, 0, o.brake ? 0.95 : 0.5);    // Bremslicht
       if (o.brake) circ(tail, 0.9, '#ffd0c8');
     }
-    drawLeg(g, model, false);
-    if (o.swing !== null) drawSwing(g.hip, o.swing); else drawLeg(g, model, true);
+    drawLeg(g, model, false, o); drawLeg(g, model, true, o);
     const psi = g.psi + (o.tilt || 0);
     const sh = drawTorso(g.hip, psi, HELMET_C);
     circ(g.hip, 2.2, LEG_F);
-    const phi = o.th * 180 / PI * o.lean, wv = o.wave || 0;
-    if (o.arms === 2) drawUpArm(sh, phi - wv * 0.7, 1);
-    else drawBarArm(sh, g.S(20.3, 22.8), psi);
-    if (o.arms) drawUpArm(sh, phi + wv, -1);
+    if (o.arms || o.one || o.clap) drawArm(armPose(o, sh, g, psi, -1, true), true);
+    drawArm(armPose(o, sh, g, psi, 1, true), false);
     ctx.restore();
   }
 
@@ -1547,7 +1581,7 @@
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
-    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60,   // Trick-Animation, fliegende Münzen
+    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0,   // Trick-Animation, fliegende Münzen
   };
   const model = () => SCOOTERS[store.scooter];
   const axleY = () => GY - model().r;
@@ -1557,7 +1591,7 @@
     G.wmode = false; G.landing = false; G.inWheelie = false;
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
-    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9;
+    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -1840,7 +1874,8 @@
   }
 
   function updatePlay(dt) {
-    const gas = (held & BTN_A) !== 0, brake = (held & BTN_B) !== 0, ay = axleY();
+    const free = (held & BTN_RIGHT) !== 0;      // No-Hander: beide Hände weg vom Lenker, also kein Gas und keine Bremse
+    const gas = (held & BTN_A) !== 0 && !free, brake = (held & BTN_B) !== 0 && !free, ay = axleY();
     const dual = car.dual, real = store.real;
     G.braking = brake; G.gasOn = gas && !brake;
     // Ein Knopf für beides: WHEELIE-Knopf allein = Wheelie, mit gehaltener Bremse = Stoppie
@@ -1859,7 +1894,9 @@
       }
     }
     const inS = G.smode || G.ps > 0;            // im Stoppie
-    if ((pressed & BTN_UP) && !inS && !upStop) {
+    if ((pressed & BTN_UP) && free && (held & BTN_B) && !G.wmode && !inS && G.th === 0) {
+      toast('HÄNDE AN DEN LENKER!');            // Stoppie braucht die Bremse
+    } else if ((pressed & BTN_UP) && !inS && !upStop) {
       if (!G.wmode) {                                                        // Vorderrad hochreißen
         G.wmode = true; G.landing = false;
         if (real) G.pullT = PULL_TIME; else G.om += POP;
@@ -1875,6 +1912,14 @@
     }
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
+    // Arme (nur fürs Auge): Einhänder = Arm kreist in der Luft, No-Hander = Klatschen über dem Lenker
+    G.one = clamp(G.one + (arms === 1 ? dt : -dt) * 7, 0, 1);
+    G.clap = clamp(G.clap + (arms === 2 ? dt : -dt) * 7, 0, 1);
+    G.swT = G.one > 0 ? G.swT + dt * 7.5 : 0;
+    if (G.clap > 0) {
+      const c0 = G.clapT; G.clapT += dt * 2.6;
+      if (arms === 2 && floor(c0 + 0.5) !== floor(G.clapT + 0.5)) clapSound();       // Hände treffen sich
+    } else G.clapT = 0;
 
     // Burnout: Gas + Bremse im Stand. Nach 1 Sekunde Bremse loslassen = Boost!
     const burn = gas && brake && G.v < 0.4 && G.th === 0 && !G.wmode && !inS;
@@ -1942,9 +1987,9 @@
     G.b += G.bv * dt;
     if (G.b < 0.0) { G.b = 0.0; if (G.bv < 0.0) G.bv = 0.0; }
 
-    // Im Wheelie steht nur ein Fuß auf dem Scooter, das andere Bein schwingt frei:
+    // Im Wheelie steht nur ein Fuß auf dem Scooter (beim Knie-Trick beide), das andere Bein schwingt frei:
     // die Schwerkraft zieht es nach unten, Gas wirft es nach hinten, Kippen bewegt es.
-    if (G.th > 0) {
+    if (G.th > 0 && G.kn < 0.3) {
       let ph = G.ph;
       let sw = G.sw + (cos(ph) * (v - v0) / dt * 0.5 + G.om * 4.0 - 16.0 * sin(ph) - 1.2 * G.sw) * dt;
       ph += sw * dt;
@@ -2808,10 +2853,11 @@
   // ---------------- Zeichnen ----------------
   function drawPads() {
     for (const b of pads) {
-      const on = (touchHeld & b.bit) === b.bit;
-      ctx.globalAlpha = on ? 0.75 : 0.34;
+      const off = G.arms === 2 && (b.bit & (BTN_A | BTN_B)) !== 0;      // No-Hander: GAS und BREMSE gehen nicht
+      const on = (touchHeld & b.bit) === b.bit && !off;
+      ctx.globalAlpha = on ? 0.75 : off ? 0.12 : 0.34;
       circ([b.x, b.y], b.r, on ? b.c : '#10121c');
-      ctx.globalAlpha = on ? 1 : 0.8;
+      ctx.globalAlpha = on ? 1 : off ? 0.25 : 0.8;
       ctx.strokeStyle = b.c; ctx.lineWidth = b.t ? 1.1 : 0.7;
       ctx.beginPath(); ctx.arc(b.x, b.y, b.r - 0.5, 0, 2 * PI); ctx.stroke();
       if (b.t) text(b.t, b.x, b.y - (b.r > 12 ? 3.2 : b.r > 8 ? 2.0 : 1.6), b.r > 12 ? 6.2 : b.r > 8 ? 3.5 : 2.9,
@@ -2902,7 +2948,7 @@
     G.riderX = use3d ? RX : x;
     const o = { model: mdl, col: G.body, rotF: G.rotF, rotR: G.rotR, dual: dualOn, light: true, led,
       spinR: G.burn ? 45 : wspin, spinF: G.burn && dualOn ? 45 : wspin,
-      brake: (st === PLAY && (held & BTN_B) !== 0) || st === CRASH };
+      brake: (st === PLAY && (held & BTN_B) !== 0 && G.arms < 2) || st === CRASH };
     if (st === CRASH && G.crashFwd) {          // Sturz nach vorn: über den Lenker
       const k = clamp((G.ps - S_CRASH_RAD) / (1.745 - S_CRASH_RAD), 0, 1);
       o.th = -G.ps; o.pose = 0; o.arms = 2; o.swing = null; o.lean = S_LEAN + (1 - S_LEAN) * k;
@@ -2924,8 +2970,8 @@
       o.tilt = clamp(-G.accS * 0.85, -9, 8) * (G.th > 0 ? 0.35 : 1);
       if (G.th === 0 && G.b < 0.01) o.pose = max(o.pose, clamp(-G.accS * 0.07, 0, 0.55));
     }
+    if (st !== CRASH) { o.one = G.one; o.clap = G.clap; o.feet = clamp(G.kn, 0, 1); }
     if (st === PLAY && (G.inWheelie || G.inStoppie)) {
-      o.wave = (G.arms ? sin(t * 7) * 16 : 0) + 30 * Math.exp(-G.trickAge * 5) * (G.arms ? 1 : 0);   // Arme winken
       if (G.crouch) o.pose = min(2, o.pose + 0.18 * sin(t * 9));                                 // Knie federn
     }
     if (menu && !custom && !store.owned[store.scooter]) ctx.globalAlpha = 0.6;
@@ -3086,6 +3132,12 @@
   }
   window.addEventListener('resize', resize3d);
 
+  function limb3(T, m, a, b) {
+    // Körperteil zwischen zwei Punkten im Raum
+    const d = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), l = d.length() || 0.001;
+    m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    m.scale.y = l; m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.divideScalar(l));
+  }
   function limb(m, a, b, z) {
     // Zylinder von Punkt a nach Punkt b (in der Ebene x/y, bei z)
     const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 0.001;
@@ -3407,20 +3459,13 @@
     const S = g.S, hip = g.hip;
     const shoe = (m, a, b, z) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]);
       m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (L > 0 ? 0 : 0), z); m.rotation.set(0, 0, Math.atan2(d[1], d[0])); };
-    const leg = (front, th_, sh_, kn_, an_, sho) => {
-      const ax = front ? 14.5 : 5.5, ankle = S(ax, 2.3 + mdl.dy), knee = joint(ankle, hip, LEG, LEG, g.cp, -g.sp), z = front ? 0.1 : -0.1;
-      limb(th_, q(knee), q(hip), z); limb(sh_, q(ankle), q(knee), z);
-      kn_.position.set(...q(knee), z); an_.position.set(...q(ankle), z);
-      shoe(sho, q(S(ax - 1.6, 1.8 + mdl.dy)), q(S(ax + 2.6, 1.8 + mdl.dy)), z);
-    };
-    leg(false, P.thighB, P.shinB, P.kneeB, P.ankleB, P.shoeB);
-    if (o.swing !== null) {                     // freies Bein im Wheelie
-      const ph = o.swing, kneeP = [hip[0] - 8.6 * sin(ph), hip[1] + 8.6 * cos(ph)], qq = ph + 0.3;
-      const foot = [kneeP[0] - 8.4 * sin(qq), kneeP[1] + 8.4 * cos(qq)];
-      limb(P.thighF, q(hip), q(kneeP), 0.1); limb(P.shinF, q(kneeP), q(foot), 0.1);
-      P.kneeF.position.set(...q(kneeP), 0.1); P.ankleF.position.set(...q(foot), 0.1);
-      shoe(P.shoeF, q([foot[0] - 1 * cos(qq), foot[1] - 1 * sin(qq)]), q([foot[0] + 3 * cos(qq), foot[1] + 3 * sin(qq)]), 0.1);
-    } else leg(true, P.thighF, P.shinF, P.kneeF, P.ankleF, P.shoeF);
+    const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, hip, LEG, LEG, g.cp, -g.sp);      // hinteres Bein
+    limb(P.thighB, q(kn), q(hip), -0.1); limb(P.shinB, q(an), q(kn), -0.1);
+    P.kneeB.position.set(...q(kn), -0.1); P.ankleB.position.set(...q(an), -0.1);
+    shoe(P.shoeB, q(S(3.9, 1.8 + mdl.dy)), q(S(8.1, 1.8 + mdl.dy)), -0.1);
+    const fl = frontLeg(g, o, mdl.dy);           // vorderes Bein, im Wheelie frei
+    limb(P.thighF, q(hip), q(fl.knee), 0.1); limb(P.shinF, q(fl.knee), q(fl.ankle), 0.1);
+    P.kneeF.position.set(...q(fl.knee), 0.1); P.ankleF.position.set(...q(fl.ankle), 0.1); shoe(P.shoeF, q(fl.heel), q(fl.toe), 0.1);
     P.hip.position.set(...q(hip), 0); P.hip.scale.set(0.125, 0.11, 0.15);
     const psi = g.psi + (o.tilt || 0), a = rad(psi), ux = -sin(a), uy = -cos(a), fx = cos(a), fy = -sin(a);
     const Pt = (al, fr) => [hip[0] + ux * al + fx * (fr || 0), hip[1] + uy * al + fy * (fr || 0)];
@@ -3433,19 +3478,13 @@
     const head = q(Pt(16.1, 0.5));
     P.kopf.g.position.set(...head, 0); P.kopf.g.rotation.z = -a * 0.45;
     P.kopf.offen.visible = !HELMET_T; P.kopf.voll.visible = !!HELMET_T; P.kopf.cross.visible = HELMET_T === 2;
-    const phi = o.th * 180 / PI * o.lean;
-    const upArm = (oo, up, lo, el_, hand, z) => {
-      const ph = phi + (o.wave || 0) * (oo < 0 ? 1 : -0.7), cp = cos(rad(ph)), sp = sin(rad(ph));
-      const el = [sh[0] + oo * 3.5 * cp - 5.5 * sp, sh[1] - oo * 3.5 * sp - 5.5 * cp];
-      const hd = [sh[0] + oo * 5.5 * cp - 11.5 * sp, sh[1] - oo * 5.5 * sp - 11.5 * cp];
-      limb(up, q(sh), q(el), z); limb(lo, q(el), q(hd), z); el_.position.set(...q(el), z); hand.position.set(...q(hd), z);
+    const arm = (side, up, lo, el, hand) => {
+      const p = armPose(o, sh, g, psi, side, false), v = c => [u(c[0]), -u(c[1]), u(c[2])], E = v(p.el), H_ = v(p.hand);
+      limb3(T, up, v(p.sh), E); limb3(T, lo, E, H_); el.position.set(...E); hand.position.set(...H_);
+      const f = soft(o.clap || 0);                // beim Klatschen flache Hände
+      hand.scale.set(0.044 + 0.012 * f, 0.034 + 0.022 * f, 0.048 - 0.026 * f);
     };
-    const barArm = (up, lo, el_, hand, z, zg) => {
-      const grip = S(20.3, 22.8), el = joint(sh, grip, ARM, ARM, sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a));
-      limb(up, q(sh), q(el), z); limb(lo, q(el), q(grip), (z + zg) / 2); el_.position.set(...q(el), z); hand.position.set(...q(grip), zg);
-    };
-    if (o.arms === 2) upArm(1, P.upF, P.loF, P.elF, P.handF, 0.17); else barArm(P.upF, P.loF, P.elF, P.handF, 0.17, 0.22);
-    if (o.arms) upArm(-1, P.upB, P.loB, P.elB, P.handB, -0.17); else barArm(P.upB, P.loB, P.elB, P.handB, -0.17, -0.22);
+    arm(1, P.upF, P.loF, P.elF, P.handF); arm(-1, P.upB, P.loB, P.elB, P.handB);
     // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)
     let j = 0;
     for (const p of puffs) {
@@ -3548,7 +3587,7 @@
     }
     if (G.toastT > 0) { G.toastT -= dt; if (G.toastT <= 0) G.toast = ''; }
     const play_ = G.state === PLAY;
-    engineSound(G.state !== PAUSE ? G.v : 0.0, play_ && (held & BTN_A) !== 0,
+    engineSound(G.state !== PAUSE ? G.v : 0.0, play_ && (held & BTN_A) !== 0 && G.arms < 2,
       play_ ? (G.boost ? 2 : (G.burn ? 1 : 0)) : 0, play_ ? G.skid : 0,
       G.scrape && G.state !== PAUSE && G.state !== MENU, car.dual);
     draw(dt);
