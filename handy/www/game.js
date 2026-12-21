@@ -2835,8 +2835,8 @@
 
   function draw(dt) {
     const st = G.state, t = G.t, mdl = model(), menu = st === MENU;
-    // 3D nur beim Fahren (Menüs, CUSTOM und Vorschau bleiben 2D)
-    const use3d = store.view3d && !menu && !G.photo && (V3.ok || (!V3.tried && init3d()));
+    // 3D beim Fahren und im Startbildschirm (CUSTOM mit seiner Vorschau bleibt 2D)
+    const use3d = store.view3d && !(menu && G.custom) && !G.photo && (V3.ok || (!V3.tried && init3d()));
     if (V3.ok) V3.cv.style.display = use3d ? 'block' : 'none';
     if (use3d) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
@@ -3667,6 +3667,13 @@
     const want = new T.Vector3(tx - 1.5 - back * 0.35, 1.15 + min(0.4, v * 0.005) + ang * 0.5, 2.5 + back * 0.5);
     const look = new T.Vector3(tx + 0.8, 0.72 + ang * 0.35, 0);
     const kk = 1 - Math.pow(0.002, dt);
+    if (G.state === MENU) {                     // Startbildschirm: die Kamera fliegt um den Scooter herum
+      const a = G.t * 0.32, cx = rx + u(mdl.wb) / 2, R = 4.0 + 0.35 * sin(G.t * 0.21);
+      want.set(cx + sin(a) * R, 1.25 + 0.4 * sin(G.t * 0.17 + 1), cos(a) * R);
+      look.set(cx, 1.12, 0);
+      if (!k.orbit) { k.camPos.copy(want); k.camLook.copy(look); }
+      k.orbit = true;
+    } else if (k.orbit) k.orbit = false;          // beim Start fliegt sie weich hinter den Fahrer
     k.camPos.lerp(want, kk); k.camLook.lerp(look, kk);
     k.cam.position.copy(k.camPos);
     if (G.shakeT > 0) k.cam.position.add(new T.Vector3((random() - 0.5) * 0.12, (random() - 0.5) * 0.08, 0));
