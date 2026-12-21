@@ -37,7 +37,7 @@
   const S_DOWN = 6.0;         // wie stark das Heck runterkommt, wenn man die Bremse loslässt
   const S_BRAKE = 7.0;        // so stark bremst der Scooter im Stoppie (m/s²)
   const S_MIN_KMH = 12;       // so schnell muss man mindestens sein
-  const COIN_PER_M_STOPPIE = 3;   // Münzen pro Meter Stoppie (Stoppies sind kürzer)
+  const COIN_PER_M_STOPPIE = 1;   // Münzen pro Meter Stoppie (Stoppies sind kürzer)
 
   // REALISTISCHE PHYSIK: echte Massen, Kräfte und Drehmomente
   const G_ACC = 9.81;         // Erdbeschleunigung (m/s²)
@@ -67,18 +67,27 @@
   // pack = Serien-Akku [Zelle, seriell, parallel], motor = Serien-Motor [Stator, Wicklung, Magnete, Kühlung],
   // cells = so viele Zellen passen ins Trittbrett
   const SCOOTERS = [
-    { id: 'g3', pack: [1, 13, 4], motor: [1, 1, 1, 0], cells: 70, kg: 24, wheel: 0.127, mu: 0.95, name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 0, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
+    // Preise wie in echt (Münzen = Franken/Euro). Der Ninebot ist der Start-Scooter.
+    { id: 'g3', start: true, pack: [1, 13, 4], motor: [1, 1, 1, 0], cells: 70, kg: 24, wheel: 0.127, mu: 0.95, name: 'NINEBOT MAX G3', kmh: 80, accel: 6.0, dual: false, price: 899, gain: 5, cost: 1, r: 5.0, wb: 26, dy: 0, color: 4,
       label: 'MAX G3', bot: -2.6, tail: [-5.9, 2.9], lamp: [22.9, 21.2] },
-    { id: 'g4', pack: [2, 16, 4], motor: [2, 1, 1, 0], cells: 90, kg: 33, wheel: 0.14, mu: 0.85, name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 300, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
+    { id: 'x4', pack: [1, 13, 3], motor: [0, 1, 1, 0], cells: 50, kg: 17, wheel: 0.127, mu: 0.95, name: 'XIAOMI 4 PRO', kmh: 70, accel: 5.5, dual: false, price: 599, gain: 4, cost: 0.8, r: 5.0, wb: 25, dy: -0.2, color: 12,
+      label: 'XIAOMI', bot: -2.3, tail: [-5.6, 3.3], lamp: [21.9, 21.4] },
+    { id: 'g4', pack: [2, 16, 4], motor: [2, 1, 1, 0], cells: 90, kg: 33, wheel: 0.14, mu: 0.85, name: 'KUKIRIN G4', kmh: 105, accel: 7.5, dual: false, price: 749, gain: 8, cost: 1.5, r: 5.6, wb: 27, dy: 0.6, color: 12,
       label: 'KUKIRIN G4', bot: -2.0, tail: [-3.8, 7.2], lamp: [24.9, 23.8] },
-    { id: 'gt2', pack: [2, 15, 6], motor: [2, 1, 1, 0], cells: 110, kg: 52, wheel: 0.14, mu: 0.95, name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 650, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
-      label: 'GT2', bot: -2.9, tail: [-5.6, 3.4], lamp: [22.6, 20.6] },
-    { id: 'ww', pack: [2, 16, 6], motor: [2, 1, 1, 0], cells: 110, kg: 47, wheel: 0.14, mu: 0.85, name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 950, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
+    { id: 'v10', pack: [2, 16, 7], motor: [2, 1, 1, 0], cells: 120, kg: 37, wheel: 0.127, mu: 0.95, name: 'VSETT 10+', kmh: 115, accel: 9.2, dual: true, price: 2199, gain: 10, cost: 2, r: 5.2, wb: 27, dy: 0.8, color: 4,
+      label: 'VSETT', bot: -2.8, tail: [-5.0, 4.2], lamp: [25.4, 9.8] },
+    { id: 'ww', pack: [2, 16, 6], motor: [2, 1, 1, 0], cells: 110, kg: 47, wheel: 0.14, mu: 0.85, name: 'KAABO WOLF WARRIOR 11', kmh: 118, accel: 9.5, dual: true, price: 2799, gain: 11, cost: 2.2, r: 6.0, wb: 29, dy: 1.2, color: 4,
       label: 'KAABO', bot: -3.2, tail: [-6.3, 4.6], lamp: [27.0, 12.4] },
-    { id: 'dx', pack: [3, 20, 8], motor: [3, 1, 1, 0], cells: 240, kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 1200, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
-      label: 'DUALTRON', bot: -4.0, tail: [-2.9, 7.9], lamp: [26.9, 13.7] },
-    { id: 'nami', pack: [3, 20, 6], motor: [3, 1, 1, 0], cells: 180, kg: 46, wheel: 0.14, mu: 0.95, name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 2000, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
+    { id: 'ph', pack: [2, 14, 7], motor: [2, 1, 1, 0], cells: 110, kg: 35, wheel: 0.127, mu: 0.95, name: 'APOLLO PHANTOM', kmh: 120, accel: 9.8, dual: true, price: 2899, gain: 11, cost: 2.2, r: 5.2, wb: 28, dy: 0.9, color: 4,
+      label: 'APOLLO', bot: -2.6, tail: [-5.2, 4.0], lamp: [26.8, 11.0] },
+    { id: 'gt2', pack: [2, 15, 6], motor: [2, 1, 1, 0], cells: 110, kg: 52, wheel: 0.14, mu: 0.95, name: 'SEGWAY GT2', kmh: 112, accel: 9.0, dual: true, price: 3999, gain: 10, cost: 2, r: 5.4, wb: 28, dy: 0.7, color: 13,
+      label: 'GT2', bot: -2.9, tail: [-5.6, 3.4], lamp: [22.6, 20.6] },
+    { id: 'nami', pack: [3, 20, 6], motor: [3, 1, 1, 0], cells: 180, kg: 46, wheel: 0.14, mu: 0.95, name: 'NAMI BURN-E 2 MAX', kmh: 140, accel: 11.5, dual: true, price: 4290, gain: 13, cost: 3, r: 6.0, wb: 29, dy: 1.8, color: 4,
       label: 'NAMI BURN-E 2', bot: -3.6, tail: [-5.0, 5.0], lamp: [25.9, 12.4] },
+    { id: 'dt3', pack: [3, 20, 7], motor: [3, 1, 1, 0], cells: 170, kg: 47, wheel: 0.14, mu: 0.95, name: 'DUALTRON THUNDER 3', kmh: 135, accel: 11.0, dual: true, price: 4790, gain: 13, cost: 2.8, r: 5.8, wb: 29, dy: 1.2, color: 11,
+      label: 'THUNDER', bot: -3.3, tail: [-4.6, 5.4], lamp: [25.6, 12.6] },
+    { id: 'dx', pack: [3, 20, 8], motor: [3, 1, 1, 0], cells: 240, kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 7990, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
+      label: 'DUALTRON', bot: -4.0, tail: [-2.9, 7.9], lamp: [26.9, 13.7] },
   ];
   const PARTS = [
     { name: 'MOTOR', info: g => '+' + g + ' KM/H' },
@@ -91,17 +100,17 @@
   const HACK = 5;                         // Nummer vom Software-Hack in PARTS
   // WERKSTATT: Akku aus Zellen bauen, Motor selbst zusammenstellen
   // Zellen: [Name, Kapazität Ah, Dauerstrom A, Gewicht g, Preis pro Zelle, Farbe]
-  const CELLS = [['18650 BILLIG', 2.0, 5, 45, 1, '#8a909c'], ['18650', 3.0, 10, 46, 2, '#2f7de1'],
-    ['21700', 5.0, 15, 70, 3, '#3ccb5a'], ['21700 POWER', 4.0, 35, 70, 5, '#e8322b']];
+  const CELLS = [['18650 BILLIG', 2.0, 5, 45, 2, '#8a909c'], ['18650', 3.0, 10, 46, 4, '#2f7de1'],
+    ['21700', 5.0, 15, 70, 6, '#3ccb5a'], ['21700 POWER', 4.0, 35, 70, 9, '#e8322b']];
   const CELL_V = 3.6;                     // Spannung einer Zelle (V)
   const S_RANGE = [10, 30], P_RANGE = [1, 16];
   // Motor: Stator [Breite, Spitzenleistung W, Gewicht kg, Preis], Wicklung [Name, Drehzahl, Drehmoment, Preis],
   // Magnete [Name, Stärke, Preis], Kühlung [Name, Leistung, Gewicht kg, Preis]
-  const STATORS = [['25 MM', 800, 3.0, 40], ['35 MM', 1500, 4.2, 80], ['45 MM', 2500, 5.5, 150],
-    ['55 MM', 3600, 7.0, 250], ['70 MM', 5000, 9.0, 400]];
-  const WINDS = [['DREHMOMENT', 0.8, 1.25, 0], ['NORMAL', 1.0, 1.0, 0], ['SPEED', 1.25, 0.8, 30]];
-  const MAGNETS = [['N35', 0.9, 0], ['N42', 1.0, 40], ['N52', 1.12, 120]];
-  const COOLING = [['KEINE', 1.0, 0, 0], ['FERROFLUID', 1.15, 0, 60], ['LÜFTER', 1.3, 0.4, 120]];
+  const STATORS = [['25 MM', 800, 3.0, 120], ['35 MM', 1500, 4.2, 220], ['45 MM', 2500, 5.5, 380],
+    ['55 MM', 3600, 7.0, 550], ['70 MM', 5000, 9.0, 900]];
+  const WINDS = [['DREHMOMENT', 0.8, 1.25, 0], ['NORMAL', 1.0, 1.0, 0], ['SPEED', 1.25, 0.8, 60]];
+  const MAGNETS = [['N35', 0.9, 0], ['N42', 1.0, 80], ['N52', 1.12, 200]];
+  const COOLING = [['KEINE', 1.0, 0, 0], ['FERROFLUID', 1.15, 0, 90], ['LÜFTER', 1.3, 0.4, 180]];
   const MOTOR_PARTS = [STATORS, WINDS, MAGNETS, COOLING];
 
   // Fahrmodi wie am echten Scooter: [Name, Kraft/Leistung, Tempo-Grenze, Farbe]
@@ -109,13 +118,14 @@
   const SINGLE = 0.6;                     // Dual-Motor aus: nur noch der hintere Motor (so viel Kraft bleibt)
   const HACK_POWER = 1.15;                // jeder weitere Hack: so viel mal mehr Leistung
   const DUAL = 4;                         // Nummer vom Dual-Motor in PARTS
-  const DUAL_PRICE = 400;                 // Preis vom zweiten Motor (mal "cost" vom Scooter)
+  const DUAL_PRICE = 600;                 // Preis vom zweiten Motor (mal "cost" vom Scooter)
   const DUAL_ACCEL = 2.5;                 // so viel mehr Beschleunigung bringt er (m/s²)
   const DUAL_POWER = 1.6;                 // und so viel mal mehr Kraft bei hohem Tempo
   const PART_LEVELS = 3;
   const levels = k => PARTS[k].max || PART_LEVELS;
-  const PART_PRICE = [60, 150, 300];      // Preis für Stufe 1, 2, 3 (mal "cost" vom Scooter)
-  const COIN_PER_M = 2;                   // Münzen pro Meter Wheelie (Trick-Punkte kommen dazu)
+  const PART_PRICE = [150, 350, 700];     // Preis für Stufe 1, 2, 3 (mal "cost" vom Scooter)
+  const COIN_PER_M = 0.5;                 // Münzen pro Meter Wheelie (dazu ein Viertel der Trick-Punkte)
+  const COIN_PER_TRICK = 0.25;
 
   const COLORS = [['MINT', 0x19C2A0], ['BLAU', 0x2F7DE1], ['PINK', 0xFF5FA2], ['FEUER-ROT', 0xE8322B],
     ['SCHWARZ', 0x3A3A46], ['GOLD', 0xFFC83D], ['REGENBOGEN', -1], ['NEON-GRÜN', 0x9DFF3A],
@@ -204,7 +214,7 @@
     packs: SCOOTERS.map(() => null),        // selbst gebauter Akku (null = Serie)
     motors: SCOOTERS.map(() => null),       // selbst gebauter Motor (null = Serie)
     ids: SCOOTERS.map(s => s.id),
-    owned: SCOOTERS.map(s => s.price === 0),
+    owned: SCOOTERS.map(s => !!s.start),
     color: SCOOTERS.map(s => s.color),
     tune: SCOOTERS.map(() => PARTS.map(() => 0)),
     look: { helmet: 0, hcol: 0, visor: 0, shirt: 0, pattern: 0, pants: 1, shoes: 3, skin: 0 },
@@ -263,7 +273,7 @@
     // Akku aus S Zellen in Reihe (Spannung) und P parallel (Strom und Kapazität)
     const c = CELLS[pk[0]], V = CELL_V * pk[1], n = pk[1] * pk[2];
     return { V, Ah: c[1] * pk[2], A: c[2] * pk[2], Wh: V * c[1] * pk[2], kg: n * c[3] / 1000 * 1.2, n,
-      price: 30 + n * c[4] };
+      price: 50 + n * c[4] };
   }
   function motorInfo(mo, count) {
     const st = STATORS[mo[0]], w = WINDS[mo[1]], mg = MAGNETS[mo[2]], co = COOLING[mo[3]];
@@ -914,6 +924,117 @@
       seg(S(24.5, 23.4), S(24.8, 24.1), 0.9, '#fff3b8');
       seg(S(20.9, 22.3), S(23.4, 21.4), 0.45, ST);
       circ(S(20.3, 22.8), 1.3, D);
+    } else if (model.id === 'x4') {
+      // --- Xiaomi 4 Pro: schlank und schlicht, langes Schutzblech, ohne Federung ---
+      wheel(S(0, 0), r, rotR, 0, c, true, th, spinR, '#9aa0aa');
+      wheel(S(wb, 0), r, rotF, 0, c, dual, th, spinF, '#9aa0aa');
+      fender(S, th, 0, r, 18, 160, c);
+      circ(S(-5.6, 3.3), 0.75, '#ff3b30');
+      fender(S, th, wb, r, 45, 150, c);
+      seg(S(wb, 0), S(23.8, 5.2), 1.9, D);                      // Gabel
+      circ(S(wb, 0), 0.8, ST);
+      seg(S(10.2, -2.0), S(8.8, -4.5), 0.5, '#6a6f7a');         // Ständer
+      poly([S(3.5, 0.8), S(19.0, 0.8), S(20.2, -0.4), S(19.4, -2.0), S(4.2, -2.0), S(3.0, -0.6)], c);   // Trittbrett
+      poly([S(3.4, -1.2), S(19.8, -1.2), S(19.4, -2.0), S(4.2, -2.0)], cd);
+      seg(S(4.4, 0.85), S(18.4, 0.85), 0.8, D2);
+      lettering(S, th, 7.4, -0.5, model.label, 1.4, cl, 0);
+      seg(S(18.6, -0.6), S(23.2, 6.0), 2.6, c);                 // Hals
+      circ(S(23.4, 6.5), 1.4, D2);                              // Klapp-Gelenk
+      cable(S, [22.0, 22.4], [27.0, 15], [24.0, 6.6]);
+      seg(S(23.4, 7.2), S(21.0, 22.2), 1.8, c);                 // Lenkstange
+      seg(S(23.8, 7.8), S(21.5, 21.8), 0.4, hi);
+      seg(S(21.6, 20.8), S(21.9, 22.0), 1.3, '#fff3b8');        // Licht
+      seg(S(19.8, 23.5), S(22.6, 23.8), 1.5, D);
+      seg(S(20.3, 24.2), S(22.1, 24.4), 0.5, CY);
+      seg(S(20.9, 22.3), S(23.3, 21.3), 0.45, ST);
+      circ(S(20.3, 22.8), 1.3, D);
+    } else if (model.id === 'v10') {
+      // --- VSETT 10+: schwarz, Schwingen vorn und hinten mit orangen Federn ---
+      const O = '#ff8a1f', K = '#1c1d24';
+      wheel(S(0, 0), r, rotR, 0, c, true, th, spinR, O);
+      wheel(S(wb, 0), r, rotF, 0, c, dual, th, spinF, O);
+      fender(S, th, 0, r, 30, 140, D);
+      seg(S(-4.6, 4.6), S(-5.4, 3.6), 1.2, D2);
+      seg(S(0, 0), S(6.0, 0.6), 2.6, K);                        // Schwinge hinten
+      circ(S(0, 0), 0.9, ST);
+      shock(S(1.0, 3.0), S(5.4, 0.8), 1.7, O);
+      seg(S(11.4, -2.4), S(10.0, -5.2), 0.55, '#6a6f7a');
+      poly([S(3.2, 1.6), S(20.4, 1.6), S(21.6, 0.2), S(20.6, -2.4), S(4.2, -2.4), S(2.8, -0.6)], c);   // Trittbrett
+      poly([S(3.4, -1.3), S(21.2, -1.3), S(20.6, -2.4), S(4.2, -2.4)], cd);
+      seg(S(4.0, -0.4), S(19.6, -0.4), 0.5, O);                 // orange Linie
+      seg(S(4.2, 1.65), S(19.8, 1.65), 0.8, D2);
+      poly([S(19.2, 1.4), S(21.8, 1.4), S(25.0, 8.6), S(22.8, 9.4)], K);         // Hals
+      seg(S(wb, 0), S(24.2, 3.0), 2.6, K);                      // Schwinge vorn
+      shock(S(25.6, 7.4), S(26.6, 2.2), 1.8, O);                // Federbein vorn
+      circ(S(wb, 0), 0.9, ST);
+      fender(S, th, wb, r, 55, 130, D);
+      cable(S, [22.2, 22.8], [28.0, 16.6], [25.0, 9.0]);
+      seg(S(24.2, 9.4), S(21.2, 22.4), 2.4, K);                 // Lenkstange
+      seg(S(24.9, 9.9), S(21.9, 22.0), 0.4, hi);
+      circ(S(23.8, 10.8), 1.2, O);                              // Klemmring
+      lettering(S, th, 23.0, 13.2, model.label, 1.5, O, 106);
+      circ(S(25.4, 9.8), 1.4, K); circ(S(25.7, 9.8), 0.9, '#fff3b8');           // Scheinwerfer
+      seg(S(19.3, 23.5), S(23.4, 23.8), 2.2, D);
+      seg(S(20.0, 24.4), S(22.6, 24.6), 0.6, CY);
+      seg(S(20.9, 22.3), S(23.4, 21.4), 0.45, ST);
+      circ(S(20.3, 22.8), 1.3, O);
+    } else if (model.id === 'ph') {
+      // --- Apollo Phantom: großer gebogener Bügel vorn, bunte LED-Leiste an der Lenkstange ---
+      const K = '#1c1d24', LED = hex(rainbow((G.t * 0.25) % 1));
+      wheel(S(0, 0), r, rotR, 0, c, true, th, spinR, '#d8262c');
+      wheel(S(wb, 0), r, rotF, 0, c, dual, th, spinF, '#d8262c');
+      fender(S, th, 0, r, 30, 140, D);
+      seg(S(0, 0), S(6.0, 0.4), 2.6, K);
+      circ(S(0, 0), 0.9, ST);
+      shock(S(1.2, 2.8), S(5.4, 0.6), 1.6, '#c9ced6');
+      seg(S(11.4, -2.2), S(10.0, -5.0), 0.55, '#6a6f7a');
+      poly([S(3.2, 1.6), S(20.2, 1.6), S(21.4, 0.2), S(20.4, -2.2), S(4.2, -2.2), S(2.8, -0.6)], c);   // Trittbrett
+      poly([S(3.4, -1.2), S(21.0, -1.2), S(20.4, -2.2), S(4.2, -2.2)], cd);
+      seg(S(4.2, -2.4), S(19.6, -2.4), 0.5, LED);               // LED unten
+      lettering(S, th, 6.6, -0.4, model.label, 1.6, cl, 0);
+      for (const [a, b] of [[[19.6, 0.6], [23.2, 2.4]], [[23.2, 2.4], [25.9, 5.8]], [[25.9, 5.8], [26.4, 9.8]], [[26.4, 9.8], [25.2, 13.2]]])
+        seg(S(...a), S(...b), 3.2, c);                          // gebogener Bügel
+      seg(S(24.0, 3.0), S(26.0, 6.6), 0.5, hi);
+      seg(S(wb, 0), S(25.8, 5.0), 2.0, K);                      // Gabel
+      shock(S(26.2, 5.6), S(27.4, 1.4), 1.6, '#c9ced6');
+      circ(S(wb, 0), 0.9, ST);
+      fender(S, th, wb, r, 55, 130, D);
+      cable(S, [22.2, 22.8], [28.2, 17.0], [25.6, 13.0]);
+      seg(S(25.2, 13.2), S(21.4, 22.4), 2.5, K);                // Lenkstange
+      seg(S(25.9, 13.4), S(22.1, 22.0), 0.7, LED);              // bunte LED-Leiste
+      circ(S(26.6, 11.0), 1.3, K); circ(S(26.9, 11.0), 0.85, '#fff3b8');
+      seg(S(19.3, 23.5), S(23.4, 23.8), 2.2, D);
+      seg(S(20.0, 24.4), S(22.6, 24.6), 0.6, CY);
+      seg(S(20.9, 22.3), S(23.4, 21.4), 0.45, ST);
+      circ(S(20.3, 22.8), 1.3, D);
+    } else if (model.id === 'dt3') {
+      // --- Dualtron Thunder 3: hoher schwarzer Akku-Kasten, eisblaue LED, Gummi-Federung ---
+      const K = '#1c1d24', K2 = '#30323c';
+      wheel(S(0, 0), r, rotR, 2, c, true, th, spinR, RED);
+      wheel(S(wb, 0), r, rotF, 2, c, dual, th, spinF, RED);
+      fender(S, th, 0, r, 34, 130, D);
+      seg(S(0, 0), S(6.4, 0.8), 3.4, K2);
+      circ(S(5.0, 1.6), 1.4, '#3a3b44'); circ(S(5.0, 1.6), 0.6, c);        // Gummi-Federung
+      circ(S(0, 0), 1.0, ST);
+      seg(S(wb, 0), S(24.2, 1.6), 3.4, K2);
+      circ(S(24.6, 2.4), 1.4, '#3a3b44'); circ(S(24.6, 2.4), 0.6, c);
+      circ(S(wb, 0), 1.0, ST);
+      seg(S(9.6, -3.4), S(8.2, -6.0), 0.6, '#6a6f7a');
+      poly([S(3.4, 2.0), S(22.4, 2.0), S(23.6, 0.4), S(22.6, -3.0), S(4.6, -3.0), S(3.0, -0.8)], K);   // Akku-Kasten
+      poly([S(4.4, 1.2), S(22.4, 1.2), S(22.1, -2.2), S(5.0, -2.2), S(4.0, -0.8)], K2);
+      seg(S(5.2, -2.6), S(21.8, -2.6), 0.6, c);                 // eisblaue LED-Leiste
+      lettering(S, th, 7.4, -0.6, model.label, 2.0, cl, 0);
+      poly([S(20.2, 2.0), S(23.4, 0.6), S(25.4, 8.6), S(22.4, 9.8)], K);         // Hals
+      seg(S(wb + 1, 4.6), S(wb + 5, 4.2), 0.9, K);              // Schutzblech vorn
+      cable(S, [22.4, 23.2], [29.0, 17.0], [25.2, 9.4]);
+      seg(S(23.6, 9.6), S(21.2, 22.4), 3.0, K);                 // Lenkstange
+      seg(S(24.6, 10.0), S(22.2, 22.0), 0.5, c);                // eisblauer Streifen
+      lettering(S, th, 22.9, 12.4, 'DUALTRON', 1.4, cl, 107);
+      circ(S(25.6, 12.6), 1.5, K2); circ(S(26.0, 12.6), 1.0, '#fff3b8');
+      seg(S(19.4, 23.5), S(23.6, 23.8), 2.4, D);
+      seg(S(20.2, 25.0), S(22.8, 25.2), 0.6, CY);
+      seg(S(20.9, 22.3), S(23.6, 21.5), 0.5, ST);
+      circ(S(20.3, 22.8), 1.4, D);
     } else if (model.id === 'gt2') {
       // --- Segway GT2: langes flaches Trittbrett, große Titan-Gussform vorn, Schwinge vorn ---
       const O = '#ff8a2a', K = '#25262e', SV = '#d6dae0';
@@ -1210,10 +1331,10 @@
     const psi = g.psi + (o.tilt || 0);
     const sh = drawTorso(g.hip, psi, HELMET_C);
     circ(g.hip, 2.2, LEG_F);
-    const phi = o.th * 180 / PI * o.lean;
-    if (o.arms === 2) drawUpArm(sh, phi, 1);
+    const phi = o.th * 180 / PI * o.lean, wv = o.wave || 0;
+    if (o.arms === 2) drawUpArm(sh, phi - wv * 0.7, 1);
     else drawBarArm(sh, g.S(20.3, 22.8), psi);
-    if (o.arms) drawUpArm(sh, phi, -1);
+    if (o.arms) drawUpArm(sh, phi + wv, -1);
     ctx.restore();
   }
 
@@ -1426,6 +1547,7 @@
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
+    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60,   // Trick-Animation, fliegende Münzen
   };
   const model = () => SCOOTERS[store.scooter];
   const axleY = () => GY - model().r;
@@ -1435,6 +1557,7 @@
     G.wmode = false; G.landing = false; G.inWheelie = false;
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
+    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -1748,7 +1871,7 @@
     const crouch = (held & BTN_DOWN) !== 0;
     if (arms !== G.arms || crouch !== G.crouch) {
       G.arms = arms; G.crouch = crouch;
-      if ((G.inWheelie || G.inStoppie) && (arms || crouch)) play(SND_TRICK);
+      if ((G.inWheelie || G.inStoppie) && (arms || crouch)) { play(SND_TRICK); trickFx(arms + (crouch ? 3 : 0)); }
     }
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
@@ -1904,16 +2027,106 @@
     }
   }
 
+  // --- Trick-Animation: Name springt auf, Sterne fliegen, Münzen fliegen zum Zähler ---
+  function trickFx(k) {
+    G.pop = { name: NAMES[k], rate: RATE[k], age: 0, k };
+    G.trickAge = 0;
+    const x = G.riderX + 14, y = GY - 44;
+    for (let i = 0; i < 18; i++) {
+      const a = i / 18 * 2 * PI + random() * 0.3, sp = 38 + random() * 34;
+      G.fx.push({ kind: 0, x, y, vx: cos(a) * sp, vy: sin(a) * sp - 12, age: 0, life: 0.7 + random() * 0.4,
+        c: rainbow(i / 18), s: 1.4 + random() * 1.4, r: random() * PI });
+    }
+  }
+  function coinFx(won) {
+    if (won <= 0) return;
+    const n = min(won, 14);
+    let left = won;
+    for (let i = 0; i < n; i++) {
+      const val = i === n - 1 ? left : floor(won / n); left -= val;
+      G.fx.push({ kind: 1, x0: G.riderX + 10 + (random() - 0.5) * 10, y0: GY - 30 - random() * 12, age: -i * 0.07, life: 0.75, val,
+        bx: (random() - 0.5) * 40, by: -30 - random() * 25 });
+    }
+    G.coinPend += won;
+    G.fx.push({ kind: 2, age: 0, life: 1.6, txt: '+' + won });
+  }
+  function updateFx(dt) {
+    if (G.pop) { G.pop.age += dt; if (G.pop.age > 1.5) G.pop = null; }
+    G.trickAge += dt;
+    for (const f of G.fx) {
+      f.age += dt;
+      if (f.kind === 0) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 70 * dt; f.vx *= 1 - 1.5 * dt; f.r += dt * 6; }
+      if (f.kind === 1 && f.age >= f.life && !f.done) {                     // Münze ist angekommen
+        f.done = true; G.coinPend = max(0, G.coinPend - f.val);
+        for (let i = 0; i < 4; i++) G.fx.push({ kind: 0, x: IL + 6.5, y: 13.3, vx: (random() - 0.5) * 50, vy: (random() - 0.5) * 50, age: 0, life: 0.35, c: 0xffd23f, s: 1, r: 0 });
+        if (store.sound && random() < 0.5) play(SND_TICK);
+      }
+    }
+    G.fx = G.fx.filter(f => f.age < f.life || (f.kind === 1 && !f.done));
+  }
+  function star(x, y, r, rot, c) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = rot + i * PI / 5, rr = i & 1 ? r * 0.45 : r;
+      ctx.lineTo(x + cos(a) * rr, y + sin(a) * rr);
+    }
+    ctx.closePath(); ctx.fillStyle = c; ctx.fill();
+  }
+  function drawFx() {
+    const P = G.pop;
+    if (P) {                                                                // Trick-Name mit Strahlen
+      const a = P.age, x = min(W - IR - 26, G.riderX + 50), y = 60;
+      const sc = a < 0.18 ? 0.3 + 0.9 * (a / 0.18) : 1 + 0.18 * Math.exp(-(a - 0.18) * 7) * cos((a - 0.18) * 26);
+      const al = a > 1.1 ? max(0, 1 - (a - 1.1) / 0.4) : 1;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08 + 0.05 * sin(a * 9));
+      ctx.globalAlpha = al * 0.55;
+      ctx.globalCompositeOperation = 'lighter';
+      for (let i = 0; i < 12; i++) {                                        // drehende Strahlen
+        const b = a * 1.6 + i * PI / 6;
+        ctx.fillStyle = hex(rainbow((i / 12 + a * 0.6) % 1));
+        ctx.beginPath(); ctx.moveTo(0, 0);
+        ctx.lineTo(cos(b - 0.09) * 30 * sc, sin(b - 0.09) * 16 * sc); ctx.lineTo(cos(b + 0.09) * 30 * sc, sin(b + 0.09) * 16 * sc);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.globalAlpha = al;
+      ctx.scale(sc, sc);
+      text(P.name, 0, -5, 7.2, hex(rainbow((a * 1.2) % 1)), 1);
+      text('+' + P.rate + ' PUNKTE / M', 0, 3.5, 3.8, '#ffffff', 1);
+      ctx.restore(); ctx.globalAlpha = 1;
+    }
+    for (const f of G.fx) {
+      if (f.kind === 0) {
+        ctx.globalAlpha = max(0, 1 - f.age / f.life);
+        star(f.x, f.y, f.s, f.r, hex(f.c));
+      } else if (f.kind === 1 && f.age >= 0 && !f.done) {                   // Münze auf einem Bogen zum Zähler
+        const k = min(1, f.age / f.life), e = k * k * (3 - 2 * k), tx = IL + 6.5, ty = 13.3;
+        const mx = (f.x0 + tx) / 2 + f.bx, my = (f.y0 + ty) / 2 + f.by;
+        const x = (1 - e) * (1 - e) * f.x0 + 2 * (1 - e) * e * mx + e * e * tx, y = (1 - e) * (1 - e) * f.y0 + 2 * (1 - e) * e * my + e * e * ty;
+        const w = Math.abs(cos(f.age * 14)) * 2.1 + 0.3;                         // Münze dreht sich
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = '#b8860b'; ctx.beginPath(); ctx.ellipse(x, y, w, 2.4, 0, 0, 2 * PI); ctx.fill();
+        ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.ellipse(x, y, w * 0.72, 1.75, 0, 0, 2 * PI); ctx.fill();
+      } else if (f.kind === 2) {                                            // "+N" beim Münz-Zähler
+        const k = f.age / f.life;
+        ctx.globalAlpha = k < 0.7 ? 1 : max(0, 1 - (k - 0.7) / 0.3);
+        text(f.txt, IL + 4 + 26, 11 - 4 * k, 5.2, '#ffd23f', 0);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
   function endWheelie() {
     G.inWheelie = false;
     if (G.wd < MIN_WHEELIE) { G.big = ''; G.sub = ''; return; }
     G.bannerT = 3.0;
     G.big = G.wd.toFixed(1) + ' M';
-    const tp = floor(G.tp), won = floor(G.wd * COIN_PER_M) + tp;
+    const tp = floor(G.tp), won = floor(G.wd * COIN_PER_M + tp * COIN_PER_TRICK);
     store.coins += won;
     G.msg = '';
     if (tp > 0 && tp > store.tbest) { store.tbest = tp; G.msg = 'TRICK-REKORD!'; }
     toast((tp > 0 ? 'TRICKS +' + tp + '   ' : '') + '+' + won + ' MÜNZEN');
+    coinFx(won);
     if (G.wd > store.best) {
       store.best = G.wd;
       G.recordT = 2.5;
@@ -1933,11 +2146,12 @@
     if (G.sd < MIN_WHEELIE) { G.big = ''; G.sub = ''; return; }
     G.bannerT = 3.0;
     G.big = G.sd.toFixed(1) + ' M';
-    const tp = floor(G.tp), won = floor(G.sd * COIN_PER_M_STOPPIE) + tp;
+    const tp = floor(G.tp), won = floor(G.sd * COIN_PER_M_STOPPIE + tp * COIN_PER_TRICK);
     store.coins += won;
     G.msg = '';
     if (tp > 0 && tp > store.tbest) { store.tbest = tp; G.msg = 'TRICK-REKORD!'; }
     toast((tp > 0 ? 'TRICKS +' + tp + '   ' : '') + '+' + won + ' MÜNZEN');
+    coinFx(won);
     if (G.sd > store.sbest) {
       store.sbest = G.sd;
       G.recordT = 2.5;
@@ -2685,6 +2899,7 @@
       ctx.globalCompositeOperation = 'source-over';
     }
     const dualOn = car.dual, wspin = G.v * PX_PER_M / mdl.r;
+    G.riderX = use3d ? RX : x;
     const o = { model: mdl, col: G.body, rotF: G.rotF, rotR: G.rotR, dual: dualOn, light: true, led,
       spinR: G.burn ? 45 : wspin, spinF: G.burn && dualOn ? 45 : wspin,
       brake: (st === PLAY && (held & BTN_B) !== 0) || st === CRASH };
@@ -2708,6 +2923,10 @@
       // Der Fahrer geht mit: beim Gasgeben nach vorn, beim Bremsen nach hinten und leicht in die Knie
       o.tilt = clamp(-G.accS * 0.85, -9, 8) * (G.th > 0 ? 0.35 : 1);
       if (G.th === 0 && G.b < 0.01) o.pose = max(o.pose, clamp(-G.accS * 0.07, 0, 0.55));
+    }
+    if (st === PLAY && (G.inWheelie || G.inStoppie)) {
+      o.wave = (G.arms ? sin(t * 7) * 16 : 0) + 30 * Math.exp(-G.trickAge * 5) * (G.arms ? 1 : 0);   // Arme winken
+      if (G.crouch) o.pose = min(2, o.pose + 0.18 * sin(t * 9));                                 // Knie federn
     }
     if (menu && !custom && !store.owned[store.scooter]) ctx.globalAlpha = 0.6;
     if (use3d) render3d(o, (x - RX) / PX_PER_M, (GY - y) / PX_PER_M, dt);
@@ -2746,7 +2965,8 @@
     const cx = W / 2;
     if (G.inStoppie || G.smode) text('STOPPIE-REKORD ' + store.sbest.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
     else text('REKORD ' + store.best.toFixed(1) + ' M', IL + 4, 4, 5, '#ffffff', 0);
-    coins(store.coins, IL + 4, 11, 4.6, 0);
+    if (st !== PAUSE) updateFx(dt);
+    coins(store.coins - (G.coinPend || 0), IL + 4, 11, 4.6, 0);
     text(Math.round(G.v * 3.6) + ' KM/H', W - IR - 20, 3.5, 8, '#ffffff', 2);
     if (car.kmh > model().kmh) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
     if (st === PLAY || st === PAUSE) modeButtons(W - IR - 40, 19, st !== PLAY);
@@ -2774,6 +2994,7 @@
     else if (stoppie) drawMeter(cx - 42, 36, G.ps, deg(G.balS), deg(G.crashS));
     else if (G.msg) text(G.msg, cx, 35, 6, '#ffffff', 1);
     if (G.toast) text(G.toast, cx, 46, 5.6, '#ffffff', 1);
+    drawFx();
 
     if (st === PAUSE) {
       ctx.fillStyle = 'rgba(8,10,24,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -3080,7 +3301,7 @@
     const tire = k.mat(0x18181d, { roughness: 0.92 }), rim = k.mat(0xaeb4bd, { metalness: 0.85, roughness: 0.28 });
     const cal = k.mat(0xd8262c, { roughness: 0.4 }), steel = k.mat(0xc9ced6, { metalness: 1, roughness: 0.25 });
     const glowW = k.basic(0xfff3c4), glowR = k.basic(0x661010), ledM = k.basic(0x111111), screen = k.basic(0x2bd4ff);
-    const wide = mdl.id === 'dx' ? 0.12 : mdl.id === 'g4' || mdl.id === 'ww' ? 0.095 : mdl.id === 'nami' ? 0.09 : 0.065;
+    const wide = mdl.id === 'dx' ? 0.12 : mdl.id === 'dt3' ? 0.105 : mdl.id === 'g4' || mdl.id === 'ww' ? 0.095 : mdl.id === 'nami' || mdl.id === 'v10' || mdl.id === 'ph' ? 0.085 : 0.065;
     const knobby = mdl.id === 'g4' || mdl.id === 'ww';
     const r = u(mdl.r), wheels = [];
     for (const x of [0, u(mdl.wb)]) {                    // Räder: runder Reifen mit Profil, Felge, Bremsscheibe
@@ -3109,30 +3330,170 @@
       wheels.push(spin);
     }
     const part = (m, a, b, z, rad) => { const c = new T.Mesh(k.cyl, m); c.scale.set(rad, 1, rad); limb(c, a.map(u), b.map(u), z); f.add(c); return c; };
-    const blk = (m, x, y, z, sx, sy, sz) => { const c = new T.Mesh(k.box, m); c.position.set(u(x), u(y), z); c.scale.set(u(sx), u(sy), sz); f.add(c); return c; };
-    const dy = mdl.dy, wb = mdl.wb;
-    const deck = new T.Mesh(roundedPanel(T, u(wb * 0.72), u(3.1), 0.17, 0.02), body);       // Trittbrett (Lack)
-    deck.position.set(u(wb * 0.43), u(-0.8 + dy), 0); f.add(deck);
-    blk(rubber, wb * 0.43, 0.95 + dy, 0, wb * 0.64, 0.45, 0.16);        // Griptape
-    blk(dark, -2.2, 3.4, 0, 6, 0.6, 0.12).rotation.z = -0.35;          // Schutzblech hinten
-    blk(dark, wb + 1.2, 4.6, 0, 6, 0.5, 0.1).rotation.z = 0.25;        // Schutzblech vorn
-    const two = mdl.id === 'dx' || mdl.id === 'ww';                    // Doppel-Lenksäule / Motorrad-Gabel
-    for (const z of two ? [-0.05, 0.05] : [0]) {
-      part(two ? steel : dark, [wb, 0], [24.6, 7], z, 0.022);         // Gabel
-      part(mdl.id === 'g3' || mdl.id === 'gt2' ? body : dark, [24.4, 6], [21.3, 22.4], z, two ? 0.02 : 0.026);   // Lenkstange
+    const blk = (m, x, y, z, sx, sy, sz, rz) => { const c = new T.Mesh(k.box, m); c.position.set(u(x), u(y), z); c.scale.set(u(sx), u(sy), sz); if (rz) c.rotation.z = rz; f.add(c); return c; };
+    const ball_ = (m, x, y, z, rr) => { const c = new T.Mesh(k.ball, m); c.position.set(u(x), u(y), z); c.scale.setScalar(rr); f.add(c); return c; };
+    const deck = (m, x0, x1, yb, yt, depth) => {                         // abgerundetes Trittbrett / Akku-Kasten
+      const d = new T.Mesh(roundedPanel(T, u(x1 - x0), u(yt - yb), depth, min(0.025, u(yt - yb) * 0.3)), m);
+      d.position.set(u((x0 + x1) / 2), u((yb + yt) / 2), 0); f.add(d); return d;
+    };
+    const shock3 = (a, b, coil, rr) => {                                 // Federbein: Stange + Federwindungen
+      part(steel, a, b, 0, rr * 0.45);
+      const n = 7, cm = k.mat(coil, { metalness: 0.5, roughness: 0.35 });
+      for (let i = 1; i < n; i++) {
+        const t0 = 0.15 + 0.7 * i / n, pa = [a[0] + (b[0] - a[0]) * t0, a[1] + (b[1] - a[1]) * t0];
+        const pb = [pa[0] + (b[0] - a[0]) * 0.025, pa[1] + (b[1] - a[1]) * 0.025];
+        part(cm, pa, pb, 0, rr);
+      }
+    };
+    const fenderR = (m, a0, a1, rr, w) => {                              // Schutzblech als Bogen ums Rad
+      const g = new T.Mesh(new T.TorusGeometry(rr, 0.012, 6, 20, rad(a1 - a0)), m);
+      g.rotation.z = rad(a0); g.scale.z = w / 0.024; return g;
+    };
+    const fend = (x, m, a0, a1, w) => { const g = fenderR(m, a0, a1, u(mdl.r) + 0.035, w); g.position.set(u(x), 0, 0); f.add(g); };
+    const K = k.mat(0x1c1d24, { metalness: 0.4, roughness: 0.4 }), K2 = k.mat(0x30323c, { metalness: 0.4, roughness: 0.45 });
+    const accent = c => k.mat(c, { metalness: 0.3, roughness: 0.35 });
+    const dy = mdl.dy, wb = mdl.wb, id = mdl.id;
+    let rgbM = null;
+    // --- jedes Modell nach seiner echten Form ---
+    if (id === 'g3' || id === 'x4') {
+      // Ninebot / Xiaomi: schlank, Lenkstange in Wagenfarbe, langes Schutzblech
+      deck(body, 3.6, 20.4, -2.2 + dy, 0.9 + dy, 0.16);
+      blk(rubber, 11.8, 0.95 + dy, 0, 14, 0.4, 0.14);
+      fend(0, id === 'x4' ? body : K, 20, 165, 0.09); fend(wb, id === 'x4' ? body : K, 45, 150, 0.08);
+      part(K, [wb, 0], [23.8, 5.4], 0, 0.02);
+      part(body, [18.6, -0.6], [23.2, 6.0], 0, 0.04);                   // Hals
+      ball_(K2, 23.4, 6.5, 0, 0.035);                                   // Klapp-Gelenk
+      part(body, [23.4, 7.0], [21.0, 22.3], 0, 0.024);                  // Lenkstange
+      if (id === 'g3') { shock3([25.0, 3.4], [23.8, 7.2], 0xd8262c, 0.03); shock3([1.3, 2.5], [5.0, 0.5], 0xd8262c, 0.028); }
+      blk(K, 10.2, -3.4, 0.06, 0.4, 2.6, 0.02, -0.5);                   // Ständer
+    } else if (id === 'g4') {
+      // Kukirin G4: kantiger grauer Rahmen, dicke schwarze Lenkstange, Federbein vorn, Fußstütze
+      const O = accent(0xff7a1a);
+      deck(body, 3.2, 21.6, -1.7 + dy, 1.5 + dy, 0.2);
+      blk(rubber, 12, 1.55 + dy, 0, 15, 0.4, 0.17);
+      for (const x of [5, 8, 17]) blk(O, x, 0.2 + dy, 0.105, 1.2, 1.2, 0.01);    // orange Karos
+      part(body, [0, 0], [5.8, 0.2], 0, 0.035); shock3([0.9, 3.0], [5.0, 1.2], 0x9aa0aa, 0.03);
+      blk(K, -0.2, 6.0, 0, 7.6, 0.7, 0.12, -0.45);                       // Fußstütze hinten
+      fend(0, K, 38, 142, 0.11); fend(wb, K, 52, 128, 0.11);
+      part(body, [19.4, -0.2], [23.8, 7.6], 0, 0.048);                  // Träger zum Lenkkopf
+      part(body, [24.2, 2.7], [wb, 0], 0, 0.035);                       // Schwinge vorn
+      shock3([26.1, 7.6], [26.9, 1.5], 0x9aa0aa, 0.036);
+      ball_(K2, 24.3, 8.9, 0, 0.045);
+      part(K, [24.3, 9.9], [21.3, 22.0], 0, 0.04);                      // dicke Lenkstange
+      blk(K, 22.2, 24.2, 0, 5, 2.4, 0.16, -0.15);                       // Cockpit
+    } else if (id === 'v10') {
+      // VSETT 10+: schwarz, Schwingen vorn und hinten, orange Federn, orange Linie
+      const O = accent(0xff8a1f);
+      deck(body, 2.8, 21.6, -2.4 + dy, 1.6 + dy, 0.2);
+      blk(rubber, 12.2, 1.65 + dy, 0, 16, 0.4, 0.17);
+      blk(O, 11.8, -0.4 + dy, 0.105, 15.6, 0.5, 0.01);
+      part(K, [0, 0], [6.0, 0.6], 0, 0.035); shock3([1.0, 3.0], [5.4, 0.8], 0xff8a1f, 0.032);
+      fend(0, K, 30, 140, 0.1); fend(wb, K, 55, 130, 0.1);
+      const neck = blk(K, 22.4, 5.2, 0, 3, 9, 0.11, -0.38);
+      void neck;
+      part(K, [wb, 0], [24.2, 3.0], 0, 0.035); shock3([25.6, 7.4], [26.6, 2.2], 0xff8a1f, 0.034);
+      part(K, [24.2, 9.4], [21.2, 22.4], 0, 0.033);
+      const ring = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 8, 20), O); ring.position.set(u(23.8), u(10.8), 0); ring.rotation.x = PI / 2; f.add(ring);
+    } else if (id === 'ww') {
+      // Kaabo Wolf Warrior: Motorrad-Gabel bis zum Lenker, zwei Scheinwerfer, Gepäckträger
+      const R = accent(0xd8262c);
+      deck(body, 3.2, 21.4, -2.6 + dy, 2.1 + dy, 0.2);
+      blk(rubber, 12, 2.15 + dy, 0, 16, 0.4, 0.17);
+      part(K, [0, 0], [6.6, 0.8], 0, 0.04); shock3([1.0, 3.6], [5.8, 1.4], 0xd8262c, 0.033);
+      part(K, [2.4, 2.1], [-0.4, 6.4], 0.06, 0.012); part(K, [-0.4, 6.4], [-5.6, 6.0], 0.06, 0.012);     // Gepäckträger
+      part(K, [2.4, 2.1], [-0.4, 6.4], -0.06, 0.012); part(K, [-0.4, 6.4], [-5.6, 6.0], -0.06, 0.012);
+      fend(0, K, 40, 138, 0.11); fend(wb, K, 60, 120, 0.1);
+      blk(K, 22.2, 5.2, 0, 3, 8, 0.12, -0.42);
+      shock3([21.2, 2.8], [23.6, 8.0], 0xd8262c, 0.04);
+      for (const z of [-0.06, 0.06]) {
+        part(steel, [wb, 0], [26.9, 5.6], z, 0.022);                    // silberne Standrohre
+        part(K, [26.9, 5.6], [22.2, 22.6], z, 0.026);                   // schwarze Rohre bis zum Lenker
+      }
+      blk(K, 24.6, 12.4, 0, 1.6, 0.8, 0.2); blk(K, 22.5, 21.4, 0, 1.6, 0.8, 0.2);   // Gabelbrücken
+      for (const z of [-0.045, 0.045]) ball_(glowW, 26.6, 12.8, z, 0.04);           // zwei Scheinwerfer
+      void R;
+    } else if (id === 'ph') {
+      // Apollo Phantom: großer gebogener Bügel vorn, bunte LED-Leiste an der Lenkstange
+      rgbM = k.basic(0xff00ff);
+      deck(body, 3.0, 21.2, -2.2 + dy, 1.6 + dy, 0.19);
+      blk(rubber, 12, 1.65 + dy, 0, 15.6, 0.4, 0.16);
+      blk(rgbM, 12, -2.4 + dy, 0, 15.4, 0.3, 0.16);                     // LED unten
+      part(K, [0, 0], [6.0, 0.4], 0, 0.035); shock3([1.2, 2.8], [5.4, 0.6], 0xc9ced6, 0.03);
+      fend(0, K, 30, 140, 0.1); fend(wb, K, 55, 130, 0.1);
+      const arc = [[19.6, 0.6], [23.2, 2.4], [25.9, 5.8], [26.4, 9.8], [25.2, 13.2]];
+      for (let i = 0; i < arc.length - 1; i++) { part(body, arc[i], arc[i + 1], 0.05, 0.035); part(body, arc[i], arc[i + 1], -0.05, 0.035); }
+      for (const pt of arc.slice(1, -1)) { ball_(body, pt[0], pt[1], 0.05, 0.035); ball_(body, pt[0], pt[1], -0.05, 0.035); }
+      part(K, [wb, 0], [25.8, 5.0], 0, 0.025); shock3([26.2, 5.6], [27.4, 1.4], 0xc9ced6, 0.03);
+      part(K, [25.2, 13.2], [21.4, 22.4], 0, 0.034);
+      part(rgbM, [25.9, 13.4], [22.1, 22.0], 0.02, 0.01);               // bunte LED-Leiste
+    } else if (id === 'gt2') {
+      // Segway GT2: langes flaches Trittbrett, große Titan-Gussform vorn, Schwinge vorn
+      const O = accent(0xff8a2a);
+      deck(K, 2.6, 21.8, -2.6 + dy, 1.6 + dy, 0.2);
+      blk(body, 12, 1.0 + dy, 0.101, 17, 1.2, 0.01); blk(body, 12, 1.0 + dy, -0.101, 17, 1.2, 0.01);   // Titan-Blende
+      blk(O, 11.9, -0.7 + dy, 0.102, 15, 0.4, 0.01);
+      part(K, [0, 0], [6.2, 0.4], 0, 0.033); shock3([1.4, 2.6], [5.6, 0.5], 0xd6dae0, 0.03);
+      fend(0, K, 28, 140, 0.1); fend(wb, K, 50, 140, 0.09);
+      const cast = new T.Shape(), pts = [[16.4, 1.6], [21.2, 1.6], [26.0, 11.2], [23.0, 12.6], [20.4, 7.2]];
+      cast.moveTo(u(pts[0][0]), u(pts[0][1])); for (const q of pts.slice(1)) cast.lineTo(u(q[0]), u(q[1]));
+      const cg = new T.ExtrudeGeometry(cast, { depth: 0.16, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2 });
+      cg.translate(0, 0, -0.08); const cm = new T.Mesh(cg, body); f.add(cm);                   // Gussform
+      part(body, [25.4, 9.6], [wb, 0], 0, 0.036); shock3([26.6, 10.4], [28.4, 3.4], 0xd6dae0, 0.032);
+      ball_(K2, 24.4, 12.4, 0, 0.04);
+      part(K, [24.2, 13.2], [21.0, 22.2], 0, 0.026);
+    } else if (id === 'nami') {
+      // NAMI Burn-E 2: Gitterrohr-Rahmen, Akku darin, lange Gabel
+      blk(K2, 12, 0 + dy, 0, 16, 4, 0.14);                              // Akku im Rahmen
+      for (const z of [-0.08, 0.08]) {
+        part(body, [2.6, 2.7 + dy], [21.6, 2.7 + dy], z, 0.022);        // Rahmen oben ...
+        part(body, [4.2, -2.8 + dy], [20.0, -2.8 + dy], z, 0.022);      // ... unten ...
+        for (let s = 0; s < 5; s++) part(body, [4.4 + s * 3.2, -2.8 + dy], [6.0 + s * 3.2, 2.7 + dy], z, 0.014);   // ... Streben
+        part(body, [21.0, 2.7 + dy], [25.0, 10.2], z, 0.024); part(body, [20.0, -2.8 + dy], [25.6, 8.0], z, 0.024);
+      }
+      blk(rubber, 12, 3.2 + dy, 0, 18, 0.5, 0.2);
+      part(K, [0, 0], [7.0, 0.2], 0, 0.038); shock3([3.2, -2.4], [7.6, 0.9], 0xcfd4da, 0.034);
+      fend(0, K, 42, 132, 0.1); fend(wb, K, 58, 122, 0.1);
+      part(K2, [25.2, 9.6], [26.8, 4.6], 0, 0.032); part(steel, [26.8, 4.6], [wb, 0], 0, 0.022);     // lange Gabel
+      part(K, [24.9, 9.8], [21.2, 22.2], 0, 0.03);
+    } else if (id === 'dt3') {
+      // Dualtron Thunder 3: hoher Akku-Kasten, eisblaue LED, Gummi-Federung, dicke Lenksäule
+      deck(K, 3.0, 23.6, -3.0 + dy, 2.0 + dy, 0.21);
+      blk(body, 13.4, -2.6 + dy, 0.108, 16.6, 0.5, 0.01); blk(body, 13.4, -2.6 + dy, -0.108, 16.6, 0.5, 0.01);   // eisblaue LED
+      blk(rubber, 13, 2.05 + dy, 0, 17, 0.4, 0.18);
+      part(K2, [0, 0], [6.4, 0.8], 0, 0.045); part(K2, [wb, 0], [24.2, 1.6], 0, 0.045);
+      for (const x of [[5.0, 1.6], [24.6, 2.4]]) { const rb = new T.Mesh(k.cyl, rubber); rb.scale.set(0.05, 0.16, 0.05); rb.rotation.x = PI / 2; rb.position.set(u(x[0]), u(x[1]), 0); f.add(rb); }
+      fend(0, K, 34, 130, 0.12);
+      blk(K, 23.0, 5.2, 0, 3.4, 8.6, 0.14, -0.28);
+      fend(wb, K, 50, 125, 0.11);
+      part(K, [23.6, 9.6], [21.2, 22.4], 0, 0.04);
+      part(body, [24.4, 10.0], [22.0, 22.0], 0.04, 0.008);
+      ball_(glowW, 25.8, 12.6, 0, 0.035);
+    } else {
+      // Dualtron X Limited: riesiger Akku-Kasten, eine dicke Lenksäule, fette 13-Zoll-Reifen, gelber Ring
+      deck(K, 3.2, 23.9, -3.7, 2.4, 0.24);
+      blk(K2, 13.4, -0.7, 0.121, 17.6, 3.6, 0.01); blk(K2, 13.4, -0.7, -0.121, 17.6, 3.6, 0.01);
+      blk(body, 13.4, -3.25, 0.122, 16.4, 0.5, 0.01); blk(body, 13.4, -3.25, -0.122, 16.4, 0.5, 0.01);   // LED-Leiste
+      blk(rubber, 13, 2.45, 0, 18, 0.5, 0.2);
+      const ring = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 8, 20), k.mat(0xffd23f, { metalness: 0.5, roughness: 0.3 })); ring.position.set(u(21.1), u(-0.7), 0.125); f.add(ring);
+      part(K2, [0, 0], [6.6, 0.6], 0, 0.05); part(K2, [wb, 0], [23.8, 1.0], 0, 0.05);
+      shock3([-0.5, 6.5], [4.0, 3.4], 0xc9ced6, 0.045); shock3([24.5, 7.3], [28.6, 2.6], 0xc9ced6, 0.045);
+      fend(0, K, 32, 122, 0.12);
+      fend(wb, K, 48, 128, 0.12);
+      blk(K, 23.2, 6.2, 0, 4.2, 9, 0.16, -0.28);                        // Hals-Block
+      blk(K2, 24.6, 11.0, 0, 4.2, 3.6, 0.17, -0.25);                    // Klapp-Block
+      part(K, [24.5, 12.8], [21.5, 22.2], 0, 0.048);                    // dicke Lenksäule
+      ball_(K2, 26.2, 13.7, 0, 0.045); ball_(glowW, 26.6, 13.7, 0, 0.032);   // runder Scheinwerfer
     }
-    part(body, [19.5, -0.5], [24.4, 6.5], 0, 0.042);                   // Hals
-    const joint_ = new T.Mesh(k.ball, dark); joint_.scale.setScalar(0.04); joint_.position.set(u(24.4), u(6.4), 0); f.add(joint_);   // Klapp-Gelenk
-    const bar = new T.Mesh(k.cyl, dark); bar.scale.set(0.016, 0.56, 0.016); bar.rotation.x = PI / 2; bar.position.set(u(20.3), u(22.8), 0); f.add(bar);
-    for (const z of [-0.24, 0.24]) {                                   // Griffe
-      const gr = new T.Mesh(k.cyl, rubber); gr.scale.set(0.022, 0.1, 0.022); gr.rotation.x = PI / 2; gr.position.set(u(20.3), u(22.8), z); f.add(gr);
+    const bar = new T.Mesh(k.cyl, dark); bar.scale.set(0.016, 0.58, 0.016); bar.rotation.x = PI / 2; bar.position.set(u(20.3), u(22.8), 0); f.add(bar);
+    for (const z of [-0.25, 0.25]) {                                   // Griffe
+      const gr = new T.Mesh(k.cyl, id === 'ww' ? k.mat(0xd8262c) : id === 'v10' ? k.mat(0xff8a1f) : rubber); gr.scale.set(0.022, 0.1, 0.022); gr.rotation.x = PI / 2; gr.position.set(u(20.3), u(22.8), z); f.add(gr);
     }
+    for (const z of [-0.17, 0.17]) part(steel, [20.9, 22.3], [23.3, 21.3], z, 0.005);   // Bremshebel
     const disp = new T.Mesh(k.box, dark); disp.scale.set(0.07, 0.02, 0.1); disp.position.set(u(21.2), u(23.9), 0); f.add(disp);
     const scr = new T.Mesh(k.box, screen); scr.scale.set(0.05, 0.004, 0.07); scr.position.set(u(21.2), u(23.9) + 0.011, 0); f.add(scr);
-    const lamp = new T.Mesh(k.ball, glowW); lamp.position.set(u(mdl.lamp[0]) + 0.02, u(mdl.lamp[1]), 0); lamp.scale.set(0.022, 0.03, 0.035); f.add(lamp);
+    if (id !== 'ww' && id !== 'dx' && id !== 'dt3') { const lamp = new T.Mesh(k.ball, glowW); lamp.position.set(u(mdl.lamp[0]) + 0.02, u(mdl.lamp[1]), 0); lamp.scale.set(0.022, 0.03, 0.035); f.add(lamp); }
     const tail = new T.Mesh(k.box, glowR); tail.position.set(u(mdl.tail[0]), u(mdl.tail[1]), 0); tail.scale.set(0.03, 0.035, 0.09); f.add(tail);
     const led = new T.Mesh(k.box, ledM); led.position.set(u(wb * 0.43), u(mdl.bot), 0); led.scale.set(u(wb * 0.6), 0.01, 0.13); f.add(led);
-    if (mdl.id !== 'g3') part(steel, [1.0, 3.2], [5.4, 0.8], 0.0, 0.025);       // Federbein hinten
     const ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     ledGlow.rotation.x = -PI / 2; k.rig.parent.add(ledGlow);
     k.shadowOn(f);
@@ -3158,7 +3519,7 @@
     R.add(P.visor);
     k.shadowOn(R);
     if (k.built && k.built.ledGlow) k.built.ledGlow.parent.remove(k.built.ledGlow);
-    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, M, P, ledGlow };
+    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, M, P, ledGlow, rgbM };
   }
   function render3d(o, rx, ry, dt) {
     // ein Bild in 3D: Welt verschieben, Scooter kippen, Fahrer legen, Kamera nachführen
@@ -3217,6 +3578,7 @@
     col(B.ledM.color, o.led !== null && o.led !== undefined ? o.led : 0x111111);
     col(B.glowR.color, o.brake ? 0xff2a1a : 0x661010);
     B.wheels[0].rotation.z = -o.rotR; B.wheels[1].rotation.z = -o.rotF;
+    if (B.rgbM) col(B.rgbM.color, rainbow((G.t * 0.25) % 1));   // Apollo: bunte LED-Leiste
     const ang = max(G.th, G.ps), wbm = u(mdl.wb);
     k.blob.position.set(rx + wbm * 0.5 * cos(ang), 0.012, 0); k.blob.scale.set(wbm * 1.5 * (1 - 0.5 * sin(ang)), 0.5, 1);
     B.ledGlow.material.opacity = o.led !== null && o.led !== undefined ? 0.75 * (1 - min(1, ang * 2)) : 0;
@@ -3264,7 +3626,7 @@
     P.visor.rotation.z = -a;
     const phi = o.th * 180 / PI * o.lean;
     const upArm = (oo, up, lo, el_, hand, z) => {
-      const cp = cos(rad(phi)), sp = sin(rad(phi));
+      const ph = phi + (o.wave || 0) * (oo < 0 ? 1 : -0.7), cp = cos(rad(ph)), sp = sin(rad(ph));
       const el = [sh[0] + oo * 3.5 * cp - 5.5 * sp, sh[1] - oo * 3.5 * sp - 5.5 * cp];
       const hd = [sh[0] + oo * 5.5 * cp - 11.5 * sp, sh[1] - oo * 5.5 * sp - 11.5 * cp];
       limb(up, q(sh), q(el), z); limb(lo, q(el), q(hd), z); el_.position.set(...q(el), z); hand.position.set(...q(hd), z);
@@ -3310,7 +3672,7 @@
     if (G.shakeT > 0) k.cam.position.add(new T.Vector3((random() - 0.5) * 0.12, (random() - 0.5) * 0.08, 0));
     if (v > 25 && G.state === PLAY) k.cam.position.y += (random() - 0.5) * 0.004 * min(1, (v - 25) / 30);   // leichtes Zittern bei Tempo
     k.cam.lookAt(k.camLook);
-    const fov = 52 + min(18, v * 0.12);
+    const fov = 52 + min(18, v * 0.12) - 7 * Math.exp(-G.trickAge * 6) * (G.trickAge < 1 ? 1 : 0);
     if (Math.abs(k.cam.fov - fov) > 0.05) { k.cam.fov = fov; k.cam.updateProjectionMatrix(); }
     k.sun.position.set(rx + 6, 13, 6); k.sun.target.position.set(rx + 0.6, 0, 0);
     k.rim.position.set(rx - 6, 4, -6);

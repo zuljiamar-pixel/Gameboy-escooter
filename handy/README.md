@@ -78,37 +78,51 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   landen. Zu weit hoch (über 58 Grad), und du fliegst über den Lenker.
   Tricks (1 Hand, 0 Hand, Knie) gehen auch, aber mit weniger Händen wirkt die
   Bremse schwächer. Der Stoppie hat einen eigenen Rekord.
-* **6 Scooter**, jeder fährt anders (Werte ohne Tuning):
+* **10 Scooter**, jeder fährt anders (Werte ohne Tuning). Die Preise sind die
+  echten Ladenpreise (1 Münze = 1 Franken/Euro). Der Ninebot ist der
+  Start-Scooter, die anderen muss man sich verdienen:
 
   | Scooter | Tempo | Anzug | Preis |
   |---|---|---|---|
-  | Ninebot Max G3 | 80 km/h | 6,0 m/s² (wie das Original) | gratis |
-  | Kukirin G4 | 105 km/h | 7,5 m/s² | 300 Münzen |
-  | Segway GT2 | 112 km/h | 9,0 m/s², Dual-Motor ab Werk | 650 Münzen |
-  | Kaabo Wolf Warrior 11 | 118 km/h | 9,5 m/s², Dual-Motor ab Werk | 950 Münzen |
-  | Dualtron X Limited | 125 km/h | 10,5 m/s², Dual-Motor ab Werk | 1200 Münzen |
-  | NAMI Burn-E 2 Max | 140 km/h | 11,5 m/s², Dual-Motor ab Werk | 2000 Münzen |
-* **Münzen** gibt es für jeden sauber gelandeten Wheelie (2 pro Meter) und
-  Stoppie (3 pro Meter), dazu kommen die Trick-Punkte.
+  | Ninebot Max G3 | 80 km/h | 6,0 m/s² (wie das Original) | gratis (echt 899) |
+  | Xiaomi 4 Pro | 70 km/h | 5,5 m/s² | 599 Münzen |
+  | Kukirin G4 | 105 km/h | 7,5 m/s² | 749 Münzen |
+  | VSETT 10+ | 115 km/h | 9,2 m/s², Dual-Motor ab Werk | 2199 Münzen |
+  | Kaabo Wolf Warrior 11 | 118 km/h | 9,5 m/s², Dual-Motor ab Werk | 2799 Münzen |
+  | Apollo Phantom | 120 km/h | 9,8 m/s², Dual-Motor ab Werk | 2899 Münzen |
+  | Segway GT2 | 112 km/h | 9,0 m/s², Dual-Motor ab Werk | 3999 Münzen |
+  | NAMI Burn-E 2 Max | 140 km/h | 11,5 m/s², Dual-Motor ab Werk | 4290 Münzen |
+  | Dualtron Thunder 3 | 135 km/h | 11,0 m/s², Dual-Motor ab Werk | 4790 Münzen |
+  | Dualtron X Limited | 125 km/h | 10,5 m/s², Dual-Motor ab Werk | 7990 Münzen |
+* **Münzen** sind schwer verdient: ½ Münze pro Meter Wheelie, 1 pro Meter
+  Stoppie und ¼ der Trick-Punkte, nur wenn sauber gelandet wird. Teile in der
+  Werkstatt und Tuning kosten ebenfalls mehr (Tuning-Stufen 150/350/700,
+  Dual-Motor 600).
+* **Trick-Animation:** Sobald im Wheelie oder Stoppie ein Trick startet, springt
+  der Trick-Name mit bunten Strahlen auf, Sterne fliegen weg, in 3D zoomt die
+  Kamera kurz rein. Der Fahrer winkt mit den freien Armen, beim Knie-Trick
+  federt er. Nach der Landung fliegen die gewonnenen Münzen zum Zähler, der
+  dabei hochzählt.
 * **Tuning** für jeden Scooter einzeln, 4 Teile mit je 3 Stufen und der Dual-Motor:
 
   | Teil | bringt pro Stufe |
   |---|---|
-  | Motor | +5 (Ninebot), +8 (Kukirin), +10 (Segway), +11 (Kaabo), +12 (Dualtron), +13 km/h (NAMI) |
+  | Motor | +4 bis +13 km/h, je nach Scooter |
   | Controller | +2 km/h und mehr Anzug |
   | Akku | +2 km/h und stärkerer Boost |
   | Reifen | +2 km/h und bessere Bremse |
-  | Dual-Motor (einmal) | +5 km/h und viel mehr Anzug (+2,5 m/s²). Beim Burnout rauchen dann beide Reifen. Segway, Kaabo, Dualtron und NAMI haben ihn schon. |
+  | Dual-Motor (einmal) | +5 km/h und viel mehr Anzug (+2,5 m/s²). Beim Burnout rauchen dann beide Reifen. Die großen Scooter haben ihn schon. |
 
-  Voll getunt: Ninebot 118, Kukirin 152, Segway 160, Kaabo 169, Dualtron 179,
-  NAMI 197 km/h.
-* **Scooter nach den echten Vorbildern gezeichnet** (nach Fotos): der Ninebot
-  schlank mit roten Federn und Bremssätteln, der Kukirin kantig mit breiter
-  schwarzer Lenkstange, Federbein vorn und orangen Details, der Dualtron mit
-  Akku-Kasten, dicker Lenksäule, rundem Scheinwerfer und liegenden Federbeinen.
-  Der Segway mit langem flachem Trittbrett und großer Titan-Gussform vorn, der
+* **Scooter nach den echten Vorbildern gebaut** (2D und 3D, nach Fotos): der
+  Ninebot schlank mit roten Federn, der Xiaomi ganz schlicht in Grau, der
+  Kukirin kantig mit dicker schwarzer Lenkstange, Federbein vorn, Fußstütze und
+  orangen Details, der VSETT schwarz mit orangen Federn vorn und hinten, der
   Kaabo mit Motorrad-Gabel bis zum Lenker, Doppel-Scheinwerfer und
-  Gepäckträger, der NAMI mit Gitterrohr-Rahmen und langer Gabel.
+  Gepäckträger, der Apollo mit großem Bügel vorn und bunter LED-Leiste an der
+  Lenkstange, der Segway mit langem flachem Trittbrett und großer
+  Titan-Gussform, der NAMI mit Gitterrohr-Rahmen und langer Gabel, der Thunder
+  mit hohem Akku-Kasten und eisblauer LED, der Dualtron X mit riesigem
+  Akku-Kasten, dicker Lenksäule, fetten Reifen und liegenden Federbeinen.
 * **CUSTOM** (Knopf im Menü, alles gratis): links stellst du ein, rechts siehst
   du es gleich groß in der Vorschau. **ZUFALL** würfelt die ganze Seite neu.
 
@@ -174,7 +188,7 @@ Vor dem **ersten** Hochladen prüfen:
 
 * **App-Kennung** `ch.escooter.wheelie` (in `capacitor.config.json` und
   `android/app/build.gradle`). Sie lässt sich nach dem ersten Hochladen nie mehr ändern.
-* **Scooter-Namen:** „Ninebot", „Kukirin" und „Dualtron" sind geschützte Marken,
+* **Scooter-Namen:** „Ninebot", „Xiaomi", „Kukirin", „VSETT", „Kaabo", „Apollo", „Segway", „NAMI" und „Dualtron" sind geschützte Marken,
   und die Scooter sehen den echten Modellen ähnlich. Google kann Apps ablehnen,
   die fremde Markennamen benutzen. Die Namen (`name`) und die Schriftzüge auf
   den Scootern (`label`) stehen ganz oben in `www/game.js` bei `SCOOTERS` und
