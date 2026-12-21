@@ -15,6 +15,13 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 ## Was ist neu?
 
+* **3D beim Fahren** (Schalter ANSICHT 3D / 2D im Menü): Straße mit
+  Mittelstreifen, Häuser mit Fenstern, Hochhäuser im Hintergrund, Bäume,
+  Laternen, Wolken, Schatten. Scooter und Fahrer als 3D-Modell (mit deinen
+  CUSTOM-Farben), Rauch, Flammen und Funken in 3D. Die Kamera fährt schräg
+  hinter dir mit und geht bei Tempo weiter zurück. Physik und Knöpfe sind
+  gleich wie in 2D, Menüs bleiben 2D. Benutzt three.js (`www/lib/`, MIT-Lizenz).
+
 * **Realistische Physik** (Schalter im Menü: PHYSIK REAL / ARCADE; ARCADE ist
   genau wie auf dem PyBadge). Mit REAL rechnet das Spiel mit echten Kräften:
   * Gewicht von Fahrer (75 kg) und Scooter, Motor mit Strom- und

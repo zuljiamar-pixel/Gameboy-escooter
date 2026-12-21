@@ -199,7 +199,7 @@
   // ------------------------------------------------------------------
   const KEY = 'escooter-wheelie-1';
   const store = {
-    best: 0, tbest: 0, sbest: 0, sound: true, real: true, mode: 2, coins: 0, scooter: 0,
+    best: 0, tbest: 0, sbest: 0, sound: true, real: true, view3d: true, mode: 2, coins: 0, scooter: 0,
     dualOff: SCOOTERS.map(() => false),     // Dual-Motor ausgeschaltet
     packs: SCOOTERS.map(() => null),        // selbst gebauter Akku (null = Serie)
     motors: SCOOTERS.map(() => null),       // selbst gebauter Motor (null = Serie)
@@ -219,6 +219,7 @@
     if (d.coins >= 0) store.coins = floor(d.coins);
     if (typeof d.sound === 'boolean') store.sound = d.sound;
     if (typeof d.real === 'boolean') store.real = d.real;
+    if (typeof d.view3d === 'boolean') store.view3d = d.view3d;
     if (okIndex(d.mode, MODES)) store.mode = d.mode;
     // Gespeichert wird nach Kennung. Alte Spielstände hatten nur 3 Scooter ohne Kennung.
     const ids = Array.isArray(d.ids) ? d.ids : ['g3', 'g4', 'dx'];
@@ -2185,6 +2186,14 @@
     // Münzen und Ton
     coins(store.coins, W - IR - 21, 6, 6.5, 2);
     modeButtons(W - IR - 40.5, 28.5, inert);
+    if (button(W - IR - 37, 38.5, 33, 9, store.view3d ? 'ANSICHT: 3D' : 'ANSICHT: 2D',
+      { inert, size: 3.4, color: store.view3d ? '#1f9e9a' : '#4a4f63' })) {
+      store.view3d = !store.view3d;
+      if (store.view3d && !V3.ok && !V3.tried) init3d();
+      if (store.view3d && !V3.ok) { store.view3d = false; toast('3D GEHT AUF DIESEM GERÄT NICHT'); }
+      else toast(store.view3d ? '3D BEIM FAHREN' : 'KLASSISCH 2D');
+      saveStore(); play(SND_TICK);
+    }
     if (button(W - IR - 37, 18, 33, 9, store.real ? 'PHYSIK: REAL' : 'PHYSIK: ARCADE',
       { inert, size: 3.4, color: store.real ? '#2e7d5b' : '#6a4fa0' })) {
       store.real = !store.real;
@@ -2612,6 +2621,10 @@
 
   function draw(dt) {
     const st = G.state, t = G.t, mdl = model(), menu = st === MENU;
+    // 3D nur beim Fahren (Menüs, CUSTOM und Vorschau bleiben 2D)
+    const use3d = store.view3d && !menu && !G.photo && (V3.ok || (!V3.tried && init3d()));
+    if (V3.ok) V3.cv.style.display = use3d ? 'block' : 'none';
+    if (use3d) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); }
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
     let shx = 0, shy = 0;
     if (G.shakeT > 0) {                         // Wackeln beim Sturz
@@ -2630,18 +2643,18 @@
       }
       updatePuffs(dt, G.dpx);
     }
-    drawWorld(G.dist, t);
+    if (!use3d) drawWorld(G.dist, t);
 
     // Farbe (Regenbogen wechselt)
     const rgb = COLORS[store.color[store.scooter]][1];
     G.body = rgb < 0 ? rainbow(t * 0.4) : rgb;
 
     ctx.fillStyle = 'rgba(20,20,26,0.5)';         // Bremsspuren
-    for (const mk of G.marks) {
+    if (!use3d) for (const mk of G.marks) {
       if (mk.f & 2) ctx.fillRect(mk.x - mk.len, GY - 0.3, mk.len, 1.3);             // Hinterrad
       if (mk.f & 1) ctx.fillRect(mk.x - mk.len + mdl.wb, GY - 0.3, mk.len, 1.3);    // Vorderrad
     }
-    if (G.markLen) {                            // Reifenspur
+    if (G.markLen && !use3d) {                  // Reifenspur
       ctx.fillStyle = '#1e1e24';
       ctx.fillRect(G.markX - G.markLen, GY - 0.6, G.markLen, 2);
       if (car.dual)                               // Dual-Motor: zweite Spur vom Vorderrad
@@ -2663,10 +2676,10 @@
     if (shx || shy) { x += shx; y += shy; }
     else if (G.burn && st === PLAY) x += floor(t * 30) & 1 ? 0.7 : 0;      // Burnout: der Scooter zittert
     const ang = min(max(G.th, G.ps), 1.5), lift = sin(ang);    // weicher Schatten, wird im Wheelie kürzer
-    glow(SPR.dark, x + mdl.wb / 2 * cos(ang) + 1, GY + 1, mdl.wb / 2 + mdl.r + 3 - 7 * lift, 2.6, 0.55);
-    glow(SPR.dark, G.ps > 0 ? x + mdl.wb * cos(ang) : x, GY + 0.6, mdl.r + 1.5, 1.6, 0.5);
+    if (!use3d) glow(SPR.dark, x + mdl.wb / 2 * cos(ang) + 1, GY + 1, mdl.wb / 2 + mdl.r + 3 - 7 * lift, 2.6, 0.55);
+    if (!use3d) glow(SPR.dark, G.ps > 0 ? x + mdl.wb * cos(ang) : x, GY + 0.6, mdl.r + 1.5, 1.6, 0.5);
     const ledI = store.mods[store.scooter][2], led = ledI ? pick(LEDS, ledI, t * 1.5) : null;
-    if (led !== null && lift < 0.9) {           // LED leuchtet auf die Straße
+    if (led !== null && lift < 0.9 && !use3d) { // LED leuchtet auf die Straße
       ctx.globalCompositeOperation = 'lighter';
       glow(tintSprite(led), x + mdl.wb / 2 * cos(ang) + 1, GY + 0.8, mdl.wb / 2 + 8 - 8 * lift, 3.6, 0.8 * (1 - lift));
       ctx.globalCompositeOperation = 'source-over';
@@ -2697,13 +2710,14 @@
       if (G.th === 0 && G.b < 0.01) o.pose = max(o.pose, clamp(-G.accS * 0.07, 0, 0.55));
     }
     if (menu && !custom && !store.owned[store.scooter]) ctx.globalAlpha = 0.6;
-    drawRider(x, y, o);
+    if (use3d) render3d(o, (x - RX) / PX_PER_M, (GY - y) / PX_PER_M, dt);
+    else drawRider(x, y, o);
     ctx.globalAlpha = 1;
     if (zoom !== 1) ctx.restore();
-    drawPuffs();
+    if (!use3d) drawPuffs();
 
     // Fahrtwind-Streifen bei hohem Tempo
-    const n = st === PLAY ? floor((G.v - 15.0) / 3.0) : 0;
+    const n = st === PLAY && !use3d ? floor((G.v - 15.0) / 3.0) : 0;
     ctx.fillStyle = 'rgba(255,255,255,0.4)';
     for (let k = 0; k < 4; k++) {
       const l = G.lines[k];
@@ -2722,7 +2736,7 @@
     }
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(lightCanvas, 0, 0);                           // Sonnenlicht und dunklere Ränder
+    if (!use3d) ctx.drawImage(lightCanvas, 0, 0);               // Sonnenlicht und dunklere Ränder
     ctx.setTransform(SC, 0, 0, SC, 0, 0);
 
     if (G.photo) return;                        // nur das Bild, ohne Anzeigen (für das App-Icon)
@@ -2777,6 +2791,350 @@
   function setPause(on) {
     if (on && G.state === PLAY) { G.state = PAUSE; taps = []; }
     else if (!on && G.state === PAUSE) { G.state = PLAY; G.bannerT = 0; }
+  }
+
+  // ==================================================================
+  // 3D-ANSICHT (three.js). Gleiches Spiel, gleiche Physik: nur das Fahren wird in 3D gezeichnet.
+  // Einheiten: Meter. x = Fahrtrichtung, y = oben, z = zur Kamera hin. Der Scooter fährt bei z = 0.
+  // ==================================================================
+  const V3 = { ok: false, tried: false };
+  function tex(w, h, paint) {
+    // Textur aus einem kleinen gemalten Bild
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    paint(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = 4;
+    return t;
+  }
+  function noise(x, w, h, base, n, a) {
+    x.fillStyle = base; x.fillRect(0, 0, w, h);
+    for (let i = 0; i < n; i++) {
+      x.fillStyle = random() < 0.5 ? 'rgba(255,255,255,' + random() * a + ')' : 'rgba(0,0,0,' + random() * a * 1.4 + ')';
+      x.fillRect(random() * w, random() * h, 1 + random() * 2, 1 + random() * 2);
+    }
+  }
+  function init3d() {
+    V3.tried = true;
+    if (!window.THREE) return false;
+    try {
+      const T = THREE;
+      const cv = document.createElement('canvas');
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:none;touch-action:none;';
+      canvas.parentNode.insertBefore(cv, canvas);
+      const r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' });
+      r.shadowMap.enabled = true;
+      r.shadowMap.type = T.PCFSoftShadowMap;
+      const scene = new T.Scene(), sky = 0x9fd3f5;
+      scene.background = new T.Color(sky);
+      scene.fog = new T.Fog(sky, 50, 230);
+      const cam = new T.PerspectiveCamera(55, 16 / 9, 0.1, 400);
+      scene.add(new T.HemisphereLight(0xe4f3ff, 0x5d6b52, 0.8));
+      const sun = new T.DirectionalLight(0xfff0d0, 0.95);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(1024, 1024);
+      Object.assign(sun.shadow.camera, { left: -5, right: 5, top: 5, bottom: -5, near: 1, far: 40 });
+      sun.shadow.bias = -0.0006;
+      scene.add(sun, sun.target);
+      const mat = (c, o) => new T.MeshStandardMaterial(Object.assign({ color: c, roughness: 0.75, metalness: 0.05 }, o || {}));
+      const box = new T.BoxGeometry(1, 1, 1), cyl = new T.CylinderGeometry(1, 1, 1, 14), ball = new T.SphereGeometry(1, 16, 12);
+      // --- Straße, Gehwege, Wiese ---
+      const ROAD_TILE = 12, roadT = tex(512, 256, (x, w, h) => {
+        noise(x, w, h, '#45454f', 2600, 0.09);
+        x.fillStyle = '#f0f0f0';
+        x.fillRect(0, h * 0.5 - 3, w * 0.5, 6);                       // Mittelstreifen
+        x.fillRect(0, h * 0.04, w, 4); x.fillRect(0, h * 0.96 - 4, w, 4);   // Randlinien
+        x.strokeStyle = 'rgba(0,0,0,0.3)'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(60, 40); x.lineTo(110, 70); x.lineTo(150, 62); x.stroke();     // Riss
+      });
+      roadT.repeat.set(400 / ROAD_TILE, 1);
+      const road = new T.Mesh(new T.PlaneGeometry(400, 7), mat(0xffffff, { map: roadT, roughness: 0.95 }));
+      road.rotation.x = -PI / 2; road.position.set(150, 0, -1); road.receiveShadow = true;
+      const walkT = tex(256, 128, (x, w, h) => {
+        noise(x, w, h, '#b9b9c3', 900, 0.07);
+        x.fillStyle = '#9d9da8'; x.fillRect(0, 0, 3, h); x.fillRect(w / 2, 0, 3, h); x.fillRect(0, h / 2, w, 2);
+      });
+      walkT.repeat.set(400 / 4, 1);
+      const walk = new T.Mesh(new T.BoxGeometry(400, 0.16, 4), mat(0xffffff, { map: walkT }));
+      walk.position.set(150, 0.08, -6.5); walk.receiveShadow = true;
+      const curb = new T.Mesh(new T.BoxGeometry(400, 0.2, 0.25), mat(0x80808c));
+      curb.position.set(150, 0.1, -4.5);
+      const walk2 = new T.Mesh(walk.geometry, mat(0x8c8c96, { map: walkT })); walk2.position.set(150, 0.08, 4.5); walk2.receiveShadow = true;
+      const curb2 = curb.clone(); curb2.position.z = 2.5;
+      const grass = new T.Mesh(new T.PlaneGeometry(400, 200), mat(0x6fa35a, { roughness: 1 }));
+      grass.rotation.x = -PI / 2; grass.position.set(150, -0.02, 20);
+      scene.add(road, walk, curb, walk2, curb2, grass);
+      // --- Häuser auf der anderen Straßenseite (werden immer wieder nach vorn gesetzt) ---
+      const winT = tex(128, 128, (x, w, h) => {
+        x.fillStyle = '#ffffff'; x.fillRect(0, 0, w, h);
+        for (const [a, b] of [[16, 18], [72, 18], [16, 74], [72, 74]]) {
+          x.fillStyle = '#4d6f99'; x.fillRect(a, b, 40, 40);
+          x.fillStyle = '#9fc0e4'; x.fillRect(a, b, 40, 14);
+          x.fillStyle = '#e8e8ee'; x.fillRect(a - 3, b + 40, 46, 4);
+        }
+      });
+      const WALL = [0xf0e7d3, 0xf3c9a2, 0xc3e0cc, 0xcbd8ea, 0xe8c7d0, 0xf6e3a8, 0xd9d4cc];
+      const roof = mat(0x5c6781), HOUSE = 13, houses = [];
+      for (let k = 0; k < 18; k++) {
+        const t = winT.clone(); t.needsUpdate = true;
+        const wall = mat(0xffffff), front = mat(0xffffff, { map: t });
+        const m = new T.Mesh(box, [wall, wall, roof, roof, front, wall]);
+        m.receiveShadow = true;
+        scene.add(m);
+        houses.push({ m, wall, front, t });
+      }
+      const far = [];                                      // Hochhäuser weit hinten
+      for (let k = 0; k < 14; k++) {
+        const m = new T.Mesh(box, mat(0xa7bdd9, { roughness: 1 }));
+        scene.add(m); far.push(m);
+      }
+      // --- Bäume und Laternen am Gehweg ---
+      const trunkM = mat(0x6b4a2b), leafM = mat(0x3d8f4b), leaf2M = mat(0x55b462), poleM = mat(0x4a4f5a);
+      const lampM = new T.MeshBasicMaterial({ color: 0xfff3b8 });
+      const props = [];
+      for (let k = 0; k < 22; k++) {
+        const g = new T.Group(), tree = new T.Group(), lamp = new T.Group();
+        const tr = new T.Mesh(cyl, trunkM); tr.scale.set(0.14, 2.4, 0.14); tr.position.y = 1.2;
+        const l1 = new T.Mesh(ball, leafM); l1.scale.set(1.5, 1.4, 1.5); l1.position.y = 3.0;
+        const l2 = new T.Mesh(ball, leaf2M); l2.scale.set(1.0, 0.9, 1.0); l2.position.set(-0.5, 3.6, 0.4);
+        tree.add(tr, l1, l2);
+        const pole = new T.Mesh(cyl, poleM); pole.scale.set(0.07, 4.6, 0.07); pole.position.y = 2.3;
+        const arm = new T.Mesh(box, poleM); arm.scale.set(0.08, 0.08, 1.0); arm.position.set(0, 4.55, 0.45);
+        const head = new T.Mesh(box, lampM); head.scale.set(0.35, 0.14, 0.5); head.position.set(0, 4.45, 0.9);
+        lamp.add(pole, arm, head);
+        g.add(tree, lamp);
+        scene.add(g);
+        props.push({ g, tree, lamp });
+      }
+      // --- Wolken ---
+      const cloudT = new T.CanvasTexture(SPR.smoke);
+      const clouds = [];
+      for (let k = 0; k < 10; k++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: cloudT, color: 0xffffff, opacity: 0.9, depthWrite: false, fog: false }));
+        sp.scale.set(30 + 20 * hash(k, 3), 12 + 6 * hash(k, 4), 1);
+        scene.add(sp); clouds.push(sp);
+      }
+      // --- Rauch, Staub, Flammen, Funken ---
+      const sprTex = new Map(), texOf = c => { if (!sprTex.has(c)) sprTex.set(c, new T.CanvasTexture(c)); return sprTex.get(c); };
+      const puffS = [];
+      for (let k = 0; k < 90; k++) {
+        const sp = new T.Sprite(new T.SpriteMaterial({ map: texOf(SPR.smoke), transparent: true, depthWrite: false }));
+        sp.visible = false; scene.add(sp); puffS.push(sp);
+      }
+      // --- Scooter (Rahmen kippt im Wheelie/Stoppie) und Fahrer ---
+      const rig = new T.Group(), frame = new T.Group(), riderG = new T.Group();
+      rig.add(frame, riderG); scene.add(rig);
+      const shadowOn = o => { o.traverse(c => { if (c.isMesh) c.castShadow = true; }); return o; };
+      V3.k = { T, r, scene, cam, sun, road, roadT, ROAD_TILE, walkT, houses, HOUSE, far, props, clouds, puffS, texOf,
+        rig, frame, riderG, mat, box, cyl, ball, shadowOn, WALL, built: null, camPos: new T.Vector3(-3, 1.6, 5), camLook: new T.Vector3(1, 0.7, 0) };
+      V3.cv = cv;
+      V3.ok = true;
+      resize3d();
+      return true;
+    } catch (e) {
+      V3.ok = false;
+      return false;
+    }
+  }
+  function resize3d() {
+    if (!V3.ok) return;
+    const k = V3.k, w = window.innerWidth || 320, h = window.innerHeight || 240;
+    k.r.setPixelRatio(min(window.devicePixelRatio || 1, 1.5));
+    k.r.setSize(w, h, false);
+    k.cam.aspect = w / h;
+    k.cam.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize3d);
+
+  function limb(m, a, b, z) {
+    // Zylinder von Punkt a nach Punkt b (in der Ebene x/y, bei z)
+    const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 0.001;
+    m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, z);
+    m.scale.y = L;
+    m.rotation.set(0, 0, Math.atan2(dy, dx) - PI / 2);
+  }
+  function build3d(mdl) {
+    // Scooter-Rahmen für ein Modell bauen (Teile in Metern, Nullpunkt = Hinterachse)
+    const k = V3.k, T = k.T, u = v => v / PX_PER_M, f = k.frame;
+    while (f.children.length) f.remove(f.children[0]);
+    const body = k.mat(0xffffff, { metalness: 0.35, roughness: 0.45 }), dark = k.mat(0x1c1d24, { metalness: 0.3, roughness: 0.5 });
+    const tire = k.mat(0x16161b, { roughness: 0.9 }), rim = k.mat(0xaeb4bd, { metalness: 0.7, roughness: 0.35 });
+    const cal = k.mat(0xd8262c), steel = k.mat(0x9aa0aa, { metalness: 0.8, roughness: 0.3 });
+    const glowW = new T.MeshBasicMaterial({ color: 0xfff3b8 }), glowR = new T.MeshBasicMaterial({ color: 0x661010 });
+    const ledM = new T.MeshBasicMaterial({ color: 0x000000 });
+    const wide = mdl.id === 'dx' ? 0.12 : mdl.id === 'g4' || mdl.id === 'ww' ? 0.095 : mdl.id === 'nami' ? 0.09 : 0.065;
+    const r = u(mdl.r), wheels = [];
+    for (const x of [0, u(mdl.wb)]) {                    // Räder: Reifen, Felge, Speichen, Bremssattel
+      const w = new T.Group();
+      const t = new T.Mesh(k.cyl, tire); t.scale.set(r, wide, r); t.rotation.x = PI / 2;
+      const rm = new T.Mesh(k.cyl, rim); rm.scale.set(r * 0.58, wide * 1.04, r * 0.58); rm.rotation.x = PI / 2;
+      const spin = new T.Group();
+      for (let s = 0; s < 3; s++) {
+        const sp = new T.Mesh(k.box, dark); sp.scale.set(r * 1.1, r * 0.12, wide * 1.12); sp.rotation.z = s * PI / 3;
+        spin.add(sp);
+      }
+      const hub = new T.Mesh(k.cyl, dark); hub.scale.set(r * 0.25, wide * 1.2, r * 0.25); hub.rotation.x = PI / 2;
+      const c = new T.Mesh(k.box, cal); c.scale.set(0.05, 0.06, wide * 0.5); c.position.set(-r * 0.3, r * 0.3, wide * 0.4);
+      w.add(t, rm, spin, hub, c);
+      w.position.set(x, 0, 0);
+      f.add(w);
+      wheels.push(spin);
+    }
+    const part = (m, a, b, z, rad) => { const c = new T.Mesh(k.cyl, m); c.scale.set(rad, 1, rad); limb(c, a.map(u), b.map(u), z); f.add(c); return c; };
+    const blk = (m, x, y, z, sx, sy, sz) => { const c = new T.Mesh(k.box, m); c.position.set(u(x), u(y), z); c.scale.set(u(sx), u(sy), sz); f.add(c); return c; };
+    const dy = mdl.dy, wb = mdl.wb;
+    blk(body, wb * 0.43, -0.8 + dy, 0, wb * 0.72, 3.3, 0.19);          // Trittbrett
+    blk(dark, wb * 0.43, 1.0 + dy, 0, wb * 0.66, 0.5, 0.17);           // Gummi-Matte
+    blk(dark, -2.2, 3.4, 0, 6, 0.6, 0.12).rotation.z = -0.35;          // Schutzblech hinten
+    const two = mdl.id === 'dx' || mdl.id === 'ww';                    // Doppel-Lenksäule / Motorrad-Gabel
+    for (const z of two ? [-0.05, 0.05] : [0]) {
+      part(dark, [wb, 0], [24.6, 7], z, 0.022);                       // Gabel
+      part(mdl.id === 'g3' || mdl.id === 'gt2' ? body : dark, [24.4, 6], [21.3, 22.4], z, two ? 0.02 : 0.026);   // Lenkstange
+    }
+    part(body, [19.5, -0.5], [24.4, 6.5], 0, 0.04);                    // Hals
+    const bar = new T.Mesh(k.cyl, dark); bar.scale.set(0.017, 0.58, 0.017); bar.rotation.x = PI / 2;
+    bar.position.set(u(20.3), u(22.8), 0); f.add(bar);
+    const lamp = new T.Mesh(k.box, glowW); lamp.position.set(u(mdl.lamp[0]) + 0.02, u(mdl.lamp[1]), 0); lamp.scale.set(0.03, 0.05, 0.07); f.add(lamp);
+    const tail = new T.Mesh(k.box, glowR); tail.position.set(u(mdl.tail[0]), u(mdl.tail[1]), 0); tail.scale.set(0.03, 0.04, 0.08); f.add(tail);
+    const led = new T.Mesh(k.box, ledM); led.position.set(u(wb * 0.43), u(mdl.bot), 0); led.scale.set(u(wb * 0.6), 0.01, 0.12); f.add(led);
+    if (mdl.id !== 'g3') part(steel, [1.0, 3.2], [5.4, 0.8], 0.0, 0.025);       // Federbein hinten
+    k.shadowOn(f);
+    // --- Fahrer: Teile, die jedes Bild neu gelegt werden ---
+    const R = k.riderG;
+    while (R.children.length) R.remove(R.children[0]);
+    const M = { skin: k.mat(0xf4c7a1), skinD: k.mat(0xd79f7a), shirt: k.mat(0xe84a3c), shirtD: k.mat(0xb8372d),
+      legF: k.mat(0x33509a), legB: k.mat(0x25356e), shoe: k.mat(0xededf2), helm: k.mat(0x19c2a0, { metalness: 0.3, roughness: 0.35 }),
+      visor: k.mat(0x20232c, { metalness: 0.6, roughness: 0.2 }) };
+    const c = (m, rad) => { const x = new T.Mesh(k.cyl, m); x.scale.set(rad, 1, rad); R.add(x); return x; };
+    const sph = (m, rad) => { const x = new T.Mesh(k.ball, m); x.scale.set(rad, rad, rad); R.add(x); return x; };
+    const P = {
+      thighB: c(M.legB, 0.07), shinB: c(M.legB, 0.058), kneeB: sph(M.legB, 0.065), shoeB: c(M.shoe, 0.05),
+      thighF: c(M.legF, 0.07), shinF: c(M.legF, 0.058), kneeF: sph(M.legF, 0.065), shoeF: c(M.shoe, 0.05),
+      hip: sph(M.legF, 0.11), torso: c(M.shirt, 0.135), chest: sph(M.shirt, 0.14), neck: c(M.skinD, 0.045),
+      head: sph(M.skin, 0.12), helm: sph(M.helm, 0.137), visor: new T.Mesh(k.box, M.visor),
+      upF: c(M.shirt, 0.048), loF: c(M.skin, 0.04), handF: sph(M.skin, 0.045),
+      upB: c(M.shirtD, 0.048), loB: c(M.skinD, 0.04), handB: sph(M.skinD, 0.045),
+    };
+    R.add(P.visor);
+    k.shadowOn(R);
+    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, M, P };
+  }
+  function render3d(o, rx, ry, dt) {
+    // ein Bild in 3D: Welt verschieben, Scooter kippen, Fahrer legen, Kamera nachführen
+    const k = V3.k, T = k.T, mdl = o.model, u = v => v / PX_PER_M;
+    if (!k.built || k.built.id !== mdl.id) build3d(mdl);
+    const B = k.built, dm = G.dist / PX_PER_M;
+    // Welt
+    k.roadT.offset.x = (dm / k.ROAD_TILE) % 1;
+    k.walkT.offset.x = (dm / 4) % 1;
+    const n0 = floor((dm - 40) / k.HOUSE);
+    k.houses.forEach((hs, i) => {
+      const n = n0 + i, w = 8 + hash(n, 1) * 4, h = 7 + hash(n, 2) * 20;
+      hs.m.position.set(n * k.HOUSE - dm, h / 2, -13 - hash(n, 4) * 1.5);
+      hs.m.scale.set(w, h, 9);
+      const col = k.WALL[floor(hash(n, 3) * k.WALL.length)];
+      hs.wall.color.setHex(col); hs.front.color.setHex(col);
+      hs.t.repeat.set(max(1, Math.round(w / 3.2)), max(1, Math.round(h / 3.4)));
+    });
+    const f0 = floor((dm * 1 - 60) / 30);
+    k.far.forEach((m, i) => {
+      const n = f0 + i, w = 14 + hash(n, 5) * 14, h = 25 + hash(n, 6) * 45;
+      m.position.set(n * 30 - dm, h / 2, -55 - hash(n, 7) * 30); m.scale.set(w, h, 14);
+    });
+    const p0 = floor((dm - 30) / 11);
+    k.props.forEach((pr, i) => {
+      const n = p0 + i, isTree = ((n % 3) + 3) % 3 === 1;
+      pr.g.position.set(n * 11 - dm + 3, 0.16, -6.6);
+      pr.tree.visible = isTree; pr.lamp.visible = !isTree;
+    });
+    k.clouds.forEach((sp, i) => {
+      const span = 400, x = ((i * 47 - dm * 0.25 - G.t * 1.5) % span + span) % span - 60;
+      sp.position.set(x, 28 + hash(i, 9) * 18, -90 - hash(i, 8) * 60);
+    });
+    // Scooter: Position der Hinterachse, Kippen, Farben
+    k.rig.position.set(rx, ry, 0);
+    k.frame.rotation.z = o.th;
+    B.body.color.setHex(o.col & 0xffffff);
+    if (RIM_C !== null) B.rim.color.setHex(RIM_C & 0xffffff); else B.rim.color.setHex(0xaeb4bd);
+    B.cal.color.set(CAL_C || '#d8262c');
+    B.ledM.color.setHex(o.led !== null && o.led !== undefined ? o.led & 0xffffff : 0x111111);
+    B.glowR.color.setHex(o.brake ? 0xff2a1a : 0x661010);
+    B.wheels[0].rotation.z = -o.rotR; B.wheels[1].rotation.z = -o.rotF;
+    // Fahrer: gleiche Gelenke wie in 2D, nur als 3D-Körper
+    const M = B.M, P = B.P;
+    M.skin.color.set(SKIN); M.skinD.color.set(SKIN_D); M.shirt.color.set(SHIRT); M.shirtD.color.set(SHIRT_D);
+    M.legF.color.set(LEG_F); M.legB.color.set(LEG_B); M.shoe.color.set(SHOE); M.helm.color.setHex(HELMET_C & 0xffffff);
+    M.visor.color.set(VISOR);
+    const g = body(o.th, o.pose, o.lean, mdl.dy), q = pt => [u(pt[0]), -u(pt[1])];
+    const S = g.S, hip = g.hip;
+    const leg = (front, th_, sh_, kn_, sho) => {
+      const ax = front ? 14.5 : 5.5, ankle = S(ax, 2.3 + mdl.dy), knee = joint(ankle, hip, LEG, LEG, g.cp, -g.sp), z = front ? 0.1 : -0.1;
+      limb(th_, q(knee), q(hip), z); limb(sh_, q(ankle), q(knee), z);
+      kn_.position.set(...q(knee), z);
+      limb(sho, q(S(ax - 1.6, 1.7 + mdl.dy)), q(S(ax + 2.4, 1.7 + mdl.dy)), z);
+    };
+    leg(false, P.thighB, P.shinB, P.kneeB, P.shoeB);
+    if (o.swing !== null) {                     // freies Bein im Wheelie
+      const ph = o.swing, kneeP = [hip[0] - 8.6 * sin(ph), hip[1] + 8.6 * cos(ph)], qq = ph + 0.3;
+      const foot = [kneeP[0] - 8.4 * sin(qq), kneeP[1] + 8.4 * cos(qq)];
+      limb(P.thighF, q(hip), q(kneeP), 0.1); limb(P.shinF, q(kneeP), q(foot), 0.1); P.kneeF.position.set(...q(kneeP), 0.1);
+      limb(P.shoeF, q([foot[0] - 1 * cos(qq), foot[1] - 1 * sin(qq)]), q([foot[0] + 2.6 * cos(qq), foot[1] + 2.6 * sin(qq)]), 0.1);
+    } else leg(true, P.thighF, P.shinF, P.kneeF, P.shoeF);
+    P.hip.position.set(...q(hip), 0);
+    const psi = g.psi + (o.tilt || 0), a = rad(psi), ux = -sin(a), uy = -cos(a), fx = cos(a), fy = -sin(a);
+    const Pt = (al, fr) => [hip[0] + ux * al + fx * (fr || 0), hip[1] + uy * al + fy * (fr || 0)];
+    limb(P.torso, q(Pt(0.6)), q(Pt(TORSO - 1.2)), 0); P.chest.position.set(...q(Pt(TORSO - 1.6, 0.3)), 0);
+    limb(P.neck, q(Pt(TORSO)), q(Pt(TORSO + 2.6, 0.5)), 0);
+    const head = q(Pt(16.1, 0.5));
+    P.head.position.set(...head, 0);
+    P.helm.position.set(head[0] - 0.015 * fx, head[1] + (HELMET_T ? 0.01 : 0.045), 0);   // offener Helm sitzt höher
+    P.helm.scale.set(0.137, HELMET_T ? 0.14 : 0.105, 0.137);
+    const vz = q(Pt(15.6, 4.3)); P.visor.position.set(vz[0], vz[1], 0); P.visor.scale.set(0.03, HELMET_T ? 0.09 : 0.03, 0.2);
+    P.visor.rotation.z = -a;
+    const sh = Pt(TORSO), phi = o.th * 180 / PI * o.lean;
+    const upArm = (oo, up, lo, hand, z) => {
+      const cp = cos(rad(phi)), sp = sin(rad(phi));
+      const el = [sh[0] + oo * 3.5 * cp - 5.5 * sp, sh[1] - oo * 3.5 * sp - 5.5 * cp];
+      const hd = [sh[0] + oo * 5.5 * cp - 11.5 * sp, sh[1] - oo * 5.5 * sp - 11.5 * cp];
+      limb(up, q(sh), q(el), z); limb(lo, q(el), q(hd), z); hand.position.set(...q(hd), z);
+    };
+    const barArm = (up, lo, hand, z) => {
+      const grip = S(20.3, 22.8), el = joint(sh, grip, ARM, ARM, sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a));
+      limb(up, q(sh), q(el), z); limb(lo, q(el), q(grip), z); hand.position.set(...q(grip), z);
+    };
+    if (o.arms === 2) upArm(1, P.upF, P.loF, P.handF, 0.17); else barArm(P.upF, P.loF, P.handF, 0.2);
+    if (o.arms) upArm(-1, P.upB, P.loB, P.handB, -0.17); else barArm(P.upB, P.loB, P.handB, -0.2);
+    // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)
+    let j = 0;
+    for (const p of puffs) {
+      if (j >= k.puffS.length) break;
+      const sp = k.puffS[j++], f = p.age / p.life, kind = p.kind, m = sp.material;
+      sp.visible = true;
+      sp.position.set((p.x - RX) / PX_PER_M, max(0.03, (GY - p.y) / PX_PER_M), ((j * 37) % 7 - 3) * 0.03);
+      let size, alpha, map, add = false;
+      if (kind === 3) { size = (5.4 - 3.4 * f) * 1.3; alpha = 1 - f; map = SPR.fire; add = true; }
+      else if (kind === 4) { size = 0.9; alpha = 1 - f; map = SPR.warm; add = true; }
+      else { size = (kind === 0 ? 3.4 + 8.5 * f : 2.2 + 5.5 * f) * p.s * 2.4; alpha = (kind === 0 ? 0.8 : 0.5) * (1 - f) * min(1, p.age * 12);
+        map = kind === 1 ? SPR.dust : p.spr || (f > 0.5 || kind === 2 ? SPR.grey : SPR.smoke); }
+      m.map = k.texOf(map); m.opacity = alpha;
+      m.blending = add ? T.AdditiveBlending : T.NormalBlending;
+      sp.scale.set(u(size), u(size), 1);
+    }
+    for (; j < k.puffS.length; j++) k.puffS[j].visible = false;
+    // Kamera: schräg hinten seitlich, bei Tempo weiter weg und mehr Weitwinkel
+    const v = G.v, back = 2.2 + min(1.8, v * 0.02), tx = rx + 0.55;
+    const want = new T.Vector3(tx - 1.5 - back * 0.35, 1.15 + min(0.4, v * 0.005) + max(G.th, G.ps) * 0.5, 2.5 + back * 0.5);
+    const look = new T.Vector3(tx + 0.8, 0.72 + max(G.th, G.ps) * 0.35, 0);
+    const kk = 1 - Math.pow(0.002, dt);
+    k.camPos.lerp(want, kk); k.camLook.lerp(look, kk);
+    k.cam.position.copy(k.camPos);
+    if (G.shakeT > 0) k.cam.position.add(new T.Vector3((random() - 0.5) * 0.12, (random() - 0.5) * 0.08, 0));
+    k.cam.lookAt(k.camLook);
+    const fov = 52 + min(18, v * 0.12);
+    if (Math.abs(k.cam.fov - fov) > 0.05) { k.cam.fov = fov; k.cam.updateProjectionMatrix(); }
+    k.sun.position.set(rx + 5, 12, 7); k.sun.target.position.set(rx + 0.6, 0, 0);
+    k.r.render(k.scene, k.cam);
   }
 
   // ---------------- Hauptschleife ----------------
@@ -2859,6 +3217,6 @@
   applyTuning();
   gotoMenu();
   window.__shown = () => shownTop(store.scooter);
-  window.__game = { G, store, car, step, updatePlay, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
+  window.__game = { G, store, car, step, updatePlay, V3, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();
