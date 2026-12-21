@@ -17,7 +17,10 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 * **3D beim Fahren** (Schalter ANSICHT 3D / 2D im Menü): Straße mit
   Mittelstreifen, Häuser mit Fenstern, Hochhäuser im Hintergrund, Bäume,
-  Laternen, Wolken, Schatten. Scooter und Fahrer als 3D-Modell (mit deinen
+  Laternen, Wolken, Schatten, geparkte Autos, Läden mit Markisen und
+  Glasfenstern, Kanaldeckel. Echter Himmel mit Sonne, Spiegelungen auf Lack und
+  Metall, Film-Farben, Fahrtwind-Streifen bei Tempo. Stollenreifen, Bremsscheiben,
+  Display am Lenker. Scooter und Fahrer als 3D-Modell (mit deinen
   CUSTOM-Farben), Rauch, Flammen und Funken in 3D. Die Kamera fährt schräg
   hinter dir mit und geht bei Tempo weiter zurück. Physik und Knöpfe sind
   gleich wie in 2D, Menüs bleiben 2D. Benutzt three.js (`www/lib/`, MIT-Lizenz).
