@@ -7,11 +7,11 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 | Menü | Custom | Tuning |
 |---|---|---|
-| ![Menü](store/screenshot-1-menue.png) | ![Custom](store/screenshot-5-custom.png) | ![Tuning](store/screenshot-2-tuning.png) |
+| ![Menü](store/screenshot-1-menue.jpg) | ![Custom](store/screenshot-5-custom.jpg) | ![Tuning](store/screenshot-2-tuning.jpg) |
 
-| Stoppie | Wheelie |
-|---|---|
-| ![Stoppie](store/screenshot-3-stoppie.png) | ![Wheelie](store/screenshot-4-wheelie.png) |
+| Stoppie | Wheelie | Brücke |
+|---|---|---|
+| ![Stoppie](store/screenshot-3-stoppie.jpg) | ![Wheelie](store/screenshot-4-wheelie.jpg) | ![Brücke](store/screenshot-6-bruecke.jpg) |
 
 ## Was ist neu?
 
@@ -223,7 +223,8 @@ Vor dem **ersten** Hochladen prüfen:
 handy/
   www/index.html, www/game.js   das ganze Spiel (ohne Bibliotheken)
   android/                      Android-Projekt (Capacitor): Querformat, Vollbild
-  tools/icon.js, tools/icons.py Icon und Store-Bilder aus dem Spiel erzeugen
+  tools/icon.js, tools/icons.py Icon aus dem Spiel erzeugen
+  tools/store_bilder.js        Bilder für den Play Store aus dem Spiel erzeugen
   store/                        Icon 512 px und Screenshots für die Play Console
 ```
 

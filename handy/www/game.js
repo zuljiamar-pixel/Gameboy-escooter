@@ -3634,6 +3634,7 @@
     const back = min(1.4, v * 0.016), tx = rx + 0.5;
     const want = new T.Vector3(tx - 2.75 - back, 1.3 + min(0.3, v * 0.004) + ang * 0.35, 2.3 + back * 0.12);
     const look = new T.Vector3(tx + 1.6, 1.02 + ang * 0.5, -0.3);
+    if (G.ps > 0) { const h = 0.42 * sin(min(G.ps, 1.2)); want.y += h * 0.5; look.y += h; }     // Stoppie: höher schauen, sonst verdeckt der Balken den Kopf
     if (o.rag) {                                // Sturz: näher dran, schaut dem Fahrer nach
       const h = o.rag.p[HIP], hx = h[0] - o.rag.c, a = min(1, o.rag.t * 0.4);
       want.set(hx - 2.9 + a * 1.1, 1.15 + 0.25 * a + max(0, h[1] - 0.8) * 0.3, 2.45);
