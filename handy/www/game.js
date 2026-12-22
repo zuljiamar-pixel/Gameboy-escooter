@@ -3151,7 +3151,7 @@
     if (st === PLAY) G.look = o;                // der Sturz fängt mit genau dieser Haltung an
     if (menu && !custom && !store.owned[store.scooter]) ctx.globalAlpha = 0.6;
     o.custom = custom ? pcx / W : 0;
-    if (use3d) render3d(o, (x - RX) / PX_PER_M, (GY - y) / PX_PER_M, dt);
+    if (use3d) try { render3d(o, (x - RX) / PX_PER_M, (GY - y) / PX_PER_M, dt); } catch (e) { V3.ok = false; V3.err = String(e && e.stack || e); V3.cv.style.display = 'none'; }   // geht 3D kaputt, läuft das Spiel in 2D weiter
     else if (wreck) drawWreck(wreck, o);
     else drawRider(x, y, o);
     ctx.globalAlpha = 1;
@@ -3254,6 +3254,10 @@
     try {
       const T = THREE;
       const cv = document.createElement('canvas');
+      cv.addEventListener('webglcontextlost', e => {        // das Handy hat die Grafik im Hintergrund verworfen: in 2D weiter, die App lädt 3D neu
+        e.preventDefault(); V3.ok = false; V3.err = 'Grafik verloren'; cv.style.display = 'none'; setPause(true); saveStore(); G.toast = '3D WEG - SPIEL NEU ÖFFNEN'; G.toastT = 4;
+        if (window.Capacitor) cv.addEventListener('webglcontextrestored', () => location.reload());
+      });
       cv.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;display:none;touch-action:none;';
       canvas.parentNode.insertBefore(cv, canvas);
       const r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
@@ -3689,6 +3693,7 @@
     }
     text('MIAMI WIRD GELADEN', cx, H * 0.2, 8, '#ffffff', 1);
     const bw = W * 0.4, by = H * 0.9; ctx.fillStyle = 'rgba(0,0,0,0.45)'; rrect(cx - bw / 2 - 1, by - 1, bw + 2, 6, 3); ctx.fill(); ctx.fillStyle = '#38e0d0'; rrect(cx - bw / 2, by, max(4, bw * f), 4, 2); ctx.fill();
+    text('3D-MODELLE (CC BY 4.0): COMRADE1280, EVOLVEDUK, BAPTISTEBERARD, AITORTILLA01   FOTOS (CC0): POLY HAVEN, AMBIENTCG', cx, H * 0.972, 2.5, '#b9a6dc', 1, false);
   }
 
   function step(dt) {
@@ -3700,7 +3705,11 @@
       return;
     }
     if (store.view3d && !G.photo && (V3.ok || (!V3.tried && init3d())) && !V3.k.W3.fertig) {       // 3D-Welt lädt noch
-      if (V3.k.W3.fehler) { V3.ok = false; V3.err = V3.k.W3.fehler; } else { G.t += clamp(dt, 0, 0.1); drawLaden(V3.k.W3.anteil); keyPressed = 0; taps = []; return; }
+      if (V3.k.W3.fehler) { V3.ok = false; V3.err = V3.k.W3.fehler; } else {
+        G.t += clamp(dt, 0, 0.1); keyPressed = 0; taps = [];
+        if (V3.k.W3.probe) draw(0.001);                 // alles geladen: verdeckt vorzeichnen, damit es danach nicht ruckelt
+        if (V3.ok) { drawLaden(V3.k.W3.anteil); return; }
+      }
     }
     G.frames++;
     G.fpsT += dt;

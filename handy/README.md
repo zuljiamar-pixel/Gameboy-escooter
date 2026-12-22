@@ -15,19 +15,25 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
 ## Was ist neu?
 
-* **3D-Welt** (`www/welt.js`; Schalter ANSICHT 3D / 2D im Menü):
-  * **Gegenden**, die alle 600 m wechseln: Stadt, Landstraße, Dorf, See, Wald.
-    Der Start ist jedes Mal woanders. Stadt mit Altbauten, Loft-, Büro- und
-    Wohnhäusern und Hochhäusern; Dorf mit Fachwerk, Chalets, Scheunen, Kirche.
-    Dazu Felder, Kühe, Windräder, Segelboote, Leitplanken, Ortsschilder, Verkehr.
-    Der Verkehr ist nur Kulisse, man kann nicht hineinfahren.
-  * **Himmel und Sonne**: Wolken ziehen, die Sonne wandert zwischen tiefem
-    Abendlicht und Mittag, dazu Schatten, Dunst, Lichtstrahlen, Linsenflecken,
-    Schneeberge am Horizont.
-  * **Kamera** hinter dem Scooter, kippt in Kurven mit, Fahrt-Unschärfe bei Tempo.
-    Die Kurven sind nur Optik: gelenkt wird nicht.
-  * **Automatische Qualität**: unter 34 Bildern pro Sekunde wird die Grafik in
-    zwei Stufen einfacher.
+* **3D-Welt mit echten Fotos** (`www/welt.js`, `www/miami.js`; Schalter ANSICHT
+  3D / 2D im Menü). Wände, Straße, Sand, Pflanzen, Himmel und Autos haben
+  Foto-Texturen, das Licht kommt vom echten Himmels-Foto:
+  * **Fünf Gegenden im Miami-Stil**, eine Runde ist 4,6 km lang: Strand mit
+    Art-déco-Hotels und Neon, Innenstadt am Abend mit nasser Straße, Brücke über
+    türkises Wasser, Villen mit Palmen, Sumpf im Gegenlicht. Der Start ist immer
+    am Strand, aber jedes Mal woanders. Verkehr, Boote, Möwen und Bahn sind nur
+    Kulisse, man kann nicht hineinfahren.
+  * **Licht**: Schatten, Spiegelungen auf der nassen Straße, Zimmer hinter den
+    Fenstern, Dunst, Lichtstrahlen, Fahrt-Unschärfe bei Tempo. Im Startbildschirm
+    ist der Hintergrund leicht unscharf wie bei einer Kamera.
+  * **Kamera** hinter dem Scooter, kippt in Kurven mit. Die Kurven sind nur
+    Optik: gelenkt wird nicht.
+  * **Laden**: Beim ersten Bild werden die Fotos ausgepackt (Balken „MIAMI WIRD
+    GELADEN"). Dabei misst das Spiel, wie schnell das Handy ist, und wählt die
+    Grafik (sechs Stufen). Unter 33 Bildern pro Sekunde geht es eine Stufe
+    hinunter. Geht 3D auf einem Handy nicht, läuft das Spiel in 2D.
+  * Die Foto-Dateien `www/foto_*.js` sind erzeugt (`tools/foto_*.py`). Quellen
+    und Lizenzen stehen unten bei „Fotos und Modelle".
   * **Fahrer** (`www/figur.js`): Hoodie und Jeans biegen sich mit einem Skelett
     mit, dazu Gesicht (blinzelt), Hände mit Fingern, Turnschuhe, Rucksack und
     drei Helme. Farben und Muster kommen aus CUSTOM. Die Netze in
@@ -229,3 +235,26 @@ cd android && ./gradlew assembleDebug      # braucht Android SDK + Java 21
 ```
 
 Die Einstellungen (Physik, Preise, Tuning) stehen ganz oben in `www/game.js`.
+
+## Fotos und Modelle
+
+Diese Namen müssen genannt werden (Lizenz CC BY 4.0,
+<https://creativecommons.org/licenses/by/4.0/>). Sie stehen auch klein auf dem
+Lade-Bild. Alle Modelle wurden für das Spiel verkleinert und umgefärbt.
+
+| Modell | Von |
+| --- | --- |
+| [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5) | comrade1280 |
+| [Generic civil service vehicles pack](https://sketchfab.com/3d-models/8ff2a13f30914932a70c7950cfa58465) | comrade1280 |
+| [Coconut Palm](https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3) | evolveduk |
+| [Date Palm](https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f) | evolveduk |
+| [Mediteranean Palm](https://sketchfab.com/3d-models/8faa75286efe4c209ec2c6ee74c678a9) | BaptisteBerard |
+| [Hi rise apartment building](https://sketchfab.com/3d-models/f8c0a550cd1e441f85b46caeba6632f3) | aitortilla01 |
+| [Low rise wall to wall office building](https://sketchfab.com/3d-models/dcf171dca9174000a0fa8d44660253d0) | aitortilla01 |
+| [Mid rise wall to wall office building](https://sketchfab.com/3d-models/4d2c3f3450ef4e849056b88b49873ce2) | aitortilla01 |
+
+Alles andere ist frei (CC0): Himmel, Pflanzen, Straßen-Sachen und viele
+Oberflächen von [Poly Haven](https://polyhaven.com), der Rest der Oberflächen von
+[ambientCG](https://ambientcg.com). Die Neon-Schriften benutzen Tilt Neon,
+Yellowtail, Pacifico, Limelight, Monoton, Righteous und Bebas Neue (SIL Open Font
+License). Hotel- und Firmennamen im Spiel sind erfunden.

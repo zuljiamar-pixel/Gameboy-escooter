@@ -85,7 +85,7 @@ window.makeWelt = function (T, r, scene) {
   SC.worldpos_vertex = SC.shadowmap_pars_vertex = SC.shadowmap_vertex = SC.shadowmap_pars_fragment = SC.shadowmask_pars_fragment = '';
   SC.fog_pars_vertex = SC.fog_pars_fragment = '';
   SC.fog_vertex = '#ifndef WP_DA\n vWP = cameraPosition + (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz;\n#endif';
-  SC.fog_fragment = '#ifdef USE_FOG\n { vec3 fq = vWP - cameraPosition; gl_FragColor.rgb = mix(gl_FragColor.rgb, dunstF(normalize(fq)), dunstA(fq)); }\n#endif';
+  SC.fog_fragment = '#ifdef USE_FOG\n { vec3 fq = vWP - cameraPosition; if (dot(fq, fq) > 1e-6) gl_FragColor.rgb = mix(gl_FragColor.rgb, dunstF(normalize(fq)), dunstA(fq)); }\n#endif';
   SC.welt_licht = `
     vec3 shE(vec3 n) { return max(uSH[0] * 0.282095 + uSH[1] * (0.488603 * n.y) + uSH[2] * (0.488603 * n.z) + uSH[3] * (0.488603 * n.x) + uSH[4] * (1.092548 * n.x * n.y) + uSH[5] * (1.092548 * n.y * n.z)
       + uSH[6] * (0.315392 * (3.0 * n.z * n.z - 1.0)) + uSH[7] * (1.092548 * n.x * n.z) + uSH[8] * (0.546274 * (n.x * n.x - n.y * n.y)), vec3(0.0)); }           // weiches Himmelslicht
@@ -151,7 +151,7 @@ window.makeWelt = function (T, r, scene) {
   scene.fog = new T.Fog(0xffffff, 1, 1000);        // schaltet nur den Dunst oben ein
 
   // ---------------- Bilder laden (stecken als Text in den foto_*.js-Dateien) ----------------
-  const schwach = (navigator.deviceMemory || 4) < 4, aniso = r.extensions.get('EXT_texture_filter_anisotropic'), anisoN = aniso ? min(schwach ? 4 : 8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
+  const schwach = (navigator.deviceMemory || 8) <= 4, aniso = r.extensions.get('EXT_texture_filter_anisotropic'), anisoN = aniso ? min(schwach ? 4 : 8, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 1;
   let getan = 0, soll = 100, fertig = false, fehler = null;
   const zahlen = s => { const b = atob(s), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; };
   const flaeche2d = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c.getContext('2d', { willReadFrequently: true }); };
@@ -339,7 +339,7 @@ window.makeWelt = function (T, r, scene) {
         vec3 s = vec3(0.0); float w = 0.0; for (int i = 0; i < 9; i++) { vec2 u = vUv + v * ((float(i) + no) / 9.0 - 0.5); float zs = lz(u); float k = zs < z * 0.62 && z > 1.4 ? 0.0 : 1.0; s += min(texture2D(t, u).rgb, vec3(24.0)) * k; w += k; }
         gl_FragColor = vec4(s / max(w, 1.0), smoothstep(uPx.y * 0.8, uPx.y * 3.0, l) * step(0.5, w)); }`, Object.assign({}, tiefe, { t: tex(), uMo: { value: new T.Vector4() }, uKi: { value: new T.Vector3() } }));
   // Leuchten (Bloom), Sonnenstrahlen
-  const P1 = pass(`uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3(0.0); float n = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0); vec3 s = min(texture2D(t, vUv + o * px).rgb, vec3(40.0)); float l = max(s.r, max(s.g, s.b)), w = 1.0 / (1.0 + l * 0.25); c += s * w; n += w; } gl_FragColor = vec4(c / n, 1.0); }`, { t: tex(), px: V2() });
+  const P1 = pass(`uniform sampler2D t; uniform vec2 px; void main() { vec3 c = vec3(0.0); float n = 0.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, (i == 0 || i == 2) ? -1.0 : 1.0); vec3 s = min(texture2D(t, vUv + o * px).rgb, vec3(40.0)); if (!(s.r + s.g + s.b < 200.0)) s = vec3(0.0); float l = max(s.r, max(s.g, s.b)), w = 1.0 / (1.0 + l * 0.25); c += s * w; n += w; } gl_FragColor = vec4(c / n, 1.0); }`, { t: tex(), px: V2() });
   const P2 = pass(`uniform sampler2D t; uniform vec2 px; void main() { vec3 c = texture2D(t, vUv).rgb * 4.0; c += texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb; gl_FragColor = vec4(c / 8.0, 1.0); }`, { t: tex(), px: V2() });
   const P3 = pass(`uniform sampler2D t, b; uniform vec2 px; void main() { vec3 c = texture2D(t, vUv + vec2(px.x * 2.0, 0.0)).rgb + texture2D(t, vUv - vec2(px.x * 2.0, 0.0)).rgb + texture2D(t, vUv + vec2(0.0, px.y * 2.0)).rgb + texture2D(t, vUv - vec2(0.0, px.y * 2.0)).rgb; c += 2.0 * (texture2D(t, vUv + px).rgb + texture2D(t, vUv - px).rgb + texture2D(t, vUv + vec2(px.x, -px.y)).rgb + texture2D(t, vUv + vec2(-px.x, px.y)).rgb); gl_FragColor = vec4(mix(texture2D(b, vUv).rgb, c / 12.0, 0.62), 1.0); }`, { t: tex(), b: tex(), px: V2() });
   const PR = pass(TIEF + 'uniform sampler2D t; void main() { gl_FragColor = vec4(lz(vUv) > 1500.0 ? min(texture2D(t, vUv).rgb, vec3(9.0)) : vec3(0.0), 1.0); }', Object.assign({}, tiefe, { t: tex() }));
@@ -369,9 +369,10 @@ window.makeWelt = function (T, r, scene) {
       gl_FragColor = vec4(c, 1.0); }`, { t: tex(), b: tex(), g: tex(), tA: tex(), tS: tex(), tM: tex(), sun: V2(), px2: V2(), vis: { value: 0 }, ev: { value: 1 }, asp: { value: 2 }, sp: { value: 0 }, tm: { value: 0 }, sat: { value: 1.1 }, an: { value: { x: 0, y: 0, z: 0 } }, sc: { value: U.uSunC }, g1: { value: { x: 0, y: 0, z: 0 } }, g2: { value: { x: 0, y: 0, z: 0 } } });
   let main = null, D = [], alle = [], RA = null, RB = null, RS = null, RM = null, ray = [], VW = 1, VH = 1, q = 2, fein = 1, stufe = 5;
   const opt = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, format: T.RGBAFormat, type: T.HalfFloatType, generateMipmaps: false }, ohne = Object.assign({ depthBuffer: false }, opt);
+  let klein = true; const mess = [];
   function resize(w, h) {
     VW = w; VH = h;
-    const pr = min(window.devicePixelRatio || 1, [0.85, 1.2, 1.6][q]) * fein * (w * h > 1.3e6 ? 0.8 : 1), pw = max(8, floor(w * pr)), ph = max(8, floor(h * pr));
+    const pr = klein ? 0.12 : min(window.devicePixelRatio || 1, [0.85, 1.2, 1.6][q]) * fein * (w * h > 1.3e6 ? 0.8 : 1), pw = max(8, floor(w * pr)), ph = max(8, floor(h * pr));
     r.setPixelRatio(1); r.setSize(pw, ph, false);
     for (const t of alle) { if (t.depthTexture) t.depthTexture.dispose(); t.dispose(); }
     const o = Object.assign({ depthTexture: new T.DepthTexture(pw, ph, T.UnsignedIntType) }, opt), neu = (a, b, k) => { const t = new T.WebGLRenderTarget(max(2, a), max(2, b), k || ohne); alle.push(t); return t; }; alle = [];
@@ -383,11 +384,28 @@ window.makeWelt = function (T, r, scene) {
   }
   function draw(m, to) { qM.material = m; r.setRenderTarget(to); r.render(qS, qC); }
   const sv = new T.Vector3(), film = { ev: 1, sat: 1.1, dof: 0, fokus: 4, shut: 0 };
-  function render(cam, speed) {
+  // Vorwärmen: hinter dem Lade-Bild kommen pro Bild nur zwei Materialien neu dazu, so steht das Handy nie lange still
+  let warm = false, schritt = 0, warmA = 0;
+  function teil() {
+    const S = new Map(), Z = [], bis = schritt * 2 + 2; let i = 0; scene.traverse(o => { if (!o.material) return; const k = o.isSprite ? 1 : o.material, A = S.get(k); if (A) A.push(o); else S.set(k, [o]); });
+    for (const A of S.values()) { const j = i++; if (j >= bis) { for (const o of A) if (o.visible) { Z.push([o, true, o.frustumCulled]); o.visible = false; } } else if (j >= bis - 2 && !A.some(o => o.visible)) { const o = A[0]; Z.push([o, false, o.frustumCulled]); o.visible = true; o.frustumCulled = false; } }
+    const N = Math.ceil(S.size / 2); warmA = min(1, ++schritt / (N + 2));
+    return () => { for (const [o, v, f] of Z) { o.visible = v; o.frustumCulled = f; } };
+  }
+  function render(cam) {
     if (!fertig) return;
+    if (!warm) {
+      if (warmA < 1) { messen(cam); if (warmA >= 1) { klein = false; resize(VW, VH); } return; }       // Häppchen: winziges Bild, aber jedes wirklich fertig gemalt
+      const t = messen(cam); mess.push(t); if (mess.length < 3 || (mess.length < 5 && t < 400)) return;     // alles übersetzt: messen, wie schnell das Handy ein ganzes Bild malt
+      const m = mess.slice(2).sort((a, b) => a - b)[mess.length > 4 ? 1 : 0], s = [22, 30, 42, 60, 85].findIndex(g => m < g); warm = true; setStufe(s < 0 ? 0 : 5 - s); return;
+    }
+    bildMalen(cam);
+  }
+  function bildMalen(cam) {
+    const kalt = !warm, zurueck = kalt && warmA < 1 ? teil() : null;
     const E = cam.projectionMatrix.elements; vD.set(U.uSunD.x, U.uSunD.y, U.uSunD.z).transformDirection(cam.matrixWorldInverse); U.uSunV.x = vD.x; U.uSunV.y = vD.y; U.uSunV.z = vD.z;
     r.setRenderTarget(main); r.render(scene, cam);
-    for (const o of versteckt) o.visible = true; versteckt.length = 0;
+    for (const o of versteckt) o.visible = true; versteckt.length = 0; if (zurueck) zurueck();
     tiefe.tD.value = main.depthTexture; tiefe.uP.value.set(E[0], E[5], E[8], E[9]); tiefe.uNF.value.set(cam.near, cam.far); tiefe.uVM.value.copy(cam.matrixWorldInverse); tiefe.uVI.value.copy(cam.matrixWorld); tiefe.uPx.value.set(1 / main.width, 1 / main.height);
     const f = PF.uniforms, an = f.an.value; an.x = q ? 1 : 0; an.y = q > 1 && U.uFx.w > 0.02 ? 1 : 0; an.z = q && (film.dof > 0 || film.shut > 0.04) ? 1 : 0;
     if (an.x) { draw(PA, RA); PB.uniforms.t.value = RA.texture; PB.uniforms.px.value.set(1 / RA.width, 1 / RA.height); draw(PB, RB); f.tA.value = RB.texture; }
@@ -399,7 +417,7 @@ window.makeWelt = function (T, r, scene) {
     for (let i = 4; i >= 0; i--) { P3.uniforms.t.value = last.texture; P3.uniforms.b.value = D[i].texture; P3.uniforms.px.value.set(0.5 / last.width, 0.5 / last.height); draw(P3, D.up[i]); last = D.up[i]; }
     // Sonne auf dem Bildschirm?
     sv.set(U.uSunD.x, U.uSunD.y, U.uSunD.z).multiplyScalar(100).add(cam.position); const front = sv.clone().applyMatrix4(cam.matrixWorldInverse).z < 0; sv.project(cam);
-    const sx = sv.x * 0.5 + 0.5, sy = sv.y * 0.5 + 0.5, vis = front && himU.uSonne.value.y > 0 ? smooth(0.4, 0, max(0, -sx, sx - 1, -sy, sy - 1)) : 0;
+    const sx = sv.x * 0.5 + 0.5, sy = sv.y * 0.5 + 0.5, vis = front && himU.uSonne.value.y > 0 ? smooth(0.4, 0, max(0, -sx, sx - 1, -sy, sy - 1)) : kalt ? 0.01 : 0;
     f.sun.value.set(sx, sy); f.vis.value = q ? vis : 0;
     if (vis > 0 && q) { PR.uniforms.t.value = D[0].texture; draw(PR, ray[0]); P4.uniforms.s.value.set(sx, sy); P4.uniforms.t.value = ray[0].texture; P4.uniforms.len.value = 0.8; draw(P4, ray[1]); P4.uniforms.t.value = ray[1].texture; P4.uniforms.len.value = 0.12; draw(P4, ray[2]); }
     f.g.value = ray[2].texture; f.t.value = main.texture; f.b.value = last.texture; f.ev.value = film.ev; f.sat.value = film.sat; f.tm.value = floor(U.uFx.y * 30) % 97;
@@ -407,7 +425,15 @@ window.makeWelt = function (T, r, scene) {
   }
 
   // ---------------- Qualität: läuft das Handy zu langsam, wird das Bild Schritt für Schritt einfacher ----------------
-  let slowT = 0, slowN = 0, slowK = 0, auto = true;             // erst nach 2 langsamen Messungen hintereinander
+  // Qualität passt sich an: beim Laden gemessen, danach alle 2 Sekunden geprüft (Stufe 0 ... 5)
+  let slowT = 0, slowN = 0, slowK = 0, gutK = 0, deckel = 5, vorher = 0, auto = true;
+  function tempo(dt) {
+    slowT += dt; slowN++; if (slowT < 2) return; const f = slowN / slowT, a = vorher; slowT = slowN = vorher = 0;
+    if (a > 26 && f < a * 1.07) { setStufe(stufe + 1); auto = false; return; }                     // weniger Grafik bringt nichts: das Handy begrenzt selber (Stromsparen)
+    if (f < 33) { gutK = 0; slowK += f < 22 ? 2 : 1; if (slowK > 1 && stufe > 0) { vorher = f; deckel = stufe - 1; setStufe(deckel); slowK = 0; } }
+    else { slowK = 0; gutK = f > 55 ? gutK + 1 : 0; if (gutK > 3 && stufe < deckel) { setStufe(stufe + 1); gutK = 0; } }
+  }
+  const px1 = new Uint8Array(4), messen = cam => { const t = performance.now(); bildMalen(cam); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px1); return performance.now() - t; };
   function setStufe(n) {
     stufe = clamp(n, 0, 5); q = stufe >> 1; fein = stufe & 1 ? 1 : 0.8; U.uOrg.w = q; halb = [[7, 36], [8, 45], [8.5, 55]][q];
     schattenKarten([1024, 1536, 2048][q], [1024, 1536, 2048][q]); resize(VW, VH);
@@ -747,14 +773,14 @@ window.makeWelt = function (T, r, scene) {
   let lastC = null, lastM = null, fest = null;
   function update(dm, dt, rx, time, menu, cam, v) {
     if (!fertig) return;
-    if (auto && dt < 0.25) { slowT += dt; slowN++; if (slowT > 2) { const f = slowN / slowT; slowK = f < 33 ? slowK + (f < 22 ? 2 : 1) : 0; if (slowK > 1 && stufe > 0) { setStufe(stufe - 1); slowK = 0; } slowT = 0; slowN = 0; } }
+    if (auto && warm && dt < 0.25) tempo(dt);
     U.uFx.y = time; U.uOrg.x = mod(dm, 120); U.uLamp.y = mod(dm, U.uLamp.x);
     const ph = (k, x) => (k * x) % (2 * PI); U.uBend.x = 1.5e-4 * sin(ph(0.0037, dm)) + 0.6e-4 * sin(ph(0.0091, dm)); U.uBend.y = 1.6e-5 * sin(ph(0.0052, dm) + 1) - 0.8e-5;                                                                    // Kurven und Kuppen
     const c = floor(dm / 10); if (c !== lastC || menu !== lastM) { lastC = c; lastM = menu; org = c * 10; G.uIns.value = org % 9000; X0 = menu ? -130 : -16; netzeNeu(); MI.fuellen(org, X0); for (const k in pools) pools[k].ende(); }
     welt.position.x = org - dm; MI.bewegt(dm, dt, time, menu, rx);
-    const [a, b, k, dann] = MI.gegend(dm); lichtSetzen(MI.LICHT[a], MI.LICHT[b], fest === null ? k : fest); for (const n of [a, b, dann]) if (n && !HB[MI.LICHT[n].himmel]) himmelBild(MI.LICHT[n].himmel);
+    const [a, b, k, dann] = MI.gegend(dm); lichtSetzen(MI.LICHT[a], MI.LICHT[b], fest === null ? k : fest); const hn = [a, b, dann].filter(n => n).map(n => MI.LICHT[n].himmel); for (const n of hn) if (!HB[n]) himmelBild(n); for (const n in HB) if (HB[n] !== 1 && !hn.includes(n)) { HB[n].dispose(); delete HB[n]; }                 // alte Himmel wieder freigeben
     schattenRichten(dm, rx, menu);
-    film.dof = menu ? 0.115 : 0; film.fokus = cam ? Math.hypot(cam.position.x - rx - 0.55, cam.position.y - 0.9, cam.position.z) : 4; film.shut = menu ? 0 : (v || 0) * 0.0105; PM.uniforms.uKi.value.set(rx, 0, 0);
+    film.dof = menu ? 0.05 : 0; film.fokus = cam ? Math.hypot(cam.position.x - rx - 0.55, cam.position.y - 0.9, cam.position.z) : 4; film.shut = menu ? 0 : (v || 0) * 0.0105; PM.uniforms.uKi.value.set(rx, 0, 0);
   }
 
   // ---------------- alles laden (im Hintergrund, das Spiel zeigt so lange einen Balken) ----------------
@@ -772,9 +798,9 @@ window.makeWelt = function (T, r, scene) {
     MI = window.makeMiami(E); L.push(() => himmelBild(startOrt)); soll = L.length + 5 + MI.bauen.length; await reihe(L, 6); for (const f of ende) { f(); await pause(); }
     const mo = modelle(); for (const k in mo) { mo[k].forEach((g, i) => { const n = g.attributes.position.count; g.setAttribute('aC', new T.BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true)); g.setAttribute('aS', new T.BufferAttribute(new Uint8Array(n * 4), 4)); M[k + ['', 'l', 'll'][i]] = { g: { A: g }, mass: g.mass }; }); M[k].lod = mo[k].length > 2 ? [16, 60] : [30]; } getan += 5; await pause();
     for (const f of MI.bauen) { f(); getan++; await pause(); }
-    F.flaechen = F.modelle = F.innen = null; setQ(2); fertig = true;
+    F.flaechen = F.modelle = F.innen = null; if (window.__schnell) { warm = true; klein = false; } setQ(2); fertig = true;      // __schnell: nur für die Tests
   }
   const E = { T, r, scene, welt, scene2: frei, M, Bau, model, put, Pool, pools, C, hash, mod, mix, clamp, smooth, U, MAT, PFN, FLN, FA: Object.fromEntries(F.flaechen.fa.map((q, i) => [q.n, [i, q.w, q.h]])), F, WY };
   return { update, render, resize(w, h) { VW = w; VH = h; if (fertig) resize(w, h); }, setQ(n) { if (fertig) setQ(n); }, laden(ort) { laden(ort || 'strand').catch(e => { fehler = String(e && e.stack || e); }); }, U, E, MAT, noiT, SPIEGEL: 1,
-    get fertig() { return fertig; }, get fehler() { return fehler; }, get bereit() { return fertig && !!himU.uA.value && Object.values(HB).every(h => h !== 1); }, get anteil() { return min(1, getan / soll); }, get q() { return q; }, get stufe() { return stufe; }, set auto(v) { auto = v; }, get auto() { return auto; }, get film() { return film; }, set mischung(v) { fest = v; }, get tris() { return r.info.render; } };
+    get fertig() { return fertig && warm; }, get probe() { return fertig && !warm; }, get fehler() { return fehler; }, get bereit() { return fertig && warm && !!himU.uA.value && Object.values(HB).every(h => h !== 1); }, get anteil() { return min(1, getan / soll) * 0.75 + warmA * 0.25; }, get q() { return q; }, get stufe() { return stufe; }, get mess() { return mess; }, set auto(v) { auto = v; }, get auto() { return auto; }, get film() { return film; }, set mischung(v) { fest = v; }, get tris() { return r.info.render; } };
 };
