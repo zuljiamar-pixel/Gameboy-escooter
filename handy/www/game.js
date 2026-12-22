@@ -88,7 +88,22 @@
       label: 'THUNDER', bot: -3.3, tail: [-4.6, 5.4], lamp: [25.6, 12.6] },
     { id: 'dx', pack: [3, 20, 8], motor: [3, 1, 1, 0], cells: 240, kg: 82, wheel: 0.165, mu: 1.0, name: 'DUALTRON X LIMITED', kmh: 125, accel: 10.5, dual: true, price: 7990, gain: 12, cost: 2.5, r: 6.6, wb: 30, dy: 1.5, color: 11,
       label: 'DUALTRON', bot: -4.0, tail: [-2.9, 7.9], lamp: [26.9, 13.7] },
+    // ---- E-BIKES: Form und Sitzposition stehen in ebike.js (echte Maße). limit = so schnell fährt es ab Werk
+    // (Tempo-Sperre wie beim echten Bike), kmh = offen. gear / volt = km/h pro Stufe Ritzel / Akku,
+    // sperre = so macht man es auf [Name, was es bringt, Preis], akku = Name vom stärkeren Akku, pedal = man muss treten
+    { id: 'levo', pack: [2, 10, 5], motor: [0, 1, 1, 0], cells: 70, kg: 24, wheel: 0.368, mu: 1.0, name: 'SPECIALIZED TURBO LEVO', limit: 25, kmh: 55, accel: 4.8, dual: false, price: 5499, gain: 3, gear: 3, volt: 3, cost: 0.6, color: 3,
+      pedal: true, akku: '48V-AKKU', sperre: ['TUNING-CHIP', '25ER-SPERRE WEG: BIS 55 KM/H', 190], fach: 'INS UNTERROHR' },
+    { id: 's73', pack: [2, 13, 4], motor: [1, 1, 1, 0], cells: 90, kg: 37, wheel: 0.305, mu: 0.95, name: 'SUPER73-RX', limit: 25, kmh: 50, accel: 5.0, dual: false, price: 3495, gain: 4, gear: 3, volt: 3, cost: 0.7, color: 1,
+      sitzfarbe: 0x4a2e1c, akku: '60V-AKKU', sperre: ['OFF-ROAD-MODUS', 'IN DER APP FREISCHALTEN: BIS 50 KM/H', 20], fach: 'IN DEN TANK' },
+    { id: 'lbx', pack: [2, 16, 8], motor: [3, 1, 2, 0], cells: 200, kg: 57, wheel: 0.31, mu: 1.0, name: 'SUR-RON LIGHT BEE X', limit: 45, kmh: 75, accel: 6.8, dual: false, price: 4690, gain: 5, gear: 5, volt: 6, cost: 1, color: 4,
+      akku: '72V-AKKU', sperre: ['DROSSEL-KABEL', '45ER-SPERRE WEG: BIS 75 KM/H', 10], fach: 'IN DEN RAHMEN' },
+    { id: 'mx4', pack: [2, 16, 9], motor: [4, 1, 1, 0], cells: 220, kg: 66, wheel: 0.315, mu: 1.0, name: 'TALARIA STING R MX4', limit: 45, kmh: 85, accel: 7.8, dual: false, price: 5190, gain: 5, gear: 5, volt: 6, cost: 1.1, color: 12,
+      akku: '72V-AKKU', sperre: ['DROSSEL-STECKER', '45ER-SPERRE WEG: BIS 85 KM/H', 10], fach: 'IN DEN RAHMEN' },
+    { id: 'ub', pack: [2, 20, 11], motor: [4, 1, 2, 2], cells: 320, kg: 85, wheel: 0.335, mu: 1.05, name: 'SUR-RON ULTRA BEE', kmh: 90, accel: 8.8, dual: false, price: 6499, gain: 6, gear: 5, volt: 7, cost: 1.4, color: 10,
+      akku: '88V-AKKU', sperre: ['TEMPO-SPERRE', 'HAT KEINE: AB WERK OFFEN', 0], fach: 'IN DEN RAHMEN' },
   ];
+  const EB = window.EBIKE;
+  for (const s of SCOOTERS) if (EB.RIG[s.id]) { Object.assign(s, EB.mass(s.id)); s.cg = [EB.RIG[s.id].sitz[0] + 0.08, EB.RIG[s.id].sitz[1] + 0.20]; }     // cg = Schwerpunkt vom sitzenden Fahrer (m)
   const PARTS = [
     { name: 'MOTOR', info: g => '+' + g + ' KM/H' },
     { name: 'CONTROLLER', info: () => '+2 KM/H, MEHR ANZUG' },
@@ -96,8 +111,22 @@
     { name: 'REIFEN', info: () => '+2 KM/H, BREMST BESSER' },
     { name: 'DUAL MOTOR', max: 1, info: () => '+5 KM/H, VIEL MEHR ANZUG' },
     { name: 'SOFTWARE HACK', max: Infinity, info: () => '' },     // kein Limit: jeder Hack gibt mehr
+    { name: 'TEMPO-SPERRE', max: 1, info: () => '' },             // nur E-Bikes: Sperre ab Werk aufmachen
+    { name: 'RITZEL', info: () => '' },                           // nur E-Bikes: längere Übersetzung
   ];
   const HACK = 5;                         // Nummer vom Software-Hack in PARTS
+  const CHIP = 6, RITZEL = 7;
+  // Tuning wie bei echten E-Bikes: diese Teile stehen im Tuning-Fenster, [Name, was es bringt, Preise]
+  const BIKE_LISTE = [CHIP, RITZEL, 1, 2, 0, 3, HACK];
+  const BIKE_TEILE = {
+    [RITZEL]: s => [s.pedal ? 'KETTENBLATT' : 'RITZEL', '+' + s.gear + ' KM/H, ABER WENIGER ZUG UNTEN', [60, 90, 130]],
+    1: () => ['CONTROLLER', 'MEHR AMPERE: VIEL MEHR ANZUG, +2 KM/H', [250, 500, 900]],
+    2: s => [s.akku, 'MEHR VOLT: +' + s.volt + ' KM/H, BOOST STÄRKER', [400, 800, 1500]],
+    0: s => ['MOTOR', 'STÄRKERER MOTOR: +' + s.gain + ' KM/H, MEHR ZUG', [300, 600, 1200]],
+    3: () => ['REIFEN + BREMSEN', 'MEHR GRIP, BREMST BESSER (AB STUFE 2 SLICKS)', [90, 160, 260]],
+  };
+  const teileVon = i => (SCOOTERS[i].bike ? BIKE_LISTE : [0, 1, 2, 3, 4, HACK]);
+  const BIKE_AN = '#8a4fd6';
   // WERKSTATT: Akku aus Zellen bauen, Motor selbst zusammenstellen
   // Zellen: [Name, Kapazität Ah, Dauerstrom A, Gewicht g, Preis pro Zelle, Farbe]
   const CELLS = [['18650 BILLIG', 2.0, 5, 45, 2, '#8a909c'], ['18650', 3.0, 10, 46, 4, '#2f7de1'],
@@ -174,6 +203,8 @@
   const WOBBLE = [0.0, 0.7, 1.6];         // so stark schwankt es dabei
   const RATE = [0, 1, 3, 1, 4, 8];        // Trick-Punkte pro Meter (Arme 0-2, +3 für Knie)
   const NAMES = ['', 'EINHÄNDER', 'NO-HANDER', 'KNIE-TRICK', 'KNIE-EINHÄNDER', 'KNIE-NO-HANDER'];
+  const NAMES_B = ['', 'EINHÄNDER', 'NO-HANDER', 'STEHEND', 'STEHEND-EINHÄNDER', 'STEHEND-NO-HANDER'];     // auf dem E-Bike steht man auf
+  const trick = k => (model().bike ? NAMES_B : NAMES)[k];
   const LEG_REACH = 18.5;                 // so lang ist das freie Bein
   const BTN_B = 1, BTN_A = 2, BTN_START = 4, BTN_RIGHT = 16, BTN_DOWN = 32, BTN_UP = 64, BTN_LEFT = 128;
   const BTN_STOP = 256;                   // Stoppie
@@ -264,8 +295,11 @@
 
   // So fährt der gewählte Scooter (ohne Tuning = genau die Werte von oben)
   const car = { vmax: VMAX0, kmh: MAX_KMH, accel: ACCEL, power: POWER, boost: BOOST_ACCEL, brake: BRAKE };
-  function topSpeed(i) {
-    const t = store.tune[i];
+  // Tempo-Sperre ab Werk (nur E-Bikes): weg mit dem Chip oder mit dem ersten Software-Hack
+  const sperre = i => (SCOOTERS[i].limit && !store.tune[i][CHIP] && !store.tune[i][HACK] ? SCOOTERS[i].limit : Infinity);
+  function topSpeed(i, offen) {
+    const t = store.tune[i], s = SCOOTERS[i];
+    if (s.bike) return min(offen ? Infinity : sperre(i), s.kmh + s.gain * t[0] + s.gear * t[RITZEL] + 2 * t[1] + s.volt * t[2] + t[3] + 12 * t[HACK]);
     return SCOOTERS[i].kmh + SCOOTERS[i].gain * t[0] + 2 * (t[1] + t[2] + t[3]) +
       (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + 12 * t[HACK];
   }
@@ -309,6 +343,7 @@
   function modeButtons(x, y, inert) {
     // zwei kleine Schalter wie am Display vom Scooter: Fahrmodus und Dual-Motor
     const md = MODES[store.mode], hasDual = store.tune[store.scooter][DUAL] > 0;
+    if (model().bike) { if (button(x, y, 36.5, 8, md[0], { inert, size: 3.8, color: md[3] })) cycleMode(); return; }     // E-Bikes haben nur einen Motor
     if (button(x, y, 19, 8, md[0], { inert, size: 3.6, color: md[3] })) cycleMode();
     if (button(x + 20.5, y, 16, 8, hasDual ? (store.dualOff[store.scooter] ? '1 MOT' : '2 MOT') : '1 MOT',
       { inert, size: 3.4, color: hasDual && !store.dualOff[store.scooter] ? '#8a4fd6' : '#4a4f63' })) toggleDual();
@@ -344,12 +379,12 @@
   function applyTuning() {
     const t = store.tune[store.scooter], mdl = SCOOTERS[store.scooter];
     const ws = wsFactors(store.scooter, packOf(store.scooter), motorOf(store.scooter));   // Werkstatt
-    const base = topSpeed(store.scooter), m0 = RIDER_KG + mdl.kg;
+    const base = topSpeed(store.scooter, true), m0 = RIDER_KG + mdl.kg;
     car.kmh = Math.round(base * ws.spd);
     car.vmax = car.kmh / 3.6;
     const k = base / MAX_KMH;
     car.power = POWER * k * k * k * (t[DUAL] ? DUAL_POWER : 1) * ws.pow;   // genug Kraft für das Tempo
-    car.accel = (mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0)) * ws.force * m0 / (m0 + ws.dm);
+    car.accel = (mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0) + (mdl.bike ? 0.5 * t[0] + 0.2 * t[1] - 0.25 * t[RITZEL] : 0)) * ws.force * m0 / (m0 + ws.dm);
     car.wh = ws.wh;
     car.boost = BOOST_ACCEL + 2.0 * t[2];
     car.brake = BRAKE + 1.0 * t[3];
@@ -361,6 +396,7 @@
     car.boost = BOOST_ACCEL * (single ? SINGLE : 1) + 2.0 * t[2];
     car.vmax *= md[2];
     car.kmh = Math.round(car.kmh * md[2]);
+    if (car.kmh > sperre(store.scooter)) { car.kmh = sperre(store.scooter); car.vmax = car.kmh / 3.6; }     // E-Bike noch gesperrt: Motor hört auf zu schieben
     // ARCADE: der Motor ist immer mindestens so stark, dass er das Spitzentempo knapp schafft
     // (auch nach Umbau, Hack oder mit nur einem Motor). Serie bleibt genau wie code.py.
     const va = car.vmax, needA = 1.06 * (ROLL + AERO * va * va);
@@ -369,7 +405,7 @@
     car.cells = packOf(store.scooter)[1];
     // --- für die realistische Physik (echte Einheiten: kg, m, N, W) ---
     car.m = m0 + ws.dm;                                   // Fahrer + Scooter (+ Umbau)
-    car.L = mdl.wb / PX_PER_M;                            // Radstand (m)
+    car.L = mdl.L || mdl.wb / PX_PER_M;                        // Radstand (m)
     car.rw = mdl.wheel;
     car.mu = mdl.mu + 0.05 * t[3];                        // Reifen-Tuning = mehr Grip
     car.dual = t[DUAL] > 0 && !single;
@@ -377,7 +413,7 @@
     car.F = car.accel * car.m * (car.hack ? Math.pow(HACK_POWER, t[HACK]) : 1);   // größte Zugkraft (N), Hack hebt die Stromgrenze
     // Leistung: doppelt so viel, wie der Scooter (aufrecht) für sein Spitzentempo braucht.
     // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
-    const vt = (topSpeed(store.scooter) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
+    const vt = (topSpeed(store.scooter, true) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
     car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1) * ws.pow;
     car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
     // Der Motor schafft immer das TUNING-Tempo (geduckt gegen den Wind), mit 20 % Reserve
@@ -514,7 +550,7 @@
       { bit: BTN_UP, x: cx, y: cy - 17, r: 10.5, t: 'WHEELIE', t2: '+BREMSE: STOPPIE', c: '#ffd23f' },
       { bit: BTN_LEFT, x: cx - 18, y: cy, r: 10.5, t: '1 HAND', c: '#ffffff' },
       { bit: BTN_RIGHT, x: cx + 18, y: cy, r: 10.5, t: '0 HAND', c: '#ffffff' },
-      { bit: BTN_DOWN, x: cx, y: cy + 17, r: 10.5, t: 'KNIE', c: '#ffffff' },
+      { bit: BTN_DOWN, x: cx, y: cy + 17, r: 10.5, t: model().bike ? 'STEHEN' : 'KNIE', c: '#ffffff' },
       { bit: BTN_DOWN | BTN_LEFT, x: cx - 15.5, y: cy + 15.5, r: 5, t: '', c: '#ffffff' },
       { bit: BTN_DOWN | BTN_RIGHT, x: cx + 15.5, y: cy + 15.5, r: 5, t: '', c: '#ffffff' },
       { bit: BTN_A, x: ax, y: ay, r: 15, t: 'GAS', c: '#3ccb5a' },
@@ -614,11 +650,12 @@
       const load = wild ? 1 : gas ? 0.75 : 0.25;
       const f = 55 + rev * 9 + (wild === 2 ? 40 : 0);
       set(snd.hum.frequency, f); set(snd.hum2.frequency, f * 2.01);
-      set(snd.wh.frequency, f * (dual ? 6.2 : 5.3)); set(snd.wh2.frequency, f * 8.07);
+      const mitte = model().bike ? 1 : 0;                       // E-Bike: Mittelmotor mit Kette sirrt höher und lauter
+      set(snd.wh.frequency, f * (mitte ? 8.6 : dual ? 6.2 : 5.3)); set(snd.wh2.frequency, f * (mitte ? 12.9 : 8.07));
       set(snd.mlp.frequency, 500 + rev * 40);
       const run = rev > 0.3 || gas ? 1 : 0;
       set(snd.motor.gain, on * run * (0.035 + 0.075 * load));
-      set(snd.whine.gain, on * run * min(1, rev / 12) * (0.008 + 0.03 * load) * (dual ? 1.4 : 1));
+      set(snd.whine.gain, on * run * min(1, rev / 12) * (0.008 + 0.03 * load) * (dual || mitte ? 1.4 : 1));
       set(snd.wind.gain, on * min(0.16, v * v * 0.00009), 0.15);
       set(snd.wlp.frequency, 250 + v * 28, 0.15);
       const sq = wild === 1 ? (dual ? 1 : 0.8) : skid * 0.6;
@@ -745,7 +782,17 @@
     return [a[0] + ux * x - uy * h, a[1] + uy * x + ux * h];
   }
 
-  function body(th, pose, lean, dy) {
+  const luma = c => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11, hellesLack = c => luma(c) > 115;      // dann ist die Schrift auf dem E-Bike dunkel
+  const REACH = 12.15;                    // so weit reicht der Arm (Schulter bis Griff)
+  function body(th, pose, lean, mdl) {
+    const dy = mdl.dy;
+    if (mdl.bike) {
+      // E-BIKE: der Fahrer sitzt auf dem Sattel (pose 0) oder steht in den Rasten (pose 2) und dreht sich mit dem Rahmen
+      const ct = cos(th), st = sin(th), e = soft(clamp(pose, 0, 2) / 2), up = clamp(th / 0.75, 0, 1);
+      const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], H_ = [mdl.hip[0] + (mdl.steh[0] - mdl.hip[0]) * e, mdl.hip[1] + (mdl.steh[1] - mdl.hip[1]) * e];
+      const phi = (mdl.phi + (32 - mdl.phi) * e) * (1 - 0.35 * up) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
+      return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
+    }
     // die wichtigen Punkte: S = Scooter-Koordinaten (x nach vorn, y nach oben),
     // hip = Hüfte, psi = Neigung vom Oberkörper (Grad)
     const ct = cos(th), st = sin(th), cp = cos(th * lean), sp = sin(th * lean);
@@ -754,7 +801,24 @@
     const p = clamp(pose, 0, 2), i = p >= 1 ? 1 : 0, f = p - i, A = POSES[i], B = POSES[i + 1];
     const hx = A[0] + (B[0] - A[0]) * f, hy = A[1] + (B[1] - A[1]) * f;
     const hip = [mx + hx * cp - hy * sp, my - hx * sp - hy * cp];
-    return { S, hip, cp, sp, th, psi: th * 180 / PI * lean + A[2] + (B[2] - A[2]) * f };
+    return { S, hip, cp, sp, th, psi: th * 180 / PI * lean + A[2] + (B[2] - A[2]) * f, grip: S(20.3, 22.8), gz: 5.7 };
+  }
+  function psiOf(g, o) {
+    // Neigung vom Oberkörper (Grad). Auf dem E-Bike nur so weit, dass die Hände am Griff bleiben
+    const p = g.psi + (o.tilt || 0), m = g.bike;
+    if (!m) return p;
+    const A = TORSO - 0.6, dx = m.grip[0] - g.H_[0], dy = m.grip[1] - g.H_[1], D = Math.hypot(dx, dy), R2 = REACH * REACH - (m.gz - 3.9) * (m.gz - 3.9);
+    const t = g.th * 180 / PI, mid = Math.atan2(dx, dy) * 180 / PI, w = Math.acos(clamp((D * D + A * A - R2) / (2 * A * D), -1, 1)) * 180 / PI;
+    const phi = clamp(t - p, mid - w, mid + w), frei = o.arms === 2 && !o.clap ? 1 : soft(o.clap || 0);
+    return t - (phi - 9 * frei);                              // ohne Hände richtet er sich auf
+  }
+  function beine(g) {
+    // E-BIKE: Füße auf den Rasten oder auf den Pedalen (G.crank = Winkel der Kurbel). [rechts, links]
+    const m = g.bike, S = g.S, a = m.kurbel ? G.crank : 0;
+    return [1, -1].map(s => {
+      const x = m.rast[0] + s * m.kurbel * cos(a), y = m.rast[1] - s * m.kurbel * sin(a), ankle = S(x - 1.3, y + 2.1);
+      return { ankle, heel: S(x - 2.6, y + 1.25), toe: S(x + 1.7, y + 1.0), knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp) };
+    });
   }
 
   function wheel(p, r, rot, kind, col, motor, th, spin, cal) {
@@ -863,6 +927,11 @@
     const D = '#17171c', D2 = '#2a2b33', ST = '#8d939d', RED = '#e0282a', CY = '#2bd4ff';
     const r = model.r, wb = model.wb;
     const hi = 'rgba(255,255,255,0.2)';
+    if (model.bike) {
+      EB.mal2d(EB.teile(model.id, store.tune[SCOOTERS.indexOf(model)]), { ctx, S, lack: [c, cd, cl], felge: RIM_C === null ? null : hex(RIM_C), zange: CAL_C, akzent: CAL_C || '#2f7de1',
+        sitz: model.sitzfarbe ? '#6b452c' : null, schrift: hellesLack(col) ? '#15161a' : '#eceef2', rotF, rotR, spinF, spinR, kurbel: G.crank });
+      return;
+    }
     if (model.id === 'g3') {
       // --- Ninebot Max G3: schlank, schwarzes Fahrwerk, rote Federn und Bremssättel ---
       wheel(S(0, 0), r, rotR, 0, c, true, th, spinR, RED);
@@ -1227,6 +1296,7 @@
   }
 
   function drawLeg(g, model, front, o) {
+    if (g.bike) { const L = beine(g)[front ? 0 : 1], c = front ? LEG_F : LEG_B; seg(L.ankle, L.knee, 3.2, c); seg(L.knee, g.hip, 3.8, c); seg(L.heel, L.toe, 2.4, SHOE); return; }
     const S = g.S, ax = 5.5, c = front ? LEG_F : LEG_B, dy = model.dy;
     let L;
     if (front) L = frontLeg(g, o, dy);
@@ -1304,7 +1374,7 @@
     // Ein Arm, für 2D und 3D gleich. side: 1 = rechts (vorn im Bild), -1 = links. Punkte [x, y, z], z = zur Seite.
     // flat: 2D sieht die Seite nicht, darum gehen die Hände beim Klatschen dort nach oben und unten auseinander.
     const a = rad(psi), up = [-g.sp, -g.cp], fw = [g.cp, -g.sp], S0 = [sh[0], sh[1], side * 3.9];
-    const grip = g.S(20.3, 22.8), hand = [grip[0], grip[1], side * 5.7];
+    const grip = g.grip, hand = [grip[0], grip[1], side * g.gz];
     let pole = [sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a), 0];
     const add = (T, P, k) => { for (let i = 0; i < 3; i++) { hand[i] += (T[i] - hand[i]) * k; pole[i] += (P[i] - pole[i]) * k; } };
     if (o.arms === 2 && !o.clap && !o.one) {                    // Sturz: Arme fliegen hoch
@@ -1337,7 +1407,7 @@
   function drawRider(x, y, o) {
     // o: model, col, th, pose, arms, swing (Winkel oder null), lean, rotF, rotR, spinF, spinR,
     //    dual, tilt (Oberkörper neigt sich beim Gasgeben und Bremsen, Grad), brake, light
-    const model = o.model, g = body(o.th, o.pose, o.lean, model.dy);
+    const model = o.model, g = body(o.th, o.pose, o.lean, model);
     ctx.save();
     ctx.translate(x, y);
     const lamp = g.S(model.lamp[0], model.lamp[1]), tail = g.S(model.tail[0], model.tail[1]);
@@ -1351,9 +1421,10 @@
       ctx.beginPath(); ctx.moveTo(0, -1); ctx.lineTo(62, -9); ctx.lineTo(62, 13); ctx.lineTo(0, 1); ctx.closePath(); ctx.fill();
       ctx.restore();
     }
+    if (g.bike) drawLeg(g, model, false, o);                    // linkes Bein: hinter dem Bike
     drawScooter(model, g.S, o.th, o.col, o.rotF, o.rotR, o.dual, o.spinF, o.spinR);
     if (o.led !== null && o.led !== undefined) {                 // LED unter dem Trittbrett
-      const la = g.S(4.5, model.bot), lb = g.S(19.5, model.bot);
+      const la = g.S(model.bike ? 9 : 4.5, model.bot), lb = g.S(model.bike ? 17 : 19.5, model.bot);
       ctx.globalCompositeOperation = 'lighter';
       glow(tintSprite(o.led), (la[0] + lb[0]) / 2, (la[1] + lb[1]) / 2, 10, 2.4, 0.7);
       ctx.globalCompositeOperation = 'source-over';
@@ -1364,8 +1435,9 @@
       glow(SPR.red, tail[0], tail[1], o.brake ? 6.5 : 2.6, 0, o.brake ? 0.95 : 0.5);    // Bremslicht
       if (o.brake) circ(tail, 0.9, '#ffd0c8');
     }
-    drawLeg(g, model, false, o); drawLeg(g, model, true, o);
-    const psi = g.psi + (o.tilt || 0);
+    if (!g.bike) drawLeg(g, model, false, o);
+    drawLeg(g, model, true, o);
+    const psi = psiOf(g, o);
     const sh = drawTorso(g.hip, psi, HELMET_C);
     circ(g.hip, 2.2, LEG_F);
     if (o.arms || o.one || o.clap) drawArm(armPose(o, sh, g, psi, -1, true), true);
@@ -1574,7 +1646,7 @@
     inWheelie: false, arms: 0, crouch: false, kn: 0, dip: 0, ph: 0, sw: 0, wd: 0, wt: 0, tp: 0,
     burn: false, burnT: 0, boost: false, crashT: 0, shakeT: 0, bannerT: 0, dpx: 0,
     markX: -99, markLen: 0, emit: 0, big: '', sub: '', msg: '', toast: '', toastT: 0, recordT: 0,
-    rotF: 0, rotR: 0, hy: -18, tuning: false, lines: [0, 1, 2, 3].map(() => ({ x: -99, y: 0 })),
+    rotF: 0, rotR: 0, crank: 0, sperrT: 0, bikeN: 0, hy: -18, tuning: false, lines: [0, 1, 2, 3].map(() => ({ x: -99, y: 0 })),
     body: 0x19C2A0, fps: 0, frames: 0, fpsT: 0,
     custom: false, ctab: 0, crow: 0, cfx: 0, hack: null,          // CUSTOM-Fenster: offen, Reiter, Zeile, Rauch-Vorschau
     marks: [], skid: 0, accS: 0, scrape: false,       // Bremsspuren, rutschende Reifen, Beschleunigung (geglättet)
@@ -1602,7 +1674,7 @@
     G.ps = 0; G.po = 0; G.smode = false; G.slanding = false;
     G.acc = 0; G.pullT = 0; G.spinR = false; G.lockR = false; G.lockF = false;
     G.sag = 1;
-    G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false;
+    G.inStoppie = false; G.sd = 0; G.st = 0; G.crashFwd = false; G.sperrT = 0;
     for (const l of G.lines) l.x = -99;
   }
   function gotoMenu() { G.state = MENU; G.tuning = false; G.custom = false; G.hack = null; resetRide(); }
@@ -1704,13 +1776,13 @@
   function geom() {
     // Schwerpunkt und Trägheit für die aktuelle Haltung vom Fahrer
     const mdl = model(), L = car.L, rw = car.rw, mS = mdl.kg, mR = RIDER_KG;
-    const xS = 0.5 * L, yS = 0.13;
+    const bk = mdl.bike, xS = (bk ? 0.45 : 0.5) * L, yS = bk ? 0.17 : 0.13, x0 = bk ? mdl.cg[0] : 0.385;     // E-Bike: Akku und Motor in der Mitte
     let lean = 0.04 + 0.16 * min(1, G.v / 38);         // normal: nach vorn, bei Tempo mehr (gegen den Wind)
     if (G.wmode) lean = G.landing ? 0.02 : -0.10;      // Wheelie: Gewicht nach hinten
-    else if (G.smode) lean = G.slanding ? -0.04 : 0.06;    // Stoppie: Gewicht nach vorn
+    else if (G.smode) lean = (G.slanding ? -0.04 : 0.06) + (bk ? 0.30 : 0);    // Stoppie: Gewicht nach vorn
     else if (G.braking) lean = -0.05;                  // Bremsen: nach hinten stemmen
     const tuck = G.gasOn && !G.wmode && !G.smode ? clamp((G.v - 15) / 15, 0, 1) : 0;   // bei Tempo ducken
-    const y0 = mdl.dy / PX_PER_M + RIDER_H - 0.12 * max(G.kn, 1.2 * tuck);
+    const y0 = bk ? mdl.cg[1] + 0.07 * G.kn - 0.12 * tuck + (G.smode ? 0.12 : 0) : mdl.dy / PX_PER_M + RIDER_H - 0.12 * max(G.kn, 1.2 * tuck);
     let yR = y0;
     if (G.gasOn && !G.wmode && !G.smode && !G.braking) {
       // Vollgas: der Fahrer sucht die Haltung mit dem meisten Vortrieb (wie weit nach vorn,
@@ -1719,7 +1791,7 @@
       let best = -1, bestL = lean, bestY = y0;
       const fade = clamp(1 - G.v / 18, 0, 1);              // tief reingehen nur beim Anfahren
       for (let d = 0; d <= 4; d++) for (let k = 0; k <= 10; k++) {
-        const l = 0.04 + 0.034 * k, xr = 0.385 + l, yR = y0 - 0.08 * d * fade;
+        const l = 0.04 + 0.034 * k, xr = x0 + l, yR = y0 - (bk ? 0.03 : 0.08) * d * fade;
         const x = (mR * xr + mS * xS) / (mR + mS), y = (mR * yR + mS * yS) / (mR + mS), h = rw + y;
         const aW = G_ACC * x / h;                                     // Grenze: Vorderrad hebt ab
         const aT = car.dual ? car.mu * G_ACC                          // Grenze: Reifen drehen durch
@@ -1729,15 +1801,15 @@
       }
       lean = bestL; yR = bestY;
     }
-    const xR = 0.385 + lean;
+    const xR = x0 + lean;
     const m = mR + mS, x = (mR * xR + mS * xS) / m, y = (mR * yR + mS * yS) / m;
     const ir = mR * (0.28 * 0.28 + xR * xR + yR * yR) + mS * (0.25 * 0.25 + xS * xS + yS * yS);
     const fR = L - xR, fS = L - xS;
     const iF = mR * (0.28 * 0.28 + fR * fR + yR * yR) + mS * (0.25 * 0.25 + fS * fS + yS * yS);
     const balW = Math.atan2(x, y), balS = Math.atan2(L - x, y);    // Gleichgewichtspunkte
     return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS, tuck,
-      crashW: min(balW + rad(30), rad(65)), crashS: balS + rad(22),
-      cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * max(G.kn / 2, 0.6 * tuck) };
+      crashW: min(balW + rad(30), rad(bk ? 74 : 65)), crashS: balS + rad(22),
+      cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * (bk ? 0.6 * tuck - 0.25 * G.kn / 2 : max(G.kn / 2, 0.6 * tuck)) };
   }
 
   function motorForce(v, gas) {
@@ -1963,6 +2035,9 @@
       }
     }
 
+    if (gas && !brake && model().bike && sperre(store.scooter) < Infinity && G.v > car.vmax - 0.15) {     // an der Tempo-Sperre: der Motor schiebt nicht mehr
+      if ((G.sperrT += dt) > 1.2) { toast('GESPERRT BEI ' + car.kmh + ' KM/H: AUFMACHEN IM TUNING'); G.sperrT = -9; }
+    }
     // Physik in kleinen Schritten
     const v0 = G.v, wasBoost = G.boost;
     let landed = false;
@@ -1990,7 +2065,7 @@
 
     // Im Wheelie steht nur ein Fuß auf dem Scooter (beim Knie-Trick beide), das andere Bein schwingt frei:
     // die Schwerkraft zieht es nach unten, Gas wirft es nach hinten, Kippen bewegt es.
-    if (G.th > 0 && G.kn < 0.3) {
+    if (G.th > 0 && G.kn < 0.3 && !model().bike) {       // (auf dem E-Bike bleiben beide Füße auf den Rasten)
       let ph = G.ph;
       let sw = G.sw + (cos(ph) * (v - v0) / dt * 0.5 + G.om * 4.0 - 16.0 * sin(ph) - 1.2 * G.sw) * dt;
       ph += sw * dt;
@@ -2075,7 +2150,7 @@
 
   // --- Trick-Animation: Name springt auf, Sterne fliegen, Münzen fliegen zum Zähler ---
   function trickFx(k) {
-    G.pop = { name: NAMES[k], rate: RATE[k], age: 0, k };
+    G.pop = { name: trick(k), rate: RATE[k], age: 0, k };
     G.trickAge = 0;
     const x = G.riderX + 14, y = GY - 44;
     for (let i = 0; i < 18; i++) {
@@ -2235,13 +2310,13 @@
     const bx = fwd ? mdl.wb * (1 - cos(G.ps)) * U : 0, by = (mdl.r + (fwd ? mdl.wb * sin(G.ps) : 0)) * U;
     // genau die Haltung vom letzten Bild übernehmen
     const o = Object.assign({ pose: G.kn, lean: fwd ? S_LEAN : LEAN, swing: null, tilt: 0, one: 0, clap: 0, feet: 0, arms: 0 }, G.look, { th });
-    const g = body(th, o.pose, o.lean, mdl.dy), psi = g.psi + o.tilt, a = rad(psi), S = g.S;
+    const g = body(th, o.pose, o.lean, mdl), psi = psiOf(g, o), a = rad(psi), S = g.S, bn = g.bike ? beine(g) : null;
     const T = (al, fr, z) => [g.hip[0] - sin(a) * al + cos(a) * fr, g.hip[1] - cos(a) * al - sin(a) * fr, z];
-    const sh = T(TORSO - 0.6, 0, 0), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false), fl = frontLeg(g, o, mdl.dy);
-    const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, g.hip, LEG, LEG, g.cp, -g.sp), sc = (x, y, z) => [...S(x, y), z];
+    const sh = T(TORSO - 0.6, 0, 0), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false), fl = bn ? bn[0] : frontLeg(g, o, mdl.dy);
+    const an = bn ? bn[1].ankle : S(5.5, 2.3 + mdl.dy), kn = bn ? bn[1].knee : joint(an, g.hip, LEG, LEG, g.cp, -g.sp), gr = mdl.grip || [20.3, 22.8], sc = (x, y, z) => [...S(x, y), z];
     const pts = [T(0, 0, 0), sh, T(16.1, 0.5, 0), T(TORSO - 0.6, 0, 3.9), T(TORSO - 0.6, 0, -3.9), aR.el, aL.el, aR.hand, aL.hand, T(0, 0, 2.6), T(0, 0, -2.6),
       [...fl.knee, 2.6], [...kn, -2.6], [...fl.ankle, 2.6], [...an, -2.6],
-      sc(0, 0, 0), sc(mdl.wb, 0, 0), sc(20.3, 22.8, 5.7), sc(20.3, 22.8, -5.7), sc(9.5, 1, 0), sc(22.4, 13, 0)];
+      sc(0, 0, 0), sc(mdl.wb, 0, 0), sc(gr[0], gr[1], g.gz), sc(gr[0], gr[1], -g.gz), g.bike ? sc(mdl.wb * 0.42, 4, 0) : sc(9.5, 1, 0), g.bike ? sc(gr[0] + 1.5, gr[1] - 5, 0) : sc(22.4, 13, 0)];
     const p = pts.map(q => [bx + q[0] * U, by - q[1] * U, q[2] * U]);
     const L = [], len = (i, j) => Math.hypot(...v3.sub(p[i], p[j])), link = (i, j, d, kind) => L.push([i, j, d === undefined ? len(i, j) : d, kind || 0]);
     const stiff = ids => ids.forEach((i, k) => ids.slice(k + 1).forEach(j => link(i, j)));
@@ -2434,8 +2509,19 @@
     store.color[i] = (store.color[i] + dir + n) % n;
     play(SND_TICK);
   }
+  const artVon = b => SCOOTERS.map((s, i) => i).filter(i => !!SCOOTERS[i].bike === !!b);      // alle Scooter oder alle E-Bikes
   function setScooter(dir) {
-    store.scooter = (store.scooter + dir + SCOOTERS.length) % SCOOTERS.length;
+    const L = artVon(model().bike);             // die Pfeile bleiben in der gleichen Art
+    store.scooter = L[(L.indexOf(store.scooter) + dir + L.length) % L.length];
+    applyTuning();
+    play(SND_TICK);
+  }
+  const zuletzt = [0, SCOOTERS.findIndex(s => s.bike)];
+  function setArt(b) {
+    // zwischen E-SCOOTER und E-BIKE umschalten, das zuletzt gewählte Modell kommt wieder
+    if (!!model().bike === b) return;
+    zuletzt[b ? 0 : 1] = store.scooter;
+    store.scooter = zuletzt[b ? 1 : 0]; G.wd = null;
     applyTuning();
     play(SND_TICK);
   }
@@ -2454,6 +2540,7 @@
     }
   }
   function partPrice(i, level, k) {
+    if (SCOOTERS[i].bike) return k === CHIP ? SCOOTERS[i].sperre[2] : Math.round(BIKE_TEILE[k](SCOOTERS[i])[2][level] * SCOOTERS[i].cost / 10) * 10;
     return Math.round((k === DUAL ? DUAL_PRICE : PART_PRICE[level]) * SCOOTERS[i].cost / 10) * 10;
   }
   function buyPart(k) {
@@ -2465,6 +2552,7 @@
     store.tune[i][k] = lv + 1;
     applyTuning();
     saveStore();
+    if (k === CHIP) toast('OFFEN! IN ECHT NUR AUF PRIVATGELÄNDE');
     play(SND_BUY);
   }
 
@@ -2551,6 +2639,7 @@
     if (pressed & BTN_RIGHT) setColor(1);
     if (pressed & BTN_UP) setScooter(-1);
     if (pressed & BTN_DOWN) setScooter(1);
+    if (pressed & BTN_B) setArt(!model().bike);
     if (pressed & BTN_START) startOrBuy();
     void i;
   }
@@ -2561,7 +2650,7 @@
     ctx.strokeStyle = '#4c66b8'; ctx.lineWidth = 0.8; rrect(px, py, pw, ph, 4); ctx.stroke();
     text('CUSTOM', px + 5, py + 4, 7, '#ffd23f', 0, '#8c3b2e');
     const tw = (pw - 46) / 2;                   // zwei Reiter: Fahrer und Scooter
-    for (const [k, name] of [[0, 'FAHRER'], [1, 'SCOOTER']]) {
+    for (const [k, name] of [[0, 'FAHRER'], [1, mdl.bike ? 'E-BIKE' : 'SCOOTER']]) {
       if (button(px + 42 + k * (tw + 1.5), py + 3, tw, 10, name, { size: 4.2, color: G.ctab === k ? '#8a4fd6' : '#33406e' })) {
         if (G.ctab !== k) { G.ctab = k; G.crow = 0; play(SND_TICK); }
       }
@@ -2594,7 +2683,7 @@
     // rechts über der Vorschau: Name; unten: ZUFALL und FERTIG
     const title = G.ctab ? mdl.name : 'DEIN FAHRER', fit = (str, size) => min(size, size * (area - 6) / textWidth(str, size));
     text(title, pcx, 6, fit(title, 5.4), '#ffffff', 1);
-    if (G.ctab === 0) text('GILT FÜR ALLE SCOOTER', pcx, 13, fit('GILT FÜR ALLE SCOOTER', 3.6), 'rgba(255,255,255,0.85)', 1);
+    if (G.ctab === 0) text('GILT ÜBERALL', pcx, 13, fit('GILT ÜBERALL', 3.6), 'rgba(255,255,255,0.85)', 1);
     if (area >= 84) {                           // nebeneinander ...
       if (button(pcx - 39, H - 17, 37, 13, 'ZUFALL', { size: 5.6, color: '#d08a1f' })) randomCustom();
       if (button(pcx + 2, H - 17, 37, 13, 'FERTIG', { size: 5.6, color: '#2e9e48' })) closeCustom();
@@ -2655,13 +2744,18 @@
     const ncx = nx + nw / 2;
     ctx.fillStyle = 'rgba(16,24,58,0.72)'; rrect(nx, ny + 15, nw, 17, 3); ctx.fill();
     text(mdl.name, ncx, ny + 17 + (7 - ns) / 2, ns, '#ffffff', 1);
-    if (owned) text('TOP ' + shownTop(i) + ' KM/H', ncx, ny + 25.5, 4.4, '#ffe27a', 1);
+    for (const [b, t] of [[false, 'E-SCOOTER'], [true, 'E-BIKES']]) {                  // Scooter oder E-Bikes
+      const an = !!mdl.bike === b;
+      if (button(ncx - 29.5 + (b ? 30 : 0), ny + 5, 29, 8.6, t, { inert, size: 4, color: an ? BIKE_AN : '#33406e' }) && !an) setArt(b);
+    }
+    const zu = sperre(i) < Infinity ? '  (GESPERRT)' : '';
+    if (owned) text('TOP ' + shownTop(i) + ' KM/H' + zu, ncx, ny + 25.5, 4.4, '#ffe27a', 1);
     else coins(mdl.price, ncx, ny + 25.5, 4.6, 1, '#ffe27a');
     // Pfeile links und rechts vom Scooter
     if (button(cx - 56, GY - 32, 14, 20, '<', { inert, size: 8 })) setScooter(-1);
     if (button(cx + 42, GY - 32, 14, 20, '>', { inert, size: 8 })) setScooter(1);
     if (G.toast && !inert) text(G.toast, cx, GY + 3.5, 5.6, '#ffffff', 1);
-    else text((i + 1) + ' / ' + SCOOTERS.length, cx, GY + 5, 4, 'rgba(255,255,255,0.8)', 1);
+    else { const L = artVon(mdl.bike); text((L.indexOf(i) + 1) + ' / ' + L.length, cx, GY + 5, 4, 'rgba(255,255,255,0.8)', 1); }
     // unten: Farbe, Tuning, Start
     const by = H - 17, bh = 13;
     const sw = 40 + clamp((W - 160) * 0.3, 0, 24), sx = W - IR - 6 - sw, fx = IL + 6;
@@ -2670,7 +2764,7 @@
       if (button(fx, by, 11, bh, '<', { inert })) setColor(-1);
       ctx.fillStyle = 'rgba(16,24,58,0.72)'; rrect(fx + 12.5, by, 43, bh, 3); ctx.fill();
       text('FARBE', fx + 34, by + 1.3, 3.4, '#9fb4e8', 1, false);
-      text(COLORS[store.color[i]][0], fx + 34, by + 5.6, 4.6, hex(G.body), 1);
+      text(COLORS[store.color[i]][0], fx + 34, by + 5.6, 4.6, luma(G.body) < 70 ? '#c9ced6' : hex(G.body), 1);
       if (button(fx + 57, by, 11, bh, '>', { inert })) setColor(1);
     }
     const bx0 = farbe ? fx + 71 : fx, cxb = (bx0 + sx - 3) / 2;
@@ -2899,7 +2993,7 @@
     if (akku) {
       line(Math.round(b.V) + ' V  ·  ' + b.Ah.toFixed(0) + ' AH  ·  ' + Math.round(b.Wh) + ' WH');
       line('MAX ' + Math.round(b.A) + ' A  ·  ' + b.kg.toFixed(1) + ' KG  ·  ' + b.n + ' ZELLEN');
-      if (tooBig) line('PASST NICHT INS TRITTBRETT! MAX ' + sc.cells + ' ZELLEN', '#ff6a5c');
+      if (tooBig) line('PASST NICHT ' + (sc.fach || 'INS TRITTBRETT') + '! MAX ' + sc.cells + ' ZELLEN', '#ff6a5c');
     } else {
       line(Math.round(m.W) + ' W' + (count > 1 ? ' (2 MOTOREN)' : '') + '  ·  ' + m.kg.toFixed(1) + ' KG');
       line('DREHMOMENT ×' + (m.T / m0.T).toFixed(2) + '  ·  DREHZAHL ×' + (m.rpm / m0.rpm).toFixed(2));
@@ -2997,32 +3091,34 @@
       }
     });
     if (G.ttab) { drawWorkshop(i, px, py, pw, ph); return; }
-    for (let k = 0; k < PARTS.length; k++) {
-      const y = py + 20 + k * 12.6, lv = store.tune[i][k], p = PARTS[k], n = levels(k);
-      const stock = k === DUAL && mdl.dual;
-      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, 11.6, 2.5); ctx.fill();
-      text(p.name, px + 8, y + 0.9, 4.8, '#ffffff', 0);
+    const teileL = teileVon(i), rh = min(12.6, 75.6 / teileL.length), q = rh / 12.6, bh = 9.2 * q;      // Zeilen: beim E-Bike eine mehr
+    teileL.forEach((k, r) => {
+      const y = py + 20 + r * rh, lv = store.tune[i][k], n = levels(k), bt = mdl.bike && k !== HACK ? (k === CHIP ? mdl.sperre : BIKE_TEILE[k](mdl)) : null;
+      const stock = (k === DUAL && mdl.dual) || (k === CHIP && !mdl.limit), p = bt ? { name: bt[0], info: () => bt[1] } : PARTS[k];
+      ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, rh - 1, 2.5); ctx.fill();
+      text(p.name, px + 8, y + 0.9 * q, 4.8 * q, '#ffffff', 0);
       if (k === HACK) {                                   // Software-Hack: am Laptop, ohne Limit
         text(lv ? 'STUFE ' + lv + '. NOCHMAL = +12 KM/H UND +15% LEISTUNG' : 'TEMPO-SPERRE KNACKEN: +12 KM/H (MIT LAPTOP)',
-          px + 8, y + 7.2, 3.2, '#7dffa0', 0, false);
-        if (lv) text('LV ' + lv, px + pw - 52, y + 3, 4.4, '#7dffa0', 2, false);
-        if (button(px + pw - 46, y + 1.2, 39, 9.2, lv ? 'NOCHMAL' : 'HACKEN', { size: 4.8, color: '#127a3a' })) startHack();
-        continue;
+          px + 8, y + 7.2 * q, 3.2, '#7dffa0', 0, false);
+        if (lv) text('LV ' + lv, px + pw - 52, y + 3 * q, 4.4, '#7dffa0', 2, false);
+        if (button(px + pw - 46, y + 1.2 * q, 39, bh, lv ? 'NOCHMAL' : 'HACKEN', { size: 4.8 * q, color: '#127a3a' })) startHack();
+        return;
       }
-      text(stock ? 'HAT ER SCHON AB WERK' : p.info(mdl.gain), px + 8, y + 7.2, 3.2, '#9fb4e8', 0, false);
+      text(stock && !mdl.bike ? 'HAT ER SCHON AB WERK' : p.info(mdl.gain), px + 8, y + 7.2 * q, mdl.bike ? 2.9 : 3.2, k === CHIP && sperre(i) < Infinity ? '#ffb46a' : '#9fb4e8', 0, false);
       for (let s = 0; s < n; s++) {                       // Stufen-Anzeige
         ctx.fillStyle = s < lv ? '#3ccb5a' : '#33406e';
-        rrect(px + pw - 74 + (s + PART_LEVELS - n) * 8, y + 2.8, 6, 6, 1.4); ctx.fill();
+        rrect(px + pw - 74 + (s + PART_LEVELS - n) * 8, y + 2.8 * q, 6 * q, 6 * q, 1.4); ctx.fill();
       }
-      if (lv >= n) {
-        button(px + pw - 46, y + 1.2, 39, 9.2, stock ? 'SERIE' : k === DUAL ? 'DRIN' : k === HACK ? 'DRAUF' : 'MAX', { off: true, size: 5 });
+      if (lv >= n || stock) {
+        button(px + pw - 46, y + 1.2 * q, 39, bh, stock ? 'SERIE' : k === DUAL ? 'DRIN' : k === CHIP ? 'OFFEN' : 'MAX', { off: true, size: 5 * q });
       } else {
         const price = partPrice(i, lv, k);
-        if (button(px + pw - 46, y + 1.2, 39, 9.2, '', { price, size: 5, color: '#2e9e48', off: store.coins < price })) buyPart(k);
+        if (button(px + pw - 46, y + 1.2 * q, 39, bh, '', { price, size: 5 * q, color: '#2e9e48', off: store.coins < price })) buyPart(k);
       }
-    }
-    const y = py + 20 + PARTS.length * 12.6 + 2;
+    });
+    const y = py + 20 + 75.6 + 2;
     text('TOP ' + shownTop(i) + ' KM/H', px + 8, y + 2.5, 7, '#ffe27a', 0);
+    if (sperre(i) < Infinity) text('GESPERRT, OFFEN ' + topSpeed(i, true), px + 12 + textWidth('TOP ' + shownTop(i) + ' KM/H', 7), y + 4.6, 3.6, '#ffb46a', 0, false);
     if (button(px + pw - 54, y, 47, 13, 'FERTIG', { color: '#2f4a8f', size: 6 })) G.tuning = false;
     if (G.toast) text(G.toast, W / 2, py + ph - 9, 5, '#ff9d8f', 1);
   }
@@ -3073,6 +3169,10 @@
       G.dist += G.dpx;
       G.rotF += G.dpx / mdl.r;
       G.rotR += G.dpx / mdl.r;
+      if (mdl.kurbel) {                         // E-Mountainbike: beim Gasgeben tritt der Fahrer mit, sonst stehen die Pedale waagrecht
+        if (mdl.pedal && st === PLAY && (held & BTN_A) && !(held & BTN_B) && G.arms < 2 && G.ps === 0) G.crank += dt * clamp(G.v / 0.9, 3, 9.8);
+        else G.crank += (Math.round(G.crank / (2 * PI)) * 2 * PI - G.crank) * min(1, dt * 6);
+      }
       if (G.markLen && !G.burn) { G.markX -= G.dpx; if (G.markX < -50) G.markLen = 0; }
       for (let i = G.marks.length - 1; i >= 0; i--) {
         G.marks[i].x -= G.dpx;
@@ -3139,10 +3239,11 @@
       o.pose = G.dip > 0 ? max(G.kn, sin(clamp(G.dip / 0.16, 0, 1) * PI)) : G.kn;
       o.arms = G.arms; o.lean = LEAN;
       o.swing = G.th > 0 ? clamp(G.ph, -0.9, 1.3) : null;
-      G.hy = body(o.th, o.pose, LEAN, mdl.dy).hip[1];
+      G.hy = body(o.th, o.pose, LEAN, mdl).hip[1];
       // Der Fahrer geht mit: beim Gasgeben nach vorn, beim Bremsen nach hinten und leicht in die Knie
       o.tilt = clamp(-G.accS * 0.85, -9, 8) * (G.th > 0 ? 0.35 : 1);
       if (G.th === 0 && G.b < 0.01) o.pose = max(o.pose, clamp(-G.accS * 0.07, 0, 0.55));
+      if (mdl.bike) { o.swing = null; if (G.th === 0) o.tilt -= 17 * clamp((G.v - 11) / 20, 0, 1); }     // E-Bike: Füße auf den Rasten, bei Tempo legt er sich flach
     }
     if (st !== CRASH) { o.one = G.one; o.clap = G.clap; o.feet = clamp(G.kn, 0, 1); }
     if (st === PLAY && (G.inWheelie || G.inStoppie)) {
@@ -3191,7 +3292,7 @@
     if (st !== PAUSE) updateFx(dt);
     coins(store.coins - (G.coinPend || 0), IL + 4, 11, 4.6, 0);
     text(Math.round(G.v * 3.6) + ' KM/H', W - IR - 20, 3.5, 8, '#ffffff', 2);
-    if (car.kmh > model().kmh) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
+    if (car.kmh > (model().limit || model().kmh)) text('TUNING ' + car.kmh, W - IR - 20, 13, 3.8, '#c9a6ff', 2);
     if (st === PLAY || st === PAUSE) modeButtons(W - IR - 40, 19, st !== PLAY);
     if (st === PLAY || st === CRASH) {
       if (button(W - IR - 17, 3, 14, 14, 'II', { size: 6.5, color: 'rgba(24,36,74,0.8)', inert: st === CRASH }))
@@ -3201,12 +3302,12 @@
     if (wheelie && G.wd >= 0.3) {
       G.big = G.wd.toFixed(1) + ' M';
       const k = G.arms + (G.crouch ? 3 : 0);
-      G.sub = k ? NAMES[k] + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
+      G.sub = k ? trick(k) + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
     }
     if (stoppie && G.sd >= 0.3) {
       G.big = G.sd.toFixed(1) + ' M';
       const k = G.arms + (G.crouch ? 3 : 0);
-      G.sub = k ? 'STOPPIE ' + NAMES[k] + ' +' + floor(G.tp) : 'STOPPIE ' + G.st.toFixed(1) + ' S';
+      G.sub = k ? 'STOPPIE ' + trick(k) + ' +' + floor(G.tp) : 'STOPPIE ' + G.st.toFixed(1) + ' S';
     }
     const bigc = st === CRASH ? '#ff6a5c' : G.boost ? '#7fb6ff' : G.recordT > 0 ? hex(rainbow(t * 3)) : '#ffffff';
     if (G.recordT > 0) G.recordT -= dt;
@@ -3333,6 +3434,32 @@
     const g = new T.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 2, curveSegments: 6 });
     g.translate(0, 0, -depth / 2);
     return g;
+  }
+  function fertig3d(k, B) {
+    // LED-Schein auf der Straße, Fahrer und Schatten: für Scooter und E-Bikes gleich
+    const T = k.T, ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false }));
+    k.hell(ledGlow.material);
+    ledGlow.rotation.x = -PI / 2; k.rig.parent.add(ledGlow);
+    if (!k.fig) { k.fig = window.makeFigur(T, k.W3.noiT); k.riderG.add(k.fig.group); }      // Fahrer: siehe figur.js
+    if (k.built && k.built.ledGlow) k.built.ledGlow.parent.remove(k.built.ledGlow);
+    k.built = Object.assign(B, { ledGlow });
+  }
+  function bike3d(mdl, key) {
+    // E-Bike: Netze kommen aus ebike.js und werden behalten (beim Umschalten geht es dann sofort)
+    const k = V3.k, T = k.T, u = v => v / PX_PER_M, f = k.frame, C = k.bikes || (k.bikes = {});
+    while (f.children.length) f.remove(f.children[0]);
+    let E = C[key];
+    if (!E) {
+      E = C[key] = EB.bau3d(T, k, EB.teile(mdl.id, store.tune[SCOOTERS.indexOf(mdl)]));
+      const ledM = k.basic(0x111111), led = new T.Mesh(k.box, ledM); led.position.set(u(mdl.wb * 0.46), u(mdl.bot) - 0.004, 0); led.scale.set(u(mdl.wb * 0.26), 0.007, 0.11); E.root.add(led); led.position.divideScalar(EB.V); led.scale.divideScalar(EB.V);
+      E.ledM = ledM; E.led = led;
+    }
+    E.zeit = ++G.bikeN;                            // höchstens 7 behalten, die ältesten weg (sonst wird der Speicher voll beim Tunen)
+    const alt = Object.keys(C).sort((a, b) => C[a].zeit - C[b].zeit); while (alt.length > 7) { const q = alt.shift(); C[q].root.traverse(x => { if (x.geometry && x.geometry !== k.box) x.geometry.dispose(); }); delete C[q]; }
+    f.add(E.root);
+    const M = E.mats;
+    col(M.sitz.color, mdl.sitzfarbe || 0x18181b);
+    fertig3d(k, { id: key, body: M.lack, rim: M.felge, cal: M.zange, ledM: E.ledM, led: E.led, glowR: M.rueck, wheels: [E.gr.hinten, E.gr.vorn], kurbel: E.gr.kurbel, rgbM: null, rim0: 0x1c1d22, cal0: 0x24262c, akzent: M.akzent, auto: E.auto });
   }
   function build3d(mdl) {
     // Scooter-Rahmen für ein Modell bauen (Teile in Metern, Nullpunkt = Hinterachse)
@@ -3540,13 +3667,8 @@
     if (id !== 'ww' && id !== 'dx' && id !== 'dt3') { const lamp = new T.Mesh(k.ball, glowW); lamp.position.set(u(mdl.lamp[0]) + 0.02, u(mdl.lamp[1]), 0); lamp.scale.set(0.022, 0.03, 0.035); f.add(lamp); }
     const tail = new T.Mesh(k.box, glowR); tail.position.set(u(mdl.tail[0]), u(mdl.tail[1]), 0); tail.scale.set(0.03, 0.035, 0.09); f.add(tail);
     const led = new T.Mesh(k.box, ledM); led.position.set(u(wb * 0.43), u(mdl.bot), 0); led.scale.set(u(wb * 0.6), 0.01, 0.13); f.add(led);
-    const ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false }));
-    k.hell(ledGlow.material);
-    ledGlow.rotation.x = -PI / 2; k.rig.parent.add(ledGlow);
     k.shadowOn(f);
-    if (!k.fig) { k.fig = window.makeFigur(T, k.W3.noiT); k.riderG.add(k.fig.group); }      // Fahrer: siehe figur.js
-    if (k.built && k.built.ledGlow) k.built.ledGlow.parent.remove(k.built.ledGlow);
-    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, ledGlow, rgbM };
+    fertig3d(k, { id: mdl.id, body, rim, cal, ledM, glowR, wheels, rgbM });
   }
   function wreck3d(k, B, w, o) {
     // Sturz in 3D: Körper und Scooter dorthin setzen, wo die Sturz-Physik sie hat
@@ -3569,15 +3691,25 @@
   function render3d(o, rx, ry, dt) {
     // ein Bild in 3D: Welt verschieben, Scooter kippen, Fahrer legen, Kamera nachführen
     const k = V3.k, T = k.T, mdl = o.model, u = v => v / PX_PER_M;
-    if (!k.built || k.built.id !== mdl.id) build3d(mdl);
+    const key = mdl.bike ? EB.schluessel(mdl.id, store.tune[SCOOTERS.indexOf(mdl)]) : mdl.id;       // getunte E-Bikes sehen anders aus
+    if (!k.built || k.built.id !== key) { if (mdl.bike) bike3d(mdl, key); else build3d(mdl); }
+    if (!k.probe && !k.W3.fertig) {              // die Materialien der E-Bikes beim Laden vorwärmen, sonst ruckelt es beim ersten Umschalten
+      k.probe = new T.Group(); const M = EB.materialien(T, k); for (const n in M) { const x = new T.Mesh(k.box, M[n]); x.castShadow = x.receiveShadow = true; k.probe.add(x); }
+      const s = new T.Mesh(k.box, k.mat(0xffffff, { transparent: true, map: k.texOf(SPR.warm), depthWrite: false })); s.receiveShadow = true; k.probe.add(s);
+      k.probe.children.forEach(x => { x.scale.setScalar(0.004); x.position.set(0.5, 0.25, 0); x.frustumCulled = false; }); k.scene.add(k.probe);
+    } else if (k.probe && k.W3.fertig && k.probe.parent) k.scene.remove(k.probe);
     const B = k.built, dm = G.dist / PX_PER_M + V3.start, menu = G.state === MENU;
     // Scooter: Position der Hinterachse, Kippen, Farben
     k.rig.position.set(rx, ry, 0);
     k.frame.position.set(0, 0, 0); k.frame.rotation.set(0, 0, o.th);
     for (const m of k.deb) m.visible = false;
     col(B.body.color, o.col);
-    col(B.rim.color, RIM_C !== null ? RIM_C : 0xaeb4bd);
-    col(B.cal.color, CAL_C || '#d8262c');
+    col(B.rim.color, RIM_C !== null ? RIM_C : B.rim0 !== undefined ? B.rim0 : 0xaeb4bd);
+    col(B.cal.color, CAL_C || (B.cal0 !== undefined ? B.cal0 : '#d8262c'));
+    if (B.kurbel) {                              // E-Bike: Kurbel, getunte Teile in der Farbe der Bremssättel, Schrift hell oder dunkel
+      B.kurbel.rotation.z = -G.crank; B.led.visible = o.led !== null && o.led !== undefined; col(B.akzent.color, CAL_C || '#2f7de1');
+      for (const m of B.auto) col(m.color, hellesLack(o.col) ? 0x15161a : 0xe9ebef);
+    }
     col(B.ledM.color, o.led !== null && o.led !== undefined ? o.led : 0x111111); if (o.led !== null && o.led !== undefined) B.ledM.color.multiplyScalar(4);
     col(B.glowR.color, o.brake ? 0xff2a1a : 0x8a1410).multiplyScalar(o.brake ? 7 : 1.6);
     B.wheels[0].rotation.z = -o.rotR; B.wheels[1].rotation.z = -o.rotF;
@@ -3592,16 +3724,16 @@
     { const c = {}; for (const [n, v] of [['skin', SKIN], ['shirt', SHIRT], ['legs', LEG_F], ['shoe', SHOE], ['helm', HELMET_C], ['visor', VISOR], ['stripe', PATTERN === 3 ? HELMET_C : STRIPE]]) c[n] = col(k.lc[n] || (k.lc[n] = new T.Color()), v);
       c.pattern = PATTERN; c.helmet = HELMET_T; k.fig.look(c); }
     if (o.rag) wreck3d(k, B, o.rag, o); else {
-      const g = body(o.th, o.pose, o.lean, mdl.dy), S = g.S, hip = g.hip, P3 = (c, z) => [u(c[0]), -u(c[1]), z === undefined ? u(c[2]) : z], F_ = k.fig.v;
-      const psi = g.psi + (o.tilt || 0), a = rad(psi), up = [-sin(a), cos(a), 0], fw = [cos(a), sin(a), 0], rt = [0, 0, 1];
+      const g = body(o.th, o.pose, o.lean, mdl), S = g.S, hip = g.hip, P3 = (c, z) => [u(c[0]), -u(c[1]), z === undefined ? u(c[2]) : z], F_ = k.fig.v;
+      const psi = psiOf(g, o), a = rad(psi), up = [-sin(a), cos(a), 0], fw = [cos(a), sin(a), 0], rt = [0, 0, 1];
       const Pt = (al, fr) => [hip[0] - sin(a) * al + cos(a) * (fr || 0), hip[1] - cos(a) * al - sin(a) * (fr || 0)];
       const atem = sin(G.t * 1.9) * 0.0022, sh = Pt(TORSO - 0.6), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false);
-      const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, hip, LEG, LEG, g.cp, -g.sp), fl = frontLeg(g, o, mdl.dy), ZF = 0.066;    // Füße stehen schmal auf dem Trittbrett
+      const bn = g.bike ? beine(g) : null, an = bn ? bn[1].ankle : S(5.5, 2.3 + mdl.dy), kn = bn ? bn[1].knee : joint(an, hip, LEG, LEG, g.cp, -g.sp), fl = bn ? bn[0] : frontLeg(g, o, mdl.dy), ZF = bn ? u(mdl.pz) - 0.004 : 0.066, KZ = bn ? 0.135 : 0;    // Füße stehen schmal auf dem Trittbrett
       const fuss = (h, t, z, dreh) => { const A = P3(h, z), B_ = P3(t, z), d = F_.norm(F_.sub(B_, A)), y = F_.norm(F_.cross(rt, d)), x = F_.spin(d, y, dreh); return { p: F_.mix3(A, B_, 0.5), ax: [x, y, F_.cross(x, y)] }; };
       const frei = o.swing === null ? 0 : 1 - soft(o.feet || 0), zf = ZF + 0.03 * frei, s1 = soft(o.clap || 0), e1 = soft(o.one || 0);
       const kw = 0.45 * a, headAx = [[cos(kw), sin(kw), 0], [-sin(kw), cos(kw), 0], rt], cam = k.cam.position, hd = P3(Pt(16.1, 0.5), 0);
       k.fig.pose({ hip: P3(hip, 0), ax: [fw, up, rt], neig: sin(a) + atem * 6, sh: [P3(aR.sh), P3(aL.sh)], el: [P3(aR.el), P3(aL.el)], ha: [P3(aR.hand), P3(aL.hand)], hp: [P3(hip, 0.1), P3(hip, -0.1)],
-        kn: [P3(fl.knee, 0.098), P3(kn, -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
+        kn: [P3(fl.knee, KZ || 0.098), P3(kn, -KZ || -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), bn ? fuss(bn[1].heel, bn[1].toe, -ZF, 0.10) : fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
         head: hd, headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
         blick: menu ? [cam.x - rx - hd[0], cam.y - ry - hd[1], cam.z] : null }, dt, clamp((G.v - 4) / 25, 0, 1) * (menu ? 0 : 0.0016), G.t);
     }
@@ -3768,6 +3900,6 @@
   applyTuning();
   gotoMenu();
   window.__shown = () => shownTop(store.scooter);
-  window.__game = { G, store, car, step, updatePlay, updateCrash, V3, setHeld: h => { held = h; pressed = 0; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
+  window.__game = { G, store, car, step, updatePlay, updateCrash, V3, setHeld: h => { held = h; pressed = 0; }, drueck: (h, q) => { held = h; pressed = q; }, SCOOTERS, packInfo, motorInfo, wsFactors, physics, physicsStoppie, physicsReal, physicsStoppieReal, geom, applyTuning };     // für Tests
   requestAnimationFrame(frame);
 })();

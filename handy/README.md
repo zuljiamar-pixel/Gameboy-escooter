@@ -13,6 +13,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 |---|---|---|
 | ![Stoppie](store/screenshot-3-stoppie.jpg) | ![Wheelie](store/screenshot-4-wheelie.jpg) | ![Brücke](store/screenshot-6-bruecke.jpg) |
 
+![E-Bike im Wheelie](store/screenshot-7-ebike.jpg)
+
 ## Was ist neu?
 
 * **3D-Welt mit echten Fotos** (`www/welt.js`, `www/miami.js`; Schalter ANSICHT
@@ -115,6 +117,23 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   | NAMI Burn-E 2 Max | 140 km/h | 11,5 m/s², Dual-Motor ab Werk | 4290 Münzen |
   | Dualtron Thunder 3 | 135 km/h | 11,0 m/s², Dual-Motor ab Werk | 4790 Münzen |
   | Dualtron X Limited | 125 km/h | 10,5 m/s², Dual-Motor ab Werk | 7990 Münzen |
+* **5 E-Bikes** (Reiter **E-BIKES** im Menü), gebaut nach echten Maßen (Radstand,
+  Sitzhöhe, Räder, Gewicht). Ab Werk haben fast alle die gleiche **Tempo-Sperre**
+  wie die echten für die Straße:
+
+  | E-Bike | Tempo gesperrt | Tempo offen | Gewicht | Preis | Sperre aufmachen |
+  |---|---|---|---|---|---|
+  | Super73-RX | 25 km/h | 50 km/h | 37 kg | 3495 Münzen | Off-Road-Modus in der App, 20 |
+  | Sur-Ron Light Bee X | 45 km/h | 75 km/h | 57 kg | 4690 Münzen | Drossel-Kabel, 10 |
+  | Talaria Sting R MX4 | 45 km/h | 85 km/h | 66 kg | 5190 Münzen | Drossel-Stecker, 10 |
+  | Specialized Turbo Levo | 25 km/h | 55 km/h | 24 kg | 5499 Münzen | Tuning-Chip, 190 |
+  | Sur-Ron Ultra Bee | keine Sperre | 90 km/h | 85 kg | 6499 Münzen | – |
+
+  Auf dem E-Bike **sitzt** der Fahrer: Füße auf den Rasten (beim Turbo Levo auf den
+  Pedalen, beim Gasgeben tritt er mit), bei Tempo legt er sich flach. Der
+  Knopf KNIE heißt hier **STEHEN** (Wheelie im Stehen), im Stoppie steht er auf.
+  Weil Räder, Radstand und Schwerpunkt anders sind, liegt auch der
+  Gleichgewichtspunkt anders als beim Scooter (Physik REAL).
 * **Münzen** sind schwer verdient: ½ Münze pro Meter Wheelie, 1 pro Meter
   Stoppie und ¼ der Trick-Punkte, nur wenn sauber gelandet wird. Teile in der
   Werkstatt und Tuning kosten ebenfalls mehr (Tuning-Stufen 150/350/700,
@@ -139,6 +158,21 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   | Reifen | +2 km/h und bessere Bremse |
   | Dual-Motor (einmal) | +5 km/h und viel mehr Anzug (+2,5 m/s²). Beim Burnout rauchen dann beide Reifen. Die großen Scooter haben ihn schon. |
 
+* **Tuning beim E-Bike** wie bei echten, und man sieht es am Bike:
+
+  | Teil | bringt |
+  |---|---|
+  | Tempo-Sperre (einmal) | Bike ist offen. Auch der erste Software-Hack macht sie auf |
+  | Ritzel / Kettenblatt | längere Übersetzung: +3 bis +5 km/h pro Stufe, aber weniger Zug unten (größer und gold) |
+  | Controller | mehr Ampere: viel mehr Anzug, +2 km/h (blauer Kasten mit Kühlrippen) |
+  | Stärkerer Akku (48, 60, 72 oder 88 Volt) | +3 bis +7 km/h, stärkerer Boost (neue Schrift auf dem Akku) |
+  | Motor | +3 bis +6 km/h und mehr Zug |
+  | Reifen + Bremsen | mehr Grip, bremst besser (ab Stufe 2 glatte Straßenreifen) |
+
+  Die Werkstatt (Akku und Motor selber bauen) und der Software-Hack gehen auch
+  mit den E-Bikes. In echt darf man mit einem offenen E-Bike nur auf
+  Privatgelände fahren, das steht auch im Spiel.
+
 * **Scooter nach den echten Vorbildern gebaut** (2D und 3D, nach Fotos): der
   Ninebot schlank mit roten Federn, der Xiaomi ganz schlicht in Grau, der
   Kukirin kantig mit dicker schwarzer Lenkstange, Federbein vorn, Fußstütze und
@@ -154,8 +188,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 
   | Seite | Was man einstellen kann |
   |---|---|
-  | **Fahrer** (gilt für alle Scooter) | Helm (offen, Integral, Motocross), Helm-Farbe (oder wie der Scooter), Visier/Brille, Jacke, Muster (Streifen, uni, doppelt, Rennstreifen in Helm-Farbe), Hose, Schuhe, Hautfarbe |
-  | **Scooter** (jeder einzeln) | Farbe (14, auch Regenbogen), Felgen, Bremssättel, LED unter dem Trittbrett (leuchtet auch auf die Straße), Rauchfarbe beim Burnout (auch Regenbogen) |
+  | **Fahrer** (gilt für alle Scooter und E-Bikes) | Helm (offen, Integral, Motocross), Helm-Farbe (oder wie der Scooter), Visier/Brille, Jacke, Muster (Streifen, uni, doppelt, Rennstreifen in Helm-Farbe), Hose, Schuhe, Hautfarbe |
+  | **Scooter / E-Bike** (jedes einzeln) | Farbe (14, auch Regenbogen), Felgen, Bremssättel, LED unter dem Trittbrett (leuchtet auch auf die Straße), Rauchfarbe beim Burnout (auch Regenbogen) |
 
   Am Anfang hat jeder Scooter seine echte Farbe (z.B. Ninebot schwarz, Kukirin
   grau, Segway titan, Dualtron schwarz mit eisblauen Details).
@@ -214,10 +248,11 @@ Vor dem **ersten** Hochladen prüfen:
 
 * **App-Kennung** `ch.escooter.wheelie` (in `capacitor.config.json` und
   `android/app/build.gradle`). Sie lässt sich nach dem ersten Hochladen nie mehr ändern.
-* **Scooter-Namen:** „Ninebot", „Xiaomi", „Kukirin", „VSETT", „Kaabo", „Apollo", „Segway", „NAMI" und „Dualtron" sind geschützte Marken,
-  und die Scooter sehen den echten Modellen ähnlich. Google kann Apps ablehnen,
+* **Scooter- und E-Bike-Namen:** „Ninebot", „Xiaomi", „Kukirin", „VSETT", „Kaabo", „Apollo", „Segway", „NAMI", „Dualtron", „Specialized", „Super73", „Sur-Ron" und „Talaria"
+  sind geschützte Marken, und Scooter und E-Bikes sehen den echten Modellen ähnlich. Google kann Apps ablehnen,
   die fremde Markennamen benutzen. Die Namen (`name`) und die Schriftzüge auf
-  den Scootern (`label`) stehen ganz oben in `www/game.js` bei `SCOOTERS` und
+  den Scootern (`label`) stehen ganz oben in `www/game.js` bei `SCOOTERS` (Schrift auf den
+  E-Bikes: `www/ebike.js`) und
   sind in einer Minute geändert.
 * Für jedes Update `versionCode` in `android/app/build.gradle` um 1 erhöhen.
 
@@ -226,6 +261,7 @@ Vor dem **ersten** Hochladen prüfen:
 ```
 handy/
   www/index.html, www/game.js   das ganze Spiel (ohne Bibliotheken)
+  www/ebike.js                  die E-Bikes: Maße, Bauteile, 2D- und 3D-Bild
   android/                      Android-Projekt (Capacitor): Querformat, Vollbild
   tools/icon.js, tools/icons.py Icon aus dem Spiel erzeugen
   tools/store_bilder.js        Bilder für den Play Store aus dem Spiel erzeugen
