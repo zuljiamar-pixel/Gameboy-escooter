@@ -419,7 +419,7 @@ window.makeWelt = function (T, r, scene) {
   // A = Foto-Modelle (Autos ...)   T = Tafeln und Plakate   H = Lichtschein (immer zur Kamera gedreht)
   // Jede Ecke hat: aC Farbe (Wurzel) + umfärbbar?, aS vier Zahlen je nach Material, aUv, bei G noch aG
   const BILDER = {}; for (const k of ['uFC', 'uFR', 'uKC', 'uKR', 'uKE', 'uMC', 'uMP', 'uPf', 'uIn', 'uSC', 'uSR', 'uNeon', 'uTaf']) BILDER[k] = { value: null };
-  const fl = F.flaechen.fl, FLN = {}, FSk = fl.map(q => Math.round(120 / q.m) / 120), FM = []; fl.forEach((q, i) => { FLN[q.n] = i; const m = (q.f[0] + q.f[1] + q.f[2]) / 3; FM.push(...q.f.map(v => 1 / v)); });
+  const fl = F.flaechen.fl, FLN = {}, FSk = fl.map(q => Math.round(120 / q.m) / 120), FM = []; FLN.glatt = 30; FLN.metall = 31; fl.forEach((q, i) => { FLN[q.n] = i; const m = (q.f[0] + q.f[1] + q.f[2]) / 3; FM.push(...q.f.map(v => 1 / v)); });
   const WERTE = { uFS: { value: new Float32Array(FSk) }, uFM: { value: new Float32Array(FM) } };
   const KV = `#include <common>
     attribute vec4 aC; attribute vec4 aS; attribute vec2 aUv; varying vec3 vC; varying vec4 vS; varying vec3 vNW; varying vec2 vUvS; varying float vId;`;
@@ -447,16 +447,16 @@ window.makeWelt = function (T, r, scene) {
     m.defines = Object.assign(m.defines || {}, o.def || {}); m.customProgramCacheKey = () => key; return m;
   }
   const std = o => new T.MeshStandardMaterial(Object.assign({ metalness: 0, roughness: 1 }, o));
-  const NOR = 'normal = normalize((viewMatrix * vec4(hN, 0.0)).xyz);', RAUH = 'float roughnessFactor = clamp(hRau, 0.03, 1.0);', AO = 'reflectedLight.indirectDiffuse *= hAO; reflectedLight.indirectSpecular *= hAO; reflectedLight.directDiffuse *= mix(1.0, hAO, 0.35);';
+  const NOR = 'normal = normalize((viewMatrix * vec4(hN, 0.0)).xyz);', RAUH = 'float roughnessFactor = clamp(hRau, 0.03, 1.0);', AO = '{ float mt = smoothstep(0.42, 0.85, hRau); reflectedLight.directSpecular *= mix(1.0, 0.16, mt); reflectedLight.indirectSpecular *= mix(1.0, 0.55, mt); } reflectedLight.indirectDiffuse *= hAO; reflectedLight.indirectSpecular *= hAO; reflectedLight.directDiffuse *= mix(1.0, hAO, 0.35);';
   const NASS = `{ float nz = smoothstep(0.62, 0.95, hN.y) * uFx.w; if (nz > 0.01) { float pf = smoothstep(0.42, 0.66, texture2D(uRau, vec2(vWP.x + uOrg.x, vWP.z) * 0.1).r) * nz; hNass = pf; diffuseColor.rgb *= 1.0 - 0.45 * max(nz * 0.6, pf); hRau = mix(hRau, 0.10, max(nz * 0.45, pf)); } }`;
   const NASS2 = 'if (uOrg.w > 1.5) radiance *= 1.0 - hNass;\n#include <lights_fragment_end>', NASS3 = 'gl_FragColor.a = 1.0 + hNass;';      // nasse Stellen: Spiegelung kommt aus dem Bild (Alpha > 1 heißt nass)
   const MAT = {
     S: patch(std({}), 'S', { frag: {
       color_fragment: `
-        { vec3 g = normalize(vNW) * (gl_FrontFacing ? 1.0 : -1.0), a = abs(g), wp = vec3(vWP.x + uOrg.x, vWP.yz), tX = vec3(1.0, 0.0, 0.0), tY = vec3(0.0, 1.0, 0.0); vec2 u = vec2(wp.x, -wp.y); float la = floor(vS.x + 0.5); int li = int(la);
+        { vec3 g = normalize(vNW) * (gl_FrontFacing ? 1.0 : -1.0), a = abs(g), wp = vec3(vWP.x + uOrg.x, vWP.yz), tX = vec3(1.0, 0.0, 0.0), tY = vec3(0.0, 1.0, 0.0); vec2 u = vec2(wp.x, -wp.y); float la = floor(vS.x + 0.5); bool gla = la > 29.5; int li = gla ? 0 : int(la);
           if (vS.w > 0.5) { u = vec2(vUvS.x, -vUvS.y); tX = normalize(cross(vec3(0.0, 1.0, 0.001), g)); tY = cross(g, tX); }
           else if (a.y > 0.64) { u = wp.xz; tY = vec3(0.0, 0.0, -1.0); } else if (a.x > a.z) { u = vec2(wp.z, -wp.y); tX = vec3(0.0, 0.0, 1.0); }
-          vec3 q = vec3(u * uFS[li], la), c = texture(uFC, q).rgb * uFM[li], n = texture(uFR, q).rgb; vec4 m = texture2D(uRau, u * 0.05), m2 = texture2D(uRau, u * vec2(0.5, 0.0333));
+          vec3 q = vec3(u * uFS[li], la), c = texture(uFC, q).rgb * uFM[li], n = texture(uFR, q).rgb; if (gla) { c = vec3(1.0); n = vec3(0.5, 0.5, la > 30.5 ? 0.34 : 0.55); } vec4 m = texture2D(uRau, u * 0.05), m2 = texture2D(uRau, u * vec2(0.5, 0.0333));
           float dr = vS.z / 255.0; c *= 1.0 + (m.r - 0.5) * 0.34 * (0.35 + dr);
           if (a.y < 0.64) c *= (1.0 - dr * 0.42 * smoothstep(0.50, 0.86, m2.r)) * mix(1.0 - 0.45 * dr, 1.0, smoothstep(0.05, 1.3, wp.y + m.a * 0.7));              // Regenspuren, Spritzer am Boden
           diffuseColor.rgb = c * vC; n.xy = n.xy * 2.0 - 1.0; hN = normalize(g + (tX * n.x + tY * n.y) * 1.1); hRau = n.z; hAO = vS.y / 255.0; }
@@ -476,7 +476,7 @@ window.makeWelt = function (T, r, scene) {
           float t = min(min((sr.x * bb * 0.5 - p.x) / (abs(rd.x) < 1e-4 ? 1e-4 : rd.x), ((rd.y > 0.0 ? hh : 0.0) - p.y) / (abs(rd.y) < 1e-4 ? 1e-4 : rd.y)), tie / rd.z); vec3 h = p + rd * max(t, 0.0), c = h - vec3(0.0, 1.35, tie * 0.45);
           float w = floor(z1 * 4.0) * 1.5708; float la = floor(z2 * 5.99) + (art > 0.5 ? 6.0 : 0.0); vec3 cn = normalize(c); vec2 e = vec2((atan(cn.x, cn.z) + w) / 6.28319 + 0.5, 0.5 - asin(clamp(cn.y, -1.0, 1.0)) / PI);
           vec3 zi = textureLod(uIn, vec3(e, la), clamp(log2(fw * 42.0), 0.0, 6.0)).rgb; zi *= zi; zi = zi / max(1.0 - zi, 0.03);
-          float an = art > 0.5 ? 1.0 : step(0.42, z3), hell = dot(uSH[0], vec3(0.0940)) * 0.55; zi *= mix(vec3(hell), mix(vec3(1.0), vec3(1.15, 0.92, 0.66), 0.7) * (art > 0.5 ? 1.5 : 1.15), an * uFx.z) * exp(-h.z * 0.05);
+          float an = art > 0.5 ? 1.0 : step(0.42, z3), hell = dot(uSH[0], vec3(0.0940)) * 0.55; zi *= mix(vec3(hell), mix(vec3(1.0), vec3(1.15, 0.92, 0.66), 0.7) * (art > 0.5 ? 0.85 : 0.95), an * uFx.z) * exp(-h.z * 0.05);
           if (art < 0.5) { float zv = min(u.x, g.x - u.x) / g.x, vo = 0.10 + 0.34 * fract(zu * 17.7) * step(0.35, z2); if (zv < vo && p.y > 0.0) { float fa = 0.72 + 0.28 * sin(u.x * 46.0 + sin(u.y * 1.7) * 1.5); vec3 vh = mix(vec3(0.80, 0.74, 0.64), vec3(0.62, 0.70, 0.72), step(0.6, z1)) * fa; zi = vh * (hell * 0.85 + an * uFx.z * vec3(0.95, 0.62, 0.34) * 0.75); } }   // Vorhang
           float sb = 1.0 - rah; gE = zi * sb * (1.0 - 0.45 * pow(1.0 - rd.z, 3.0)); diffuseColor.rgb = vC * rah; hRau = mix(0.035, 0.5, rah); gF = mix(vec3(0.075), vec3(0.04), rah);
           hN = normalize(N + (vec3(z1, z2, z3) - 0.5) * 0.016 * sb); hAO = 1.0; }`,
@@ -487,7 +487,7 @@ window.makeWelt = function (T, r, scene) {
         { vec2 n = texture2D(uNeon, vUvS).rg, w = textureLod(uNeon, vUvS, 3.4).rg, w2 = textureLod(uNeon, vUvS, 5.0).rg; float an = 0.25 + 0.75 * uFx.z, fl = vS.z > 0.5 ? step(0.08, fract(sin(floor(uFx.y * 9.0) * 12.9898 + vId * 40.0) * 43758.5)) : 1.0; vec3 fa = vC;
           float ro = vS.y > 0.5 ? n.g : n.r; vec3 c = (mix(fa, vec3(1.0), 0.16) * ro * vS.x * 0.30 + fa * (w.r * 2.6 + w2.r * 2.2 + w2.g * 0.15)) * an * fl; if (vS.w > 0.5) { float gy = 1.0 - abs(vUvS.y); c = fa * vS.x * 0.012 * gy * gy * an; } diffuseColor.rgb = c * (1.0 - dunstA(vWP - cameraPosition)); }` } }),
     L: patch(std({ side: T.DoubleSide, alphaToCoverage: true }), 'L', { kopf: 'uniform sampler2DArray uPf;\n', vert: '', frag: {
-      map_fragment: `{ vec4 lc = texture(uPf, vec3(vUvS, floor(vS.x + 0.5))); float al = clamp((lc.a - 0.40) / max(fwidth(lc.a), 0.05) + 0.5, 0.0, 1.0); if (al < 0.08) discard; diffuseColor = vec4(lc.rgb * vC, al); hAO = vS.z / 255.0; hRau = 0.62; hN = normalize(vNW); }`,
+      map_fragment: `{ vec4 lc = texture(uPf, vec3(vUvS, floor(vS.x + 0.5))); vec2 lx = dFdx(vUvS) * 512.0, ly = dFdy(vUvS) * 512.0; lc.a *= 1.0 + 0.34 * clamp(0.5 * log2(max(dot(lx, lx), dot(ly, ly)) + 1e-6), 0.0, 6.0); float al = clamp((lc.a - 0.40) / max(fwidth(lc.a), 0.05) + 0.5, 0.0, 1.0); if (al < 0.08) discard; diffuseColor = vec4(lc.rgb * vC, al); hAO = vS.z / 255.0; hRau = 0.62; hN = normalize(vNW); }`,
       color_fragment: '', normal_fragment_begin: 'vec3 normal = normalize((viewMatrix * vec4(hN, 0.0)).xyz); vec3 geometryNormal = normal; float faceDirection = 1.0;', normal_fragment_maps: '', roughnessmap_fragment: RAUH, aomap_fragment: AO,
       lights_fragment_end: `#include <lights_fragment_end>
         { float ge = max(dot(normalize(vViewPosition), -uSunV), 0.0), tr = (0.32 * max(-dot(normal, uSunV), 0.0) + 0.30 * pow(ge, 3.0) + 0.08) * hAO; reflectedLight.directDiffuse += diffuseColor.rgb * vec3(1.25, 1.15, 0.45) * directSonne * tr; reflectedLight.indirectDiffuse += diffuseColor.rgb * vec3(1.1, 1.05, 0.6) * shE(-hN) * 0.35 * hAO; }` } }),
@@ -562,8 +562,8 @@ window.makeWelt = function (T, r, scene) {
         LAGE(vW.y, ${FLN.rasen}, vec3(0.085, 0.150, 0.030) * (0.65 + 0.6 * m.r))
         LAGE(vW.z, ${FLN.wiese}, mix(vec3(0.11, 0.15, 0.040), vec3(0.24, 0.20, 0.085), smoothstep(0.35, 0.75, m.g)) * (0.65 + 0.6 * m.r))
         LAGE(vW.w, ${FLN.erde}, vec3(0.30, 0.225, 0.15) * (0.65 + 0.6 * m.r))
-        c /= max(su, 0.01); n /= max(su, 0.01); float na = smoothstep(-1.15, -1.95, vWP.y + (m2.r - 0.5) * 0.5); c *= 1.0 - 0.52 * na; hRau = mix(n.z, 0.16, na * 0.9);         // nasser Sand am Wasser
-        n.xy = (n.xy * 2.0 - 1.0) * (1.0 - 0.8 * na); hN = normalize(g + vec3(n.x, 0.0, -n.y) * 1.2 + vec3(m.a - 0.5, 0.0, m.b - 0.5) * 0.25 * vW.x * (1.0 - na)); diffuseColor.rgb = c; hAO = 1.0; }`, normal_fragment_maps: NOR, roughnessmap_fragment: RAUH } });
+        c /= max(su, 0.01); n /= max(su, 0.01); float na = smoothstep(-1.15, -1.95, vWP.y + (m2.r - 0.5) * 0.5); c *= 1.0 - 0.52 * na; hRau = mix(0.66 + 0.34 * n.z, 0.16, na * 0.9);         // Boden ist rau, nur der nasse Rand am Wasser glänzt
+        n.xy = (n.xy * 2.0 - 1.0) * (1.0 - 0.8 * na); hN = normalize(g + vec3(n.x, 0.0, -n.y) * 1.2 + vec3(m.a - 0.5, 0.0, m.b - 0.5) * 0.25 * vW.x * (1.0 - na)); diffuseColor.rgb = c; hAO = 1.0; }`, normal_fragment_maps: NOR, roughnessmap_fragment: RAUH, aomap_fragment: AO } });
   const ZR = [2.6, 4, 6, 8, 9.5, 10.5, 12, 14, 17, 21, 26, 32, 38, 44, 50, 58, 70, 90, 120, 170, 240, 340, 520, 900], ZL = ZR.map(z => -z - (z < 10 ? 2 : 2)), BX = RX, NB = BX.length;
   const bod = [ZR, ZL].map(Z => { const n = NB * Z.length, at = { position: [new Float32Array(n * 3), 3], normal: [new Float32Array(n * 3), 3], aW: [new Float32Array(n * 4), 4], aC: [new Float32Array(n * 4), 4], aS: [new Float32Array(n * 4), 4], aUv: [new Float32Array(n * 2), 2] }, ix = [];
     for (let j = 0; j < Z.length - 1; j++) for (let i = 0; i < NB - 1; i++) { const a = j * NB + i, b = a + 1, c = a + NB, d = c + 1; Z === ZR ? ix.push(a, c, b, b, c, d) : ix.push(a, b, c, b, d, c); }
@@ -575,15 +575,15 @@ window.makeWelt = function (T, r, scene) {
     for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (h(x - 1, y) - h(x + 1, y)) / 12, b = (h(x, y - 1) - h(x, y + 1)) / 12, l = 1 / sqrt(a * a + b * b + 1), i = (y * n + x) * 4; d[i] = (a * l * 0.5 + 0.5) * 255; d[i + 1] = (b * l * 0.5 + 0.5) * 255; d[i + 2] = (l * 0.5 + 0.5) * 255; d[i + 3] = 255; }
     const t = new T.DataTexture(d, n, n, T.RGBAFormat); t.wrapS = t.wrapT = T.RepeatWrapping; t.magFilter = T.LinearFilter; t.minFilter = T.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
   })();
-  const wasM = new T.ShaderMaterial({ uniforms: Object.assign({}, G, { uW: { value: wasN }, uTief: { value: { x: 0.02, y: 0.10, z: 0.13 } }, uFlach: { value: { x: 0.10, y: 0.42, z: 0.42 } } }), fog: false,
+  const wasM = new T.ShaderMaterial({ uniforms: Object.assign({}, G, { uW: { value: wasN }, uTief: { value: { x: 0.02, y: 0.10, z: 0.13 } }, uFlach: { value: { x: 0.10, y: 0.42, z: 0.42 } }, uWell: { value: 1 } }), fog: false,
     vertexShader: `#include <common>
       attribute float aT; varying float vT; void main() { vec3 transformed = position; vT = aT;\n#include <project_vertex>\n}`,
     fragmentShader: '#include <common>\n' + SC.welt_licht + `
-      varying float vT; uniform sampler2D uW; uniform vec3 uTief, uFlach;
+      varying float vT; uniform sampler2D uW; uniform vec3 uTief, uFlach; uniform float uWell;
       void main() {
         vec3 q = vWP - cameraPosition; float d = length(q); vec3 V = -q / d; vec2 p = vec2(vWP.x + uOrg.x, vWP.z); float t = uFx.y;
         vec2 w = (texture2D(uW, p * 0.025 + t * vec2(0.004, -0.007)).xy + texture2D(uW, p * 0.1 + t * vec2(-0.013, -0.018)).xy + texture2D(uW, p * 0.4 + t * vec2(0.03, -0.045)).xy * 0.8 + texture2D(uW, p.yx * 1.1 + t * vec2(0.06, 0.05)).xy * 0.5) * 2.0 - 3.3;
-        float fl = 1.0 / (1.0 + d * 0.006), ti = max(vT, 0.0); w *= 0.42 * fl * mix(0.35, 1.0, smoothstep(0.0, 1.0, ti)); vec3 N = normalize(vec3(w.x, 1.0, w.y));
+        float fl = 1.0 / (1.0 + d * 0.006), ti = max(vT, 0.0); w *= 0.42 * uWell * fl * mix(0.35, 1.0, smoothstep(0.0, 1.0, ti)); vec3 N = normalize(vec3(w.x, 1.0, w.y));
         float f = 0.02 + 0.98 * pow(1.0 - max(dot(N, V), 0.0), 5.0); f *= mix(1.0, 0.72, smoothstep(80.0, 900.0, d)); vec3 R = reflect(-V, N); R.y = abs(R.y) + 0.02; float ro = 0.10 + 0.25 * (1.0 - fl);
         vec3 sch = uSunC * schatten(vWP, vec3(0.0, 1.0, 0.0)), li = shE(vec3(0.0, 1.0, 0.0)) + sch * max(uSunD.y, 0.0);
         float k = exp(-ti * 0.42), al = smoothstep(0.52, 0.74, texture2D(uRau, p * 0.0166667).r) * smoothstep(0.8, 2.2, ti); vec3 bo = mix(uTief, uFlach, k); bo = mix(bo, uTief * vec3(0.7, 0.8, 0.75), al * 0.55);
@@ -591,7 +591,7 @@ window.makeWelt = function (T, r, scene) {
         vec3 c = bo * li * (1.0 - f) + envR(R, ro) * f; vec3 H = normalize(V + uSunD); float a2 = pow(0.10 + 0.10 * (1.0 - fl), 4.0), nh = max(dot(N, H), 0.0), dn = nh * nh * (a2 - 1.0) + 1.0; c += sch * f * min(a2 / (dn * dn) * 0.25 / max(0.15, uSunD.y + 0.1), 60.0) * 0.6;
         // Schaum: Wellen, die an den Strand laufen
         float sn = texture2D(uRau, p * vec2(0.05, 0.2)).r, ph = ti * 1.55 + t * 0.32 + sn * 1.6, wl = pow(0.5 + 0.5 * sin(ph * 6.28318 * 0.5), 14.0) * smoothstep(1.9, 0.25, ti), rd = smoothstep(0.30, 0.02, ti + 0.12 * sin(t * 0.8 + sn * 9.0)); float s2 = texture2D(uRau, p * 0.5 + t * 0.01).a * 0.6 + texture2D(uRau, p * 1.3).g * 0.5;
-        float sm = clamp((wl + rd) * smoothstep(0.30, 0.62, s2 + 0.35 * (wl + rd)), 0.0, 1.0); c = mix(c, vec3(0.82) * li, sm * 0.92);
+        float sm = uWell * clamp((wl + rd) * smoothstep(0.30, 0.62, s2 + 0.35 * (wl + rd)), 0.0, 1.0); c = mix(c, vec3(0.82) * li, sm * 0.92);
         c = mix(c, dunstF(normalize(q)), dunstA(q)); gl_FragColor = vec4(c, 1.0); }` });
   const WZ = [-1500, -900, -500, -300, -180, -110, -80, -60, -48, -40, -33, -27, -22, -18, -15, -12.5, -10.5, -9, 9, 10.5, 12.5, 15, 18, 22, 27, 32, 36, 40, 44, 48, 52, 56, 62, 70, 80, 110, 180, 300, 500, 900, 1500];
   const wasA = { position: [new Float32Array(NB * WZ.length * 3), 3], aT: [new Float32Array(NB * WZ.length), 1] }, wasI = []; for (let j = 0; j < WZ.length - 1; j++) for (let i = 0; i < NB - 1; i++) { const a = j * NB + i, b = a + 1, c = a + NB, d = c + 1; wasI.push(a, c, b, b, c, d); }
@@ -601,7 +601,7 @@ window.makeWelt = function (T, r, scene) {
   class Bau {
     constructor() { this.t = {}; this.A = [0, 0, 0, 1, 0, 1]; this.st = []; this.kl = 'S'; this.f = [1, 1, 1]; this.um = 0; this.s = [0, 255, 0, 0]; }
     k(kl, f, s, um) { this.kl = kl; if (f !== undefined) this.f = typeof f === 'number' ? C(f) : f; if (s) this.s = s; this.um = um ? 255 : 0; return this; }
-    mat(n, f, o) { o = o || {}; return this.k('S', f === undefined ? fl[FLN[n]].f : f, [FLN[n], o.ao === undefined ? 255 : o.ao, o.dreck || 0, 0], o.um); }        // Foto-Oberfläche n, Farbe f (sonst natürlich), um = pro Haus umfärbbar
+    mat(n, f, o) { o = o || {}; return this.k('S', f === undefined ? (fl[FLN[n]] || fl[2]).f : f, [FLN[n], o.ao === undefined ? 255 : o.ao, o.dreck || 0, 0], o.um); }        // Foto-Oberfläche n, Farbe f (sonst natürlich), um = pro Haus umfärbbar
     wo(x, y, z, ry, s) { const [a, b, c, k, d, g] = this.A, e = cos(ry || 0), h = sin(ry || 0); this.st.push(this.A); this.A = [a + (x * k + z * d) * g, b + y * g, c + (-x * d + z * k) * g, k * e - d * h, k * h + d * e, g * (s || 1)]; return this; }
     zu() { this.A = this.st.pop(); return this; }
     ecke(p, n, u, g) {
@@ -738,7 +738,7 @@ window.makeWelt = function (T, r, scene) {
     const m = n => mix(A[n], B[n], k), v = (o, n, f) => { const a = A[n], b = B[n]; f = f === undefined ? 1 : f; o.x = mix(a[0], b[0], k) * f; o.y = mix(a[1], b[1], k) * f; o.z = mix(a[2], b[2], k) * f; }, e = m('el') * PI / 180, a = m('az') * PI / 180;
     U.uSunD.x = cos(e) * cos(a); U.uSunD.y = sin(e); U.uSunD.z = cos(e) * sin(a); v(U.uSunC, 'sonne'); v(U.uFogS, 'glut'); U.uFx.x = m('nebel'); U.uFx.z = m('licht'); U.uFx.w = m('nass'); U.uOrg.z = m('dunsth');
     const L = k < 0.5 ? A : B, lk = abs(k - 0.5) * 2; Object.assign(U.uLamp, { x: L.lampe[0], z: L.lampe[1], w: L.lampe[2] }); for (const [i, c] of [[0, 'x'], [1, 'y'], [2, 'z']]) U.uLampC[c] = L.lampeC[i] * (k ? lk : 1); U.uSchein.w = m('schein');
-    himU.uA.value = HB[A.himmel]; himU.uB.value = HB[B.himmel]; himU.uK.value = k; himU.uHS.value.x = A.hs; himU.uHS.value.y = B.hs; v(himU.uSonne.value, 'scheibe'); v(wasM.uniforms.uTief.value, 'tief'); v(wasM.uniforms.uFlach.value, 'flach');
+    himU.uA.value = HB[A.himmel]; himU.uB.value = HB[B.himmel]; himU.uK.value = k; himU.uHS.value.x = A.hs; himU.uHS.value.y = B.hs; v(himU.uSonne.value, 'scheibe'); v(wasM.uniforms.uTief.value, 'tief'); v(wasM.uniforms.uFlach.value, 'flach'); wasM.uniforms.uWell.value = m('welle');
     film.ev = m('ev'); film.sat = m('sat'); v(PF.uniforms.g1.value, 'g1'); v(PF.uniforms.g2.value, 'g2');
     const kk = A.himmel + B.himmel + Math.round(k * 40); if (kk !== envK) { envK = kk; umgebung(A.himmel, B.himmel, k, A.hs * 1.15, B.hs * 1.15); }
   }
@@ -752,7 +752,7 @@ window.makeWelt = function (T, r, scene) {
     const ph = (k, x) => (k * x) % (2 * PI); U.uBend.x = 1.5e-4 * sin(ph(0.0037, dm)) + 0.6e-4 * sin(ph(0.0091, dm)); U.uBend.y = 1.6e-5 * sin(ph(0.0052, dm) + 1) - 0.8e-5;                                                                    // Kurven und Kuppen
     const c = floor(dm / 10); if (c !== lastC || menu !== lastM) { lastC = c; lastM = menu; org = c * 10; G.uIns.value = org % 9000; X0 = menu ? -130 : -16; netzeNeu(); MI.fuellen(org, X0); for (const k in pools) pools[k].ende(); }
     welt.position.x = org - dm; MI.bewegt(dm, dt, time, menu, rx);
-    const [a, b, k, dann] = MI.gegend(dm); lichtSetzen(MI.LICHT[a], MI.LICHT[b], fest === null ? k : fest); for (const n of [b, dann]) if (n && !HB[MI.LICHT[n].himmel]) himmelBild(MI.LICHT[n].himmel);
+    const [a, b, k, dann] = MI.gegend(dm); lichtSetzen(MI.LICHT[a], MI.LICHT[b], fest === null ? k : fest); for (const n of [a, b, dann]) if (n && !HB[MI.LICHT[n].himmel]) himmelBild(MI.LICHT[n].himmel);
     schattenRichten(dm, rx, menu);
     film.dof = menu ? 0.115 : 0; film.fokus = cam ? Math.hypot(cam.position.x - rx - 0.55, cam.position.y - 0.9, cam.position.z) : 4; film.shut = menu ? 0 : (v || 0) * 0.0105; PM.uniforms.uKi.value.set(rx, 0, 0);
   }
@@ -776,5 +776,5 @@ window.makeWelt = function (T, r, scene) {
   }
   const E = { T, r, scene, welt, scene2: frei, M, Bau, model, put, Pool, pools, C, hash, mod, mix, clamp, smooth, U, MAT, PFN, FLN, FA: Object.fromEntries(F.flaechen.fa.map((q, i) => [q.n, [i, q.w, q.h]])), F, WY };
   return { update, render, resize(w, h) { VW = w; VH = h; if (fertig) resize(w, h); }, setQ(n) { if (fertig) setQ(n); }, laden(ort) { laden(ort || 'strand').catch(e => { fehler = String(e && e.stack || e); }); }, U, E, MAT, noiT, SPIEGEL: 1,
-    get fertig() { return fertig; }, get fehler() { return fehler; }, get anteil() { return min(1, getan / soll); }, get q() { return q; }, get stufe() { return stufe; }, set auto(v) { auto = v; }, get auto() { return auto; }, get film() { return film; }, set mischung(v) { fest = v; }, get tris() { return r.info.render; } };
+    get fertig() { return fertig; }, get fehler() { return fehler; }, get bereit() { return fertig && !!himU.uA.value && Object.values(HB).every(h => h !== 1); }, get anteil() { return min(1, getan / soll); }, get q() { return q; }, get stufe() { return stufe; }, set auto(v) { auto = v; }, get auto() { return auto; }, get film() { return film; }, set mischung(v) { fest = v; }, get tris() { return r.info.render; } };
 };
