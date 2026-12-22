@@ -101,6 +101,9 @@
       akku: '72V-AKKU', sperre: ['DROSSEL-STECKER', '45ER-SPERRE WEG: BIS 85 KM/H', 10], fach: 'IN DEN RAHMEN' },
     { id: 'ub', pack: [2, 20, 11], motor: [4, 1, 2, 2], cells: 320, kg: 85, wheel: 0.335, mu: 1.05, name: 'SUR-RON ULTRA BEE', kmh: 90, accel: 8.8, dual: false, price: 6499, gain: 6, gear: 5, volt: 7, cost: 1.4, color: 10,
       akku: '88V-AKKU', sperre: ['TEMPO-SPERRE', 'HAT KEINE: AB WERK OFFEN', 0], fach: 'IN DEN RAHMEN' },
+    // Stark VARG MX 1.2: 60 PS ab Werk, 80 PS mit dem ALPHA-UPGRADE. mf: so viel stärker ist sein Motor als die Nabenmotoren aus der Werkstatt
+    { id: 'varg', pack: [3, 100, 5], motor: [4, 1, 1, 0], S: [80, 110], mf: 9, cells: 560, kg: 118, wheel: 0.343, mu: 1.1, brems: 1.3, name: 'STARK VARG MX 1.2', kmh: 135, accel: 11.5, dual: false, price: 12490, gain: 7, gear: 6, volt: 8, cost: 1.8, color: 3,
+      akku: '420V-AKKU', alpha: true, sperre: ['ALPHA-UPGRADE', '80 STATT 60 PS: +10 KM/H, VIEL MEHR ANZUG', 1000], fach: 'INS AKKU-GEHÄUSE' },
   ];
   const EB = window.EBIKE;
   for (const s of SCOOTERS) if (EB.RIG[s.id]) { Object.assign(s, EB.mass(s.id)); s.cg = [EB.RIG[s.id].sitz[0] + 0.08, EB.RIG[s.id].sitz[1] + 0.20]; }     // cg = Schwerpunkt vom sitzenden Fahrer (m)
@@ -132,7 +135,7 @@
   const CELLS = [['18650 BILLIG', 2.0, 5, 45, 2, '#8a909c'], ['18650', 3.0, 10, 46, 4, '#2f7de1'],
     ['21700', 5.0, 15, 70, 6, '#3ccb5a'], ['21700 POWER', 4.0, 35, 70, 9, '#e8322b']];
   const CELL_V = 3.6;                     // Spannung einer Zelle (V)
-  const S_RANGE = [10, 30], P_RANGE = [1, 16];
+  const S_RANGE = [10, 30], P_RANGE = [1, 16], serien = i => SCOOTERS[i].S || S_RANGE;     // so viele Zellen in Reihe / parallel gehen
   // Motor: Stator [Breite, Spitzenleistung W, Gewicht kg, Preis], Wicklung [Name, Drehzahl, Drehmoment, Preis],
   // Magnete [Name, Stärke, Preis], Kühlung [Name, Leistung, Gewicht kg, Preis]
   const STATORS = [['25 MM', 800, 3.0, 120], ['35 MM', 1500, 4.2, 220], ['45 MM', 2500, 5.5, 380],
@@ -199,11 +202,21 @@
   const rad = d => d * Math.PI / 180;
   const PHI0 = rad(90 - BALANCE_DEG);
   const CRASH_RAD = rad(CRASH_DEG);
+  // FENDER SCRAPE (nur E-Bikes): so weit hinten berührt der Kotflügel die Straße und stützt ab
+  const NACH_HINTEN = rad(7);             // hinter dem Gleichgewicht: der Fahrer zieht sich zum Lenker und fängt fast alles ab
+  const SCRAPE_WEG = rad(8);              // so weit gibt der Kotflügel nach, dann überschlägt es dich nach hinten
+  const FENDER = [[30, 6], [60, 8]];      // Kotflügel als Feder und Dämpfer, ARCADE und REAL (rad/s² pro rad, pro rad/s)
+  const hinten = u => NACH_HINTEN * (1 - Math.exp(-u / NACH_HINTEN));
+  function kotfluegel(th, om, real) {
+    // so stark drückt der Kotflügel das Vorderrad wieder herunter (rad/s²), 0 = kein Kontakt
+    const p = car.scr ? th - car.scr : -1, F = FENDER[real ? 1 : 0];
+    return G.scrN = p > 0 ? max(0, F[0] * p + F[1] * om) : 0;
+  }
   const CTRL = [1.0, 0.7, 0.4];           // so gut drückt die Bremse das Vorderrad mit 2 / 1 / 0 Händen runter
   const WOBBLE = [0.0, 0.7, 1.6];         // so stark schwankt es dabei
-  const RATE = [0, 1, 3, 1, 4, 8];        // Trick-Punkte pro Meter (Arme 0-2, +3 für Knie)
+  const RATE = [0, 1, 3, 1, 4, 8, 6];        // Trick-Punkte pro Meter (Arme 0-2, +3 für Knie; 6 = Fender Scrape, kommt dazu)
   const NAMES = ['', 'EINHÄNDER', 'NO-HANDER', 'KNIE-TRICK', 'KNIE-EINHÄNDER', 'KNIE-NO-HANDER'];
-  const NAMES_B = ['', 'EINHÄNDER', 'NO-HANDER', 'STEHEND', 'STEHEND-EINHÄNDER', 'STEHEND-NO-HANDER'];     // auf dem E-Bike steht man auf
+  const NAMES_B = ['', 'EINHÄNDER', 'KNIE AUF SITZ', 'STEHEND', 'STEHEND-EINHÄNDER', 'KNIE + EINHÄNDER', 'FENDER SCRAPE'];     // auf dem E-Bike: ein Fuß oder ein Knie auf dem Sitz
   const trick = k => (model().bike ? NAMES_B : NAMES)[k];
   const LEG_REACH = 18.5;                 // so lang ist das freie Bein
   const BTN_B = 1, BTN_A = 2, BTN_START = 4, BTN_RIGHT = 16, BTN_DOWN = 32, BTN_UP = 64, BTN_LEFT = 128;
@@ -272,7 +285,7 @@
       if (d.dualOff && d.dualOff[j] === true) store.dualOff[i] = true;
       const pk = d.packs && d.packs[j], mo = d.motors && d.motors[j];
       if (Array.isArray(pk) && pk.length === 3 && okIndex(pk[0], CELLS) && Number.isInteger(pk[1]) && Number.isInteger(pk[2]) &&
-          pk[1] >= S_RANGE[0] && pk[1] <= S_RANGE[1] && pk[2] >= P_RANGE[0] && pk[2] <= P_RANGE[1]) store.packs[i] = pk;
+          pk[1] >= serien(i)[0] && pk[1] <= serien(i)[1] && pk[2] >= P_RANGE[0] && pk[2] <= P_RANGE[1]) store.packs[i] = pk;
       if (Array.isArray(mo) && mo.length === 4 && mo.every((v, k) => okIndex(v, MOTOR_PARTS[k]))) store.motors[i] = mo;
       if (d.color && d.color[j] >= 0 && d.color[j] < COLORS.length) store.color[i] = floor(d.color[j]);
       PARTS.forEach((p, k) => {
@@ -299,7 +312,7 @@
   const sperre = i => (SCOOTERS[i].limit && !store.tune[i][CHIP] && !store.tune[i][HACK] ? SCOOTERS[i].limit : Infinity);
   function topSpeed(i, offen) {
     const t = store.tune[i], s = SCOOTERS[i];
-    if (s.bike) return min(offen ? Infinity : sperre(i), s.kmh + s.gain * t[0] + s.gear * t[RITZEL] + 2 * t[1] + s.volt * t[2] + t[3] + 12 * t[HACK]);
+    if (s.bike) return min(offen ? Infinity : sperre(i), s.kmh + (s.alpha ? 10 * t[CHIP] : 0) + s.gain * t[0] + s.gear * t[RITZEL] + 2 * t[1] + s.volt * t[2] + t[3] + 12 * t[HACK]);
     return SCOOTERS[i].kmh + SCOOTERS[i].gain * t[0] + 2 * (t[1] + t[2] + t[3]) +
       (SCOOTERS[i].dual ? 0 : 5 * t[DUAL]) + 12 * t[HACK];
   }
@@ -309,10 +322,10 @@
     return { V, Ah: c[1] * pk[2], A: c[2] * pk[2], Wh: V * c[1] * pk[2], kg: n * c[3] / 1000 * 1.2, n,
       price: 50 + n * c[4] };
   }
-  function motorInfo(mo, count) {
+  function motorInfo(mo, count, mf) {
     const st = STATORS[mo[0]], w = WINDS[mo[1]], mg = MAGNETS[mo[2]], co = COOLING[mo[3]];
-    return { W: st[1] * mg[1] * co[1] * count, T: st[1] * mg[1] * w[2] * count, rpm: w[1],
-      kg: (st[2] + co[2]) * count, price: (st[3] + w[3] + mg[2] + co[3]) * count };
+    return { W: st[1] * mg[1] * co[1] * count * (mf || 1), T: st[1] * mg[1] * w[2] * count, rpm: w[1],
+      kg: (st[2] + co[2]) * count, price: (st[3] + w[3] + mg[2] + co[3]) * count * (mf ? 3 : 1) };
   }
   const packOf = i => store.packs[i] || SCOOTERS[i].pack;
   const motorOf = i => store.motors[i] || SCOOTERS[i].motor;
@@ -321,7 +334,7 @@
     // Umbau im Vergleich zur Serie: Tempo (Spannung × Drehzahl), Leistung (Akku oder Motor,
     // was schwächer ist), Kraft (Drehmoment, zu schwacher Akku bremst), Gewicht
     const sc = SCOOTERS[i], count = store.tune[i][DUAL] ? 2 : 1;
-    const b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count), b = packInfo(pk), m = motorInfo(mo, count);
+    const b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count, sc.mf), b = packInfo(pk), m = motorInfo(mo, count, sc.mf);
     const pb0 = b0.V * b0.A, pb = b.V * b.A;
     return { spd: (b.V / b0.V) * (m.rpm / m0.rpm), pow: min(pb, m.W) / min(pb0, m0.W),
       force: (m.T / m0.T) * min(1, Math.sqrt(pb / pb0)), dm: (b.kg - b0.kg) + (m.kg - m0.kg), wh: b.Wh };
@@ -384,8 +397,8 @@
     car.vmax = car.kmh / 3.6;
     const k = base / MAX_KMH;
     car.power = POWER * k * k * k * (t[DUAL] ? DUAL_POWER : 1) * ws.pow;   // genug Kraft für das Tempo
-    car.accel = (mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0) + (mdl.bike ? 0.5 * t[0] + 0.2 * t[1] - 0.25 * t[RITZEL] : 0)) * ws.force * m0 / (m0 + ws.dm);
-    car.wh = ws.wh;
+    car.accel = (mdl.accel + 0.8 * t[1] + (t[DUAL] && !mdl.dual ? DUAL_ACCEL : 0) + (mdl.bike ? 0.5 * t[0] + 0.2 * t[1] - 0.25 * t[RITZEL] + (mdl.alpha ? 2.5 * t[CHIP] : 0) : 0)) * ws.force * m0 / (m0 + ws.dm);
+    car.wh = ws.wh; car.scr = mdl.bike ? mdl.scr : 0;      // Fender Scrape nur auf dem E-Bike
     car.boost = BOOST_ACCEL + 2.0 * t[2];
     car.brake = BRAKE + 1.0 * t[3];
     // Fahrmodus und Dual-Motor an/aus (wirkt auf beide Physiken)
@@ -415,7 +428,7 @@
     // Oben regelt der Controller ab, darunter zieht er kräftig (wie echte starke Scooter)
     const vt = (topSpeed(store.scooter, true) - 12 * t[HACK]) / 3.6, need = 0.5 * RHO * CDA_STAND * vt * vt + CRR * car.m * G_ACC;
     car.P = 2.0 * vt * need * k2 * (t[DUAL] && !mdl.dual ? 1.25 : 1) * (car.hack ? 1.25 * Math.pow(HACK_POWER, t[HACK] - 1) : 1) * ws.pow;
-    car.Fb = car.brake * car.m;                           // Bremskraft vorne + hinten zusammen (N)
+    car.Fb = car.brake * car.m * (mdl.brems || 1);                           // Bremskraft vorne + hinten zusammen (N)
     // Der Motor schafft immer das TUNING-Tempo (geduckt gegen den Wind), mit 20 % Reserve
     const vT = car.vmax, dragT = 0.5 * RHO * (CDA_STAND - 0.6 * (CDA_STAND - CDA_TUCK)) * vT * vT + CRR * car.m * G_ACC;
     car.P = max(car.P, 1.2 * dragT * vT);
@@ -545,14 +558,14 @@
   // Zwischen GAS und BREMSE liegt ein Feld für beide zusammen (Burnout).
   let pads = [];
   function layoutPads() {
-    const cx = IL + 31, cy = H - 31, ax = W - IR - 20, ay = H - 26, bx = ax - 31, by = H - 17;
+    const cx = IL + 31, cy = H - 31, ax = W - IR - 20, ay = H - 26, bx = ax - 31, by = H - 17, bk = model().bike;
     pads = [
       { bit: BTN_UP, x: cx, y: cy - 17, r: 10.5, t: 'WHEELIE', t2: '+BREMSE: STOPPIE', c: '#ffd23f' },
       { bit: BTN_LEFT, x: cx - 18, y: cy, r: 10.5, t: '1 HAND', c: '#ffffff' },
-      { bit: BTN_RIGHT, x: cx + 18, y: cy, r: 10.5, t: '0 HAND', c: '#ffffff' },
-      { bit: BTN_DOWN, x: cx, y: cy + 17, r: 10.5, t: model().bike ? 'STEHEN' : 'KNIE', c: '#ffffff' },
+      { bit: BTN_RIGHT, x: cx + 18, y: cy, r: 10.5, t: bk ? 'KNIE' : '0 HAND', t2: bk ? 'WECHSELN' : '', c: '#ffffff' },
+      { bit: BTN_DOWN, x: cx, y: cy + 17, r: 10.5, t: bk ? 'STEHEN' : 'KNIE', c: '#ffffff' },
       { bit: BTN_DOWN | BTN_LEFT, x: cx - 15.5, y: cy + 15.5, r: 5, t: '', c: '#ffffff' },
-      { bit: BTN_DOWN | BTN_RIGHT, x: cx + 15.5, y: cy + 15.5, r: 5, t: '', c: '#ffffff' },
+      { bit: bk ? BTN_LEFT | BTN_RIGHT : BTN_DOWN | BTN_RIGHT, x: cx + 15.5, y: cy + 15.5, r: 5, t: bk ? '+1 H' : '', c: '#ffffff' },      // E-Bike: Knie + Einhänder
       { bit: BTN_A, x: ax, y: ay, r: 15, t: 'GAS', c: '#3ccb5a' },
       { bit: BTN_B, x: bx, y: by, r: 12, t: 'BREMSE', c: '#e84a3c' },
       { bit: BTN_A | BTN_B, x: (ax + bx) / 2 - 3.5, y: (ay + by) / 2 - 11.5, r: 6.5, t: 'BURN', c: '#ff8a1f' },
@@ -789,9 +802,10 @@
     if (mdl.bike) {
       // E-BIKE: der Fahrer sitzt auf dem Sattel (pose 0) oder steht in den Rasten (pose 2) und dreht sich mit dem Rahmen
       const ct = cos(th), st = sin(th), e = soft(clamp(pose, 0, 2) / 2), up = clamp(th / 0.75, 0, 1);
-      const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], H_ = [mdl.hip[0] + (mdl.steh[0] - mdl.hip[0]) * e, mdl.hip[1] + (mdl.steh[1] - mdl.hip[1]) * e];
-      const phi = (mdl.phi + (32 - mdl.phi) * e) * (1 - 0.35 * up) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
-      return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
+      const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], P = haltung(mdl), kn = clamp(G.knie, 0, 1), h = G.th >= 0 ? soft(clamp((th - 0.95) / 0.65, 0, 1)) : 0;
+      const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a = mdl.hip[i] + (P.steh[i] - mdl.hip[i]) * e; return a + (P.knie[i] - a) * k + (i ? hop : 1.2 * h * (1 - e) * (1 - k)); });
+      const phi0 = mdl.phi + (32 - mdl.phi) * e, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 40 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
+      return { S, hip: S(H_[0], H_[1]), pose, cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
     }
     // die wichtigen Punkte: S = Scooter-Koordinaten (x nach vorn, y nach oben),
     // hip = Hüfte, psi = Neigung vom Oberkörper (Grad)
@@ -802,6 +816,14 @@
     const hx = A[0] + (B[0] - A[0]) * f, hy = A[1] + (B[1] - A[1]) * f;
     const hip = [mx + hx * cp - hy * sp, my - hx * sp - hy * cp];
     return { S, hip, cp, sp, th, psi: th * 180 / PI * lean + A[2] + (B[2] - A[2]) * f, grip: S(20.3, 22.8), gz: 5.7 };
+  }
+  function haltung(m) {
+    // E-BIKE: Hüfte beim STEHEN (ein Fuß auf dem Sitz) und bei KNIE AUF SITZ, so dass das andere Bein gestreckt bis auf die Raste reicht
+    if (m.pos) return m.pos;
+    const P = [m.rast[0] - 1.3, m.rast[1] + m.kurbel + 2.1];      // (mit Pedalen: das Pedal steht oben)
+    const hue = (A, l) => { const dx = A[0] - P[0], dy = A[1] - P[1], D = Math.hypot(dx, dy), L = LEG * 1.97, a = clamp((L * L - l * l + D * D) / (2 * D), -L, L), h = Math.sqrt(max(0, L * L - a * a)); return [P[0] + dx / D * a - dy / D * h, P[1] + dy / D * a + dx / D * h]; };
+    const fs = [m.tritt[0] - 1.3, m.tritt[1] + 2.2], kn = [m.knie[0], m.knie[1] + 1.5];
+    return m.pos = { fs, kn, steh: hue(fs, 6.9), knie: hue(kn, LEG) };
   }
   function psiOf(g, o) {
     // Neigung vom Oberkörper (Grad). Auf dem E-Bike nur so weit, dass die Hände am Griff bleiben
@@ -815,9 +837,14 @@
   function beine(g) {
     // E-BIKE: Füße auf den Rasten oder auf den Pedalen (G.crank = Winkel der Kurbel). [rechts, links]
     const m = g.bike, S = g.S, a = m.kurbel ? G.crank : 0;
+    // STEHEN: der rechte Fuß steht auf dem Sitz. KNIE AUF SITZ: G.kside = 1 rechtes, -1 linkes Knie; der andere Fuß bleibt auf der Raste
+    const P = haltung(m), e = soft(clamp(g.pose, 0, 2) / 2) * (1 - soft(clamp(G.knie, 0, 1)));
     return [1, -1].map(s => {
-      const x = m.rast[0] + s * m.kurbel * cos(a), y = m.rast[1] - s * m.kurbel * sin(a), ankle = S(x - 1.3, y + 2.1);
-      return { ankle, heel: S(x - 2.6, y + 1.25), toe: S(x + 1.7, y + 1.0), knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp) };
+      const x = m.rast[0] + s * m.kurbel * cos(a) - 1.3, y = m.rast[1] - s * m.kurbel * sin(a) + 2.1, t = s > 0 ? e : 0, w = soft(clamp(G.knie, 0, 1)) * soft((1 + s * G.kside) / 2);
+      const kx = P.kn[0] - LEG * 0.995, ky = P.kn[1] + 0.35, b = [x + (P.fs[0] - x) * t, y + (P.fs[1] - y) * t], A = [b[0] + (kx - b[0]) * w - 3 * w * (1 - w), b[1] + (ky - b[1]) * w];
+      const f = -3.0 * w, cf = cos(f), sf = sin(f), F = (dx, dy) => S(A[0] + dx * cf - dy * sf, A[1] + dx * sf + dy * cf), ankle = S(A[0], A[1]), bogen = sin(PI * t) + sin(PI * w);
+      return { ankle, heel: F(-1.3, -0.85), toe: F(3.0, -1.1), knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp),
+        z: m.pz + (1.35 - m.pz) * max(t, w) + 1.6 * bogen, kz: 3.5 + (4.6 - 3.5) * t + (1.75 - 3.5) * w + 1.2 * sin(PI * w) };
     });
   }
 
@@ -1411,7 +1438,8 @@
     ctx.save();
     ctx.translate(x, y);
     const lamp = g.S(model.lamp[0], model.lamp[1]), tail = g.S(model.tail[0], model.tail[1]);
-    if (o.light) {                                              // Lichtkegel vom Scheinwerfer
+    const licht = o.light && !model.ohneLicht;                   // der Stark VARG hat wie in echt kein Licht
+    if (licht) {                                                // Lichtkegel vom Scheinwerfer
       ctx.save();
       ctx.translate(lamp[0], lamp[1]);
       ctx.rotate(0.16 - o.th);
@@ -1430,7 +1458,7 @@
       ctx.globalCompositeOperation = 'source-over';
       seg(la, lb, 0.6, hex(o.led));
     }
-    if (o.light) {
+    if (licht) {
       glow(SPR.warm, lamp[0], lamp[1], 4.2, 0, 0.75);
       glow(SPR.red, tail[0], tail[1], o.brake ? 6.5 : 2.6, 0, o.brake ? 0.95 : 0.5);    // Bremslicht
       if (o.brake) circ(tail, 0.9, '#ffd0c8');
@@ -1598,6 +1626,15 @@
     for (let i = 0; i < n; i++)
       emitPuff(x, y, -speed * (0.3 + random()), -20 - random() * 70, 0.18 + random() * 0.3, 4, z);
   }
+  function schleifFunken(x, dt, v) {
+    // Fender Scrape: ein Büschel heiße Funken direkt am Kotflügel, sie fliegen ein Stück mit und bleiben dann zurück
+    G.scrE += dt * 190;                           // 190 Funken pro Sekunde
+    for (; G.scrE >= 1; G.scrE--) {
+      if (puffs.length > 80) continue;
+      const w = random(); emitPuff(x + random() * 2, GY - 0.6, v * PX_PER_M * (0.25 + 0.75 * w), -8 - random() * 62 * (0.4 + w), 0.12 + random() * 0.30, 4, (random() - 0.5) * 0.12);
+      puffs[puffs.length - 1].heiss = 0.5 + random();
+    }
+  }
   function updatePuffs(dt, scroll) {
     const k = Math.pow(0.96, dt * 30);
     for (let i = puffs.length - 1; i >= 0; i--) {
@@ -1655,6 +1692,8 @@
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
     fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
+    knieAn: false, knie: 0, ks: -1, kside: -1, tk: 0,             // E-Bike: Knie auf dem Sitz (0..1), welches Knie (1 rechts, -1 links; kside weich), Nummer vom Trick
+    scrN: 0, scrT: 0, scrD: 0, scrI: 0, scrE: 0,                        // Fender Scrape: Druck, Zeit, Strecke (m), Kontakt eben noch
   };
   const model = () => SCOOTERS[store.scooter];
   const axleY = () => GY - model().r;
@@ -1665,6 +1704,7 @@
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
     G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0; G.rag = null; G.look = null;
+    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -1707,12 +1747,17 @@
     // Drehung um die Hinterachse: die Schwerkraft zieht das Vorderrad nach unten
     let th = G.th, om = G.om;
     if (th <= 0.0 && om <= 0.0 && !G.wmode) return false;       // beide Räder am Boden
-    let a = -GRAVITY * cos(PHI0 + th) - DAMPING * om * (G.crouch ? 1.6 : 1.0);
+    let a = -GRAVITY * cos(PHI0 + th) - DAMPING * om * (G.crouch ? 1.6 : 1.0), zug = 1;
+    if (car.scr) {                              // E-Bike: hinter dem Gleichgewicht fängt sich der Fahrer, der Kotflügel stützt ab und bremst
+      const u = th - (PI / 2 - PHI0), N = kotfluegel(th, om, false);
+      if (u > 0) { a = GRAVITY * sin(hinten(u)) - DAMPING * om; zug = 1 - 0.35 * clamp((th - 1) / 0.6, 0, 1); }
+      if (N > 0) { a -= N; G.v = v = max(0, v - min(2.2, 0.55 * N) * h); }
+    }
     if (G.landing) {
       a -= LAND_TORQUE;
     } else if (G.wmode) {
       const f = v / VMAX;
-      if (gas) a += LIFT * min(1.0, v * 0.5) * (1.0 - 0.3 * f * f);
+      if (gas) a += LIFT * min(1.0, v * 0.5) * (1.0 - 0.3 * f * f) * zug;
       if (brake) a -= BRAKE_TORQUE * CTRL[G.arms];
       a += WOBBLE[G.arms] * sin(G.t * 3.1);
     }
@@ -1782,7 +1827,7 @@
     else if (G.smode) lean = (G.slanding ? -0.04 : 0.06) + (bk ? 0.30 : 0);    // Stoppie: Gewicht nach vorn
     else if (G.braking) lean = -0.05;                  // Bremsen: nach hinten stemmen
     const tuck = G.gasOn && !G.wmode && !G.smode ? clamp((G.v - 15) / 15, 0, 1) : 0;   // bei Tempo ducken
-    const y0 = bk ? mdl.cg[1] + 0.07 * G.kn - 0.12 * tuck + (G.smode ? 0.12 : 0) : mdl.dy / PX_PER_M + RIDER_H - 0.12 * max(G.kn, 1.2 * tuck);
+    const y0 = bk ? mdl.cg[1] + 0.05 * max(G.kn, 2 * G.knie * 0.6) - 0.12 * tuck + (G.smode ? 0.12 : 0) : mdl.dy / PX_PER_M + RIDER_H - 0.12 * max(G.kn, 1.2 * tuck);
     let yR = y0;
     if (G.gasOn && !G.wmode && !G.smode && !G.braking) {
       // Vollgas: der Fahrer sucht die Haltung mit dem meisten Vortrieb (wie weit nach vorn,
@@ -1808,7 +1853,8 @@
     const iF = mR * (0.28 * 0.28 + fR * fR + yR * yR) + mS * (0.25 * 0.25 + fS * fS + yS * yS);
     const balW = Math.atan2(x, y), balS = Math.atan2(L - x, y);    // Gleichgewichtspunkte
     return { m, L, rw, x, y, h: rw + y, ir, iF, balW, balS, tuck,
-      crashW: min(balW + rad(30), rad(bk ? 74 : 65)), crashS: balS + rad(22),
+      hd: bk ? mdl.heck[1] / EB.K : 1,                              // so weit hinter der Achse liegt der Kotflügel beim Fender Scrape auf (m)
+      crashW: bk ? mdl.scr + SCRAPE_WEG : min(balW + rad(30), rad(65)), crashS: balS + rad(22),
       cda: CDA_STAND - (CDA_STAND - CDA_TUCK) * (bk ? 0.6 * tuck - 0.25 * G.kn / 2 : max(G.kn / 2, 0.6 * tuck)) };
   }
 
@@ -1876,7 +1922,8 @@
         Frb = min(0.8 * car.Fb * hands, car.mu * mg);   // ganzes Gewicht hinten: Bremse packt kräftig zu
       }
     }
-    let a = (Fdr + Fdf - Ffb - Frb - Fair - Froll) / m;
+    const N = car.scr ? kotfluegel(th, om, true) * g.ir / g.hd : 0, Fk = v > 0.01 ? 0.4 * min(N, mg) : 0;      // Fender Scrape: Druck und Reibung vom Kotflügel (N)
+    let a = (Fdr + Fdf - Ffb - Frb - Fair - Froll - Fk) / m;
     if (v <= 0.01 && a < 0) a = 0;
     const vOld = v;
     v = max(0, v + a * h);
@@ -1885,11 +1932,12 @@
 
     // Drehung um die Hinterachse (Vorderrad hoch)
     const ct = cos(th), st = sin(th);
-    const X = g.x * ct - g.y * st, Y = g.x * st + g.y * ct;      // Schwerpunkt ab Hinterachse
-    let tau = (Fdr - Frb) * (g.rw + Y) - Froll * Y - mg * X - Fdown * g.L * ct;
+    let X = g.x * ct - g.y * st; const Y = g.x * st + g.y * ct;      // Schwerpunkt ab Hinterachse
+    if (car.scr && th > g.balW) X = -Math.hypot(g.x, g.y) * sin(hinten(th - g.balW));      // E-Bike: hinter dem Gleichgewicht fängt sich der Fahrer
+    let tau = (Fdr - Frb - Fk) * (g.rw + Y) - Froll * Y - mg * X - Fdown * g.L * ct - N * g.hd;
     if (!air && tau <= 0 && !G.pullT) { G.th = 0; G.om = 0; return false; }   // bleibt am Boden
     if (G.pullT > 0) { tau += PULL_TORQUE; G.pullT = max(0, G.pullT - h); }   // Fahrer reißt am Lenker
-    if (G.landing) tau -= BODY_TORQUE;                  // Fahrer lehnt sich nach vorn
+    if (G.landing) tau -= BODY_TORQUE * (car.scr ? 2 : 1);                  // Fahrer lehnt sich nach vorn
     else if (air && brake) tau -= 0.6 * BODY_TORQUE;    // beim Bremsen wirft er das Gewicht mit nach vorn
     tau += g.ir * WOBBLE[G.arms] * sin(G.t * 3.1);
     let al = tau / g.ir - 1.6 * om * (G.crouch ? 1.6 : 1.0);
@@ -1947,7 +1995,7 @@
   }
 
   function updatePlay(dt) {
-    const free = (held & BTN_RIGHT) !== 0;      // No-Hander: beide Hände weg vom Lenker, also kein Gas und keine Bremse
+    const bk = model().bike, free = !bk && (held & BTN_RIGHT) !== 0;      // No-Hander (nur E-Scooter): beide Hände weg vom Lenker, also kein Gas und keine Bremse
     const gas = (held & BTN_A) !== 0 && !free, brake = (held & BTN_B) !== 0 && !free, ay = axleY();
     const dual = car.dual, real = store.real;
     G.braking = brake; G.gasOn = gas && !brake;
@@ -1977,12 +2025,20 @@
       else if (G.th > 0) G.landing = true;                                   // nochmal: sanft landen
       else G.wmode = false;
     }
-    const arms = held & BTN_RIGHT ? 2 : (held & BTN_LEFT ? 1 : 0);
-    const crouch = (held & BTN_DOWN) !== 0;
-    if (arms !== G.arms || crouch !== G.crouch) {
-      G.arms = arms; G.crouch = crouch;
-      if ((G.inWheelie || G.inStoppie) && (arms || crouch)) { play(SND_TRICK); trickFx(arms + (crouch ? 3 : 0)); }
+    const arms = free ? 2 : (held & BTN_LEFT ? 1 : 0);
+    let tausch = false;
+    if (bk && (pressed & BTN_RIGHT)) {          // KNIE AUF SITZ: jedes Antippen wechselt das Knie
+      tausch = true; G.ks = -G.ks;
+      if (!G.knieAn) { G.knieAn = true; G.kside = G.ks; if (!G.knieTipp) { G.knieTipp = true; toast('NOCHMAL = KNIE WECHSELN, STEHEN = ABSITZEN'); } }
+    } else if (bk && (pressed & BTN_DOWN)) G.knieAn = false;
+    const crouch = (held & BTN_DOWN) !== 0 && !G.knieAn;
+    const tk = G.knieAn ? (arms ? 5 : 2) : arms + (crouch ? 3 : 0);          // Nummer vom Trick (siehe NAMES und NAMES_B)
+    if (tk !== G.tk || tausch || arms !== G.arms || crouch !== G.crouch) {
+      G.arms = arms; G.crouch = crouch; G.tk = tk;
+      if ((G.inWheelie || G.inStoppie) && tk) { play(SND_TRICK); trickFx(tk); }
     }
+    G.knie = clamp(G.knie + (G.knieAn ? dt : -dt) * 4.5, 0, 1);
+    G.kside = clamp(G.kside + G.ks * dt * 6, -1, 1);
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
     // Arme (nur fürs Auge): Einhänder = Arm kreist in der Luft, No-Hander = Klatschen über dem Lenker
@@ -2046,7 +2102,7 @@
       G.geo = geom();
       G.balW = G.geo.balW; G.crashW = G.geo.crashW; G.balS = G.geo.balS; G.crashS = G.geo.crashS;
     } else {
-      G.balW = rad(BALANCE_DEG); G.crashW = CRASH_RAD; G.balS = rad(S_BALANCE_DEG); G.crashS = S_CRASH_RAD;
+      G.balW = rad(BALANCE_DEG); G.crashW = car.scr ? car.scr + SCRAPE_WEG : CRASH_RAD; G.balS = rad(S_BALANCE_DEG); G.crashS = S_CRASH_RAD;
     }
     const step_ = inS ? (real ? physicsStoppieReal : physicsStoppie) : (real ? physicsReal : physics);
     G.sag = 1;                                  // kein Akkustand: der Motor hat immer volle Kraft
@@ -2109,17 +2165,30 @@
     }
     G.skid = skid ? min(1, v / 20) : 0;
     if (inS && brake && v > 3) G.skid = 0.25;                     // im Stoppie quietscht der Vorderreifen leise
-    G.scrape = G.th > G.crashW - rad(6) && v > 1;                 // kurz vor dem Umkippen schleift das Heck
-    if (G.scrape) sparks(RX - model().r * 0.9, GY - 0.5, random() < dt * 70 ? 2 : 0, 30 + v * 3);
+    if (bk) {                                                     // FENDER SCRAPE: der Kotflügel schleift auf der Straße
+      const m = model(), hx = RX + m.heck[0] * cos(G.th) - m.heck[1] * sin(G.th), da = G.scrN > 0 && v > 1;
+      G.scrI = da ? 0.25 : max(0, G.scrI - dt);                   // kurzes Abheben zählt noch dazu
+      G.scrape = da;
+      if (G.scrN > 0 && v < 0.6) G.landing = true;                // ausgerollt: vorne wieder herunter lassen
+      if (G.scrI > 0) {
+        const t0 = G.scrT; G.scrT += dt; G.scrD += d;
+        if (t0 < 0.2 && G.scrT >= 0.2) { play(SND_TRICK); trickFx(6); buzz(60); }
+      } else G.scrT = 0;
+      if (da) {
+        schleifFunken(hx, dt, v);
+        if (random() < dt * 16) emitPuff(hx, GY - 1, -8 - random() * 20, -4 - random() * 8, 0.5, 1);
+      }
+    } else G.scrape = G.th > G.crashW - rad(6) && v > 1;          // kurz vor dem Umkippen schleift das Heck
+    if (G.scrape && !bk) sparks(RX - model().r * 0.9, GY - 0.5, random() < dt * 70 ? 2 : 0, 30 + v * 3);
 
     if (G.th > 0 && !G.inWheelie) {
       G.inWheelie = true;
-      G.wd = 0.0; G.wt = 0.0; G.tp = 0.0; G.bannerT = 0.0; G.msg = '';
+      G.wd = 0.0; G.wt = 0.0; G.tp = 0.0; G.scrD = 0; G.scrT = 0; G.bannerT = 0.0; G.msg = '';
     }
     if (G.inWheelie) {
       G.wd += d;
       G.wt += dt;
-      G.tp += d * RATE[arms + (crouch ? 3 : 0)];
+      G.tp += d * RATE[tk] + (G.scrI > 0 ? d * RATE[6] : 0);
     }
     if (G.ps > 0 && !G.inStoppie) {
       G.inStoppie = true;
@@ -2128,16 +2197,16 @@
     if (G.inStoppie) {
       G.sd += d;
       G.st += dt;
-      G.tp += d * RATE[arms + (crouch ? 3 : 0)];
+      G.tp += d * RATE[tk];
     }
     if (G.th >= G.crashW || G.ps >= G.crashS) { crash(); return; }
     if (landed && inS) {
-      G.smode = false; G.slanding = false; G.dip = 0.16;
+      G.smode = false; G.slanding = false; G.dip = 0.16; G.knieAn = false;
       if (v > 2) for (let i = 0; i < 3; i++)      // Staub, wenn das Hinterrad aufsetzt
         emitPuff(RX + randint(-2, 2), GY - 1, -10.0 - random() * 20, -8.0 - random() * 12, 0.5, 1);
       if (G.inStoppie) endStoppie();
     } else if (landed) {
-      G.wmode = false; G.landing = false; G.dip = 0.16;
+      G.wmode = false; G.landing = false; G.dip = 0.16; G.knieAn = false;
       if (v > 2) for (let i = 0; i < 3; i++)      // Staub beim Aufsetzen
         emitPuff(RX + model().wb + randint(-2, 2), GY - 1, -10.0 - random() * 20, -8.0 - random() * 12, 0.5, 1);
       if (G.inWheelie) endWheelie();
@@ -2244,8 +2313,8 @@
     G.big = G.wd.toFixed(1) + ' M';
     const tp = floor(G.tp), won = floor(G.wd * COIN_PER_M + tp * COIN_PER_TRICK);
     store.coins += won;
-    G.msg = '';
-    if (tp > 0 && tp > store.tbest) { store.tbest = tp; G.msg = 'TRICK-REKORD!'; }
+    G.msg = G.scrD >= 1 ? 'FENDER SCRAPE ' + G.scrD.toFixed(1) + ' M' : '';
+    if (tp > 0 && tp > store.tbest) { store.tbest = tp; G.msg = 'TRICK-REKORD!' + (G.msg ? '   ' + G.msg : ''); }
     toast((tp > 0 ? 'TRICKS +' + tp + '   ' : '') + '+' + won + ' MÜNZEN');
     coinFx(won);
     if (G.wd > store.best) {
@@ -2552,7 +2621,7 @@
     store.tune[i][k] = lv + 1;
     applyTuning();
     saveStore();
-    if (k === CHIP) toast('OFFEN! IN ECHT NUR AUF PRIVATGELÄNDE');
+    if (k === CHIP) toast(SCOOTERS[i].alpha ? 'ALPHA: JETZT 80 PS!' : 'OFFEN! IN ECHT NUR AUF PRIVATGELÄNDE');
     play(SND_BUY);
   }
 
@@ -2973,7 +3042,7 @@
     const pk = G.wd.pack, mo = G.wd.motor, lw = pw * 0.56, x0 = px + 4, y0 = py + 20, rh = 10.4;
     const rows = akku ? [
       ['ZELLEN', CELLS[pk[0]][0], d => { pk[0] = (pk[0] + d + CELLS.length) % CELLS.length; }],
-      ['SERIELL', pk[1] + 'S = ' + Math.round(CELL_V * pk[1]) + ' V', d => { pk[1] = clamp(pk[1] + d, S_RANGE[0], S_RANGE[1]); }],
+      ['SERIELL', pk[1] + 'S = ' + Math.round(CELL_V * pk[1]) + ' V', d => { pk[1] = clamp(pk[1] + d, serien(i)[0], serien(i)[1]); }],
       ['PARALLEL', pk[2] + 'P', d => { pk[2] = clamp(pk[2] + d, P_RANGE[0], P_RANGE[1]); }],
     ] : ['STATOR', 'WICKLUNG', 'MAGNETE', 'KÜHLUNG'].map((name, k) =>
       [name, MOTOR_PARTS[k][mo[k]][0], d => { mo[k] = (mo[k] + d + MOTOR_PARTS[k].length) % MOTOR_PARTS[k].length; }]);
@@ -2986,7 +3055,7 @@
       text(val, x0 + lw - 29.5, y + (rh - 1.2 - 3.8) / 2, 3.8, '#ffffff', 1, false);
     });
     // Zahlen zum Umbau
-    const b = packInfo(pk), m = motorInfo(mo, count), b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count);
+    const b = packInfo(pk), m = motorInfo(mo, count, sc.mf), b0 = packInfo(sc.pack), m0 = motorInfo(sc.motor, count, sc.mf);
     const tooBig = akku && b.n > sc.cells;
     let sy = y0 + rows.length * rh + 1.5;
     const line = (str, col) => { text(str, x0 + 2, sy, 3.3, col || '#c8d4f0', 0, false); sy += 4.6; };
@@ -3003,11 +3072,12 @@
     ctx.fillStyle = 'rgba(0,0,0,0.3)'; rrect(bx, by_, bw, bh, 2.5); ctx.fill();
     if (akku) {
       // Akku-Pack: S Reihen × P Zellen, Nickelstreifen, BMS
-      const cs = min((bw - 8) / pk[2], (bh - 10) / pk[1], 5), gw = cs * pk[2], gh = cs * pk[1];
+      const bl = Math.ceil(pk[1] / 30), nr = Math.ceil(pk[1] / bl), nc = pk[2] * bl;      // viele Reihen: in Blöcken nebeneinander
+      const cs = min((bw - 8) / nc, (bh - 10) / nr, 5), gw = cs * nc, gh = cs * nr;
       const gx = bx + (bw - gw) / 2, gy = by_ + 3 + (bh - 10 - gh) / 2, col = CELLS[pk[0]][5];
       ctx.fillStyle = '#2a2d38'; rrect(gx - 1.2, gy - 1.2, gw + 2.4, gh + 2.4, 1); ctx.fill();
-      for (let r = 0; r < pk[1]; r++) {
-        for (let c = 0; c < pk[2]; c++) circ([gx + (c + 0.5) * cs, gy + (r + 0.5) * cs], cs * 0.42, col);
+      for (let r = 0; r < nr; r++) {
+        for (let c = 0; c < nc; c++) if (floor(c / pk[2]) * nr + r < pk[1]) circ([gx + (c + 0.5) * cs, gy + (r + 0.5) * cs], cs * 0.42, col);
         ctx.fillStyle = 'rgba(210,215,225,0.55)'; ctx.fillRect(gx, gy + (r + 0.5) * cs - cs * 0.08, gw, cs * 0.16);
       }
       if (tooBig) { ctx.strokeStyle = '#ff3b3b'; ctx.lineWidth = 0.8; rrect(gx - 1.6, gy - 1.6, gw + 3.2, gh + 3.2, 1); ctx.stroke(); }
@@ -3094,7 +3164,7 @@
     const teileL = teileVon(i), rh = min(12.6, 75.6 / teileL.length), q = rh / 12.6, bh = 9.2 * q;      // Zeilen: beim E-Bike eine mehr
     teileL.forEach((k, r) => {
       const y = py + 20 + r * rh, lv = store.tune[i][k], n = levels(k), bt = mdl.bike && k !== HACK ? (k === CHIP ? mdl.sperre : BIKE_TEILE[k](mdl)) : null;
-      const stock = (k === DUAL && mdl.dual) || (k === CHIP && !mdl.limit), p = bt ? { name: bt[0], info: () => bt[1] } : PARTS[k];
+      const stock = (k === DUAL && mdl.dual) || (k === CHIP && !mdl.limit && !mdl.alpha), p = bt ? { name: bt[0], info: () => bt[1] } : PARTS[k];
       ctx.fillStyle = 'rgba(255,255,255,0.06)'; rrect(px + 4, y, pw - 8, rh - 1, 2.5); ctx.fill();
       text(p.name, px + 8, y + 0.9 * q, 4.8 * q, '#ffffff', 0);
       if (k === HACK) {                                   // Software-Hack: am Laptop, ohne Limit
@@ -3110,7 +3180,7 @@
         rrect(px + pw - 74 + (s + PART_LEVELS - n) * 8, y + 2.8 * q, 6 * q, 6 * q, 1.4); ctx.fill();
       }
       if (lv >= n || stock) {
-        button(px + pw - 46, y + 1.2 * q, 39, bh, stock ? 'SERIE' : k === DUAL ? 'DRIN' : k === CHIP ? 'OFFEN' : 'MAX', { off: true, size: 5 * q });
+        button(px + pw - 46, y + 1.2 * q, 39, bh, stock ? 'SERIE' : k === DUAL || (k === CHIP && mdl.alpha) ? 'DRIN' : k === CHIP ? 'OFFEN' : 'MAX', { off: true, size: 5 * q });
       } else {
         const price = partPrice(i, lv, k);
         if (button(px + pw - 46, y + 1.2 * q, 39, bh, '', { price, size: 5 * q, color: '#2e9e48', off: store.coins < price })) buyPart(k);
@@ -3140,13 +3210,18 @@
     }
   }
 
-  function drawMeter(x, y, ang, bal, crashDeg) {
+  function drawMeter(x, y, ang, bal, crashDeg, scr) {
     // Winkelanzeige: grün = sicher, gelb = Gleichgewicht, rot = Absturzgefahr
     const w = 84, k = w / crashDeg;
     ctx.fillStyle = '#101018'; rrect(x - 1, y - 1, w + 2, 7, 2); ctx.fill();
     ctx.fillStyle = '#3ccb5a'; ctx.fillRect(x, y, (bal - 12) * k, 5);
     ctx.fillStyle = '#ffd23f'; ctx.fillRect(x + (bal - 12) * k, y, 17 * k, 5);
     ctx.fillStyle = '#e84a3c'; ctx.fillRect(x + (bal + 5) * k, y, w - (bal + 5) * k, 5);
+    if (scr) {                                  // E-Bike: weit hinten (orange) geht noch, bei SCRAPE schleift der Kotflügel
+      ctx.fillStyle = '#ff9a2e'; ctx.fillRect(x + (bal + 5) * k, y, (scr - 0.5 - bal - 5) * k, 5);
+      ctx.fillStyle = '#35c8ff'; ctx.fillRect(x + (scr - 0.5) * k, y, 5 * k, 5);
+      text('SCRAPE', x + (scr + 2) * k, y + 8.2, 2.9, G.scrI > 0 ? '#ffffff' : '#7fd8ff', 1, false);
+    }
     const mx = x + min(ang / rad(crashDeg), 1.0) * w;
     ctx.fillStyle = '#101018'; ctx.fillRect(mx - 1.6, y - 2.6, 3.2, 10.2);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 0.7, y - 1.8, 1.4, 8.6);
@@ -3170,8 +3245,8 @@
       G.rotF += G.dpx / mdl.r;
       G.rotR += G.dpx / mdl.r;
       if (mdl.kurbel) {                         // E-Mountainbike: beim Gasgeben tritt der Fahrer mit, sonst stehen die Pedale waagrecht
-        if (mdl.pedal && st === PLAY && (held & BTN_A) && !(held & BTN_B) && G.arms < 2 && G.ps === 0) G.crank += dt * clamp(G.v / 0.9, 3, 9.8);
-        else G.crank += (Math.round(G.crank / (2 * PI)) * 2 * PI - G.crank) * min(1, dt * 6);
+        if (mdl.pedal && st === PLAY && (held & BTN_A) && !(held & BTN_B) && G.arms < 2 && G.ps === 0 && !G.crouch && !G.knieAn) G.crank += dt * clamp(G.v / 0.9, 3, 9.8);
+        else { const z = G.knieAn ? G.ks * PI / 2 : G.crouch ? PI / 2 : 0; G.crank += (Math.round((G.crank - z) / (2 * PI)) * 2 * PI + z - G.crank) * min(1, dt * 9); }      // (im Trick steht das Pedal vom Standbein oben)
       }
       if (G.markLen && !G.burn) { G.markX -= G.dpx; if (G.markX < -50) G.markLen = 0; }
       for (let i = G.marks.length - 1; i >= 0; i--) {
@@ -3235,7 +3310,7 @@
       o.arms = G.arms; o.lean = S_LEAN; o.swing = null;
       o.tilt = clamp(-G.accS * 0.85, -9, 8) * 0.6 + 14;
     } else {
-      o.th = G.th + G.b;
+      o.th = G.th + G.b; if (car.scr && o.th > car.scr) o.th = car.scr + (o.th - car.scr) * 0.25;      // der Kotflügel biegt sich, statt in der Straße zu verschwinden
       o.pose = G.dip > 0 ? max(G.kn, sin(clamp(G.dip / 0.16, 0, 1) * PI)) : G.kn;
       o.arms = G.arms; o.lean = LEAN;
       o.swing = G.th > 0 ? clamp(G.ph, -0.9, 1.3) : null;
@@ -3301,12 +3376,12 @@
     const wheelie = st === PLAY && G.inWheelie, stoppie = st === PLAY && G.inStoppie;
     if (wheelie && G.wd >= 0.3) {
       G.big = G.wd.toFixed(1) + ' M';
-      const k = G.arms + (G.crouch ? 3 : 0);
-      G.sub = k ? trick(k) + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
+      const k = G.tk;
+      G.sub = G.scrI > 0 ? 'FENDER SCRAPE' + (k ? ' + ' + trick(k) : '') + ' +' + floor(G.tp) : k ? trick(k) + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
     }
     if (stoppie && G.sd >= 0.3) {
       G.big = G.sd.toFixed(1) + ' M';
-      const k = G.arms + (G.crouch ? 3 : 0);
+      const k = G.tk;
       G.sub = k ? 'STOPPIE ' + trick(k) + ' +' + floor(G.tp) : 'STOPPIE ' + G.st.toFixed(1) + ' S';
     }
     const bigc = st === CRASH ? '#ff6a5c' : G.boost ? '#7fb6ff' : G.recordT > 0 ? hex(rainbow(t * 3)) : '#ffffff';
@@ -3314,7 +3389,7 @@
     if (G.big) text(G.big, cx, 9, 14, bigc, 1);
     if (G.sub) text(G.sub, cx, 25.5, 6.4, '#ffe27a', 1);
     const deg = a => a * 180 / PI;
-    if (wheelie) drawMeter(cx - 42, 36, G.th, deg(G.balW), deg(G.crashW));
+    if (wheelie) drawMeter(cx - 42, 36, G.th, deg(G.balW), deg(G.crashW), car.scr && deg(car.scr));
     else if (stoppie) drawMeter(cx - 42, 36, G.ps, deg(G.balS), deg(G.crashS));
     else if (G.msg) text(G.msg, cx, 35, 6, '#ffffff', 1);
     if (G.toast) text(G.toast, cx, 46, 5.6, '#ffffff', 1);
@@ -3728,12 +3803,12 @@
       const psi = psiOf(g, o), a = rad(psi), up = [-sin(a), cos(a), 0], fw = [cos(a), sin(a), 0], rt = [0, 0, 1];
       const Pt = (al, fr) => [hip[0] - sin(a) * al + cos(a) * (fr || 0), hip[1] - cos(a) * al - sin(a) * (fr || 0)];
       const atem = sin(G.t * 1.9) * 0.0022, sh = Pt(TORSO - 0.6), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false);
-      const bn = g.bike ? beine(g) : null, an = bn ? bn[1].ankle : S(5.5, 2.3 + mdl.dy), kn = bn ? bn[1].knee : joint(an, hip, LEG, LEG, g.cp, -g.sp), fl = bn ? bn[0] : frontLeg(g, o, mdl.dy), ZF = bn ? u(mdl.pz) - 0.004 : 0.066, KZ = bn ? 0.135 : 0;    // Füße stehen schmal auf dem Trittbrett
+      const bn = g.bike ? beine(g) : null, an = bn ? bn[1].ankle : S(5.5, 2.3 + mdl.dy), kn = bn ? bn[1].knee : joint(an, hip, LEG, LEG, g.cp, -g.sp), fl = bn ? bn[0] : frontLeg(g, o, mdl.dy), ZF = bn ? u(bn[1].z) - 0.004 : 0.066, ZR = bn ? u(bn[0].z) - 0.004 : 0.066, KZ = bn ? u(bn[1].kz) : 0;    // Füße stehen schmal auf dem Trittbrett
       const fuss = (h, t, z, dreh) => { const A = P3(h, z), B_ = P3(t, z), d = F_.norm(F_.sub(B_, A)), y = F_.norm(F_.cross(rt, d)), x = F_.spin(d, y, dreh); return { p: F_.mix3(A, B_, 0.5), ax: [x, y, F_.cross(x, y)] }; };
-      const frei = o.swing === null ? 0 : 1 - soft(o.feet || 0), zf = ZF + 0.03 * frei, s1 = soft(o.clap || 0), e1 = soft(o.one || 0);
+      const frei = o.swing === null ? 0 : 1 - soft(o.feet || 0), zf = ZR + 0.03 * frei, s1 = soft(o.clap || 0), e1 = soft(o.one || 0);
       const kw = 0.45 * a, headAx = [[cos(kw), sin(kw), 0], [-sin(kw), cos(kw), 0], rt], cam = k.cam.position, hd = P3(Pt(16.1, 0.5), 0);
       k.fig.pose({ hip: P3(hip, 0), ax: [fw, up, rt], neig: sin(a) + atem * 6, sh: [P3(aR.sh), P3(aL.sh)], el: [P3(aR.el), P3(aL.el)], ha: [P3(aR.hand), P3(aL.hand)], hp: [P3(hip, 0.1), P3(hip, -0.1)],
-        kn: [P3(fl.knee, KZ || 0.098), P3(kn, -KZ || -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), bn ? fuss(bn[1].heel, bn[1].toe, -ZF, 0.10) : fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
+        kn: [P3(fl.knee, bn ? u(bn[0].kz) : 0.098), P3(kn, -KZ || -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), bn ? fuss(bn[1].heel, bn[1].toe, -ZF, 0.10) : fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
         head: hd, headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
         blick: menu ? [cam.x - rx - hd[0], cam.y - ry - hd[1], cam.z] : null }, dt, clamp((G.v - 4) / 25, 0, 1) * (menu ? 0 : 0.0016), G.t);
     }
@@ -3746,10 +3821,11 @@
       sp.position.set((p.x - RX) / PX_PER_M, max(0.03, (GY - p.y) / PX_PER_M), p.z + ((j * 37) % 7 - 3) * 0.04);
       let size, alpha, map, add = false;
       if (kind === 3) { size = (5.4 - 3.4 * f) * 1.3; alpha = 1 - f; map = SPR.fire; add = true; }
-      else if (kind === 4) { size = 0.9; alpha = 1 - f; map = SPR.warm; add = true; }
+      else if (kind === 4) { size = p.heiss ? (1.15 - 0.6 * f) * p.heiss : 0.9; alpha = p.heiss ? 1 - f * f : 1 - f; map = SPR.warm; add = true; }
       else { size = (kind === 0 ? 3.4 + 8.5 * f : 2.2 + 5.5 * f) * p.s * 2.4; alpha = (kind === 0 ? 0.8 : 0.5) * (1 - f) * min(1, p.age * 12);
         map = kind === 1 ? SPR.dust : p.spr || (f > 0.5 || kind === 2 ? SPR.grey : SPR.smoke); }
       m.map = k.texOf(map); m.opacity = alpha;
+      if (p.heiss) m.color.setRGB(16, 6.5 - 3 * f, 1.6 - 1.3 * f); else m.color.setScalar(1);      // glüht erst gelb, dann rot
       if (add) k.hell(m); else m.blending = T.NormalBlending;
       sp.scale.set(u(size), u(size), 1); if (!add) sp.position.y = max(sp.position.y, u(size) * 0.36);   // Rauch liegt auf dem Boden auf
     }
@@ -3766,6 +3842,9 @@
     const back = min(1.4, v * 0.016), tx = rx + 0.5;
     const want = new T.Vector3(tx - 2.75 - back, 1.3 + min(0.3, v * 0.004) + ang * 0.35, 2.3 + back * 0.12);
     const look = new T.Vector3(tx + 1.6, 1.02 + ang * 0.5, -0.3);
+    if (mdl.bike && G.th > 0.5) {               // E-Bike weit hinten: weiter weg und tiefer, damit man das Schleifen sieht
+      const q = soft(clamp((G.th - 0.5) / 0.8, 0, 1)); want.x -= 1.05 * q; want.y -= 0.62 * q; want.z += 0.75 * q; look.x -= 0.75 * q; look.y -= 0.40 * q;
+    }
     if (G.ps > 0) { const h = 0.42 * sin(min(G.ps, 1.2)); want.y += h * 0.5; look.y += h; }     // Stoppie: höher schauen, sonst verdeckt der Balken den Kopf
     if (o.rag) {                                // Sturz: näher dran, schaut dem Fahrer nach
       const h = o.rag.p[HIP], hx = h[0] - o.rag.c, a = min(1, o.rag.t * 0.4);

@@ -12,27 +12,29 @@
   // sitz = Sattel (Oberkante), phi = so weit beugt sich der Fahrer vor (Grad), steh = Hüfte beim Stehen,
   // rast = Fußraste oder Tretlager, kurbel = Kurbel-Länge (0 = Fußrasten), griff = Mitte vom Griff, hw = Griff seitlich
   const RIG = {
-    levo: { wb: 1.25, r: 0.368, sitz: [0.285, 0.545], phi: 36, steh: [0.36, 0.735], rast: [0.44, -0.02], kurbel: 0.165, pz: 0.145, griff: [0.905, 0.668], hw: 0.335, lampe: [1.045, 0.60], rueck: [0.215, 0.505], unten: -0.10, L: 1.25 },
-    s73: { wb: 1.17, r: 0.305, sitz: [0.315, 0.505], phi: 12, steh: [0.40, 0.72], rast: [0.505, -0.025], kurbel: 0.165, pz: 0.155, griff: [0.80, 0.735], hw: 0.31, lampe: [1.03, 0.53], rueck: [-0.10, 0.44], unten: -0.09, L: 1.17 },
-    lbx: { wb: 1.26, r: 0.31, sitz: [0.345, 0.535], phi: 22, steh: [0.40, 0.735], rast: [0.50, -0.055], kurbel: 0, pz: 0.165, griff: [0.868, 0.738], hw: 0.325, lampe: [1.075, 0.575], rueck: [-0.235, 0.565], unten: -0.115, L: 1.26 },
-    mx4: { wb: 1.26, r: 0.315, sitz: [0.345, 0.535], phi: 22, steh: [0.40, 0.735], rast: [0.50, -0.055], kurbel: 0, pz: 0.165, griff: [0.868, 0.745], hw: 0.325, lampe: [1.08, 0.575], rueck: [-0.215, 0.56], unten: -0.12, L: 1.27 },
-    ub: { wb: 1.38, r: 0.335, sitz: [0.40, 0.575], phi: 20, steh: [0.45, 0.775], rast: [0.535, -0.045], kurbel: 0, pz: 0.175, griff: [0.945, 0.80], hw: 0.33, lampe: [1.165, 0.615], rueck: [-0.255, 0.60], unten: -0.13, L: 1.38 },
+    levo: { wb: 1.25, r: 0.368, sitz: [0.285, 0.545], phi: 36, steh: [0.36, 0.735], rast: [0.44, -0.02], kurbel: 0.165, pz: 0.145, tritt: [0.315, 0.543], knie: [0.325, 0.541], griff: [0.905, 0.668], hw: 0.335, lampe: [1.045, 0.60], rueck: [0.215, 0.505], unten: -0.10, L: 1.25, heck: [-0.31, 0.53] },
+    s73: { wb: 1.17, r: 0.305, sitz: [0.315, 0.505], phi: 12, steh: [0.40, 0.72], rast: [0.505, -0.025], kurbel: 0.165, pz: 0.155, tritt: [0.43, 0.504], knie: [0.42, 0.504], griff: [0.80, 0.735], hw: 0.31, lampe: [1.03, 0.53], rueck: [-0.10, 0.44], unten: -0.09, L: 1.17, heck: [-0.31, 0.42] },
+    lbx: { wb: 1.26, r: 0.31, sitz: [0.345, 0.535], phi: 22, steh: [0.40, 0.735], rast: [0.50, -0.055], kurbel: 0, pz: 0.165, tritt: [0.50, 0.533], knie: [0.48, 0.530], griff: [0.868, 0.738], hw: 0.325, lampe: [1.075, 0.575], rueck: [-0.235, 0.565], unten: -0.115, L: 1.26, heck: [-0.24, 0.585] },
+    mx4: { wb: 1.26, r: 0.315, sitz: [0.345, 0.535], phi: 22, steh: [0.40, 0.735], rast: [0.50, -0.055], kurbel: 0, pz: 0.165, tritt: [0.50, 0.534], knie: [0.48, 0.531], griff: [0.868, 0.745], hw: 0.325, lampe: [1.08, 0.575], rueck: [-0.215, 0.56], unten: -0.12, L: 1.27, heck: [-0.235, 0.588] },
+    ub: { wb: 1.38, r: 0.335, sitz: [0.40, 0.575], phi: 20, steh: [0.45, 0.775], rast: [0.535, -0.045], kurbel: 0, pz: 0.175, tritt: [0.56, 0.577], knie: [0.54, 0.574], griff: [0.945, 0.80], hw: 0.33, lampe: [1.165, 0.615], rueck: [-0.255, 0.60], unten: -0.13, L: 1.38, heck: [-0.275, 0.635] },
+    varg: { wb: 1.487, r: 0.343, sitz: [0.49, 0.612], phi: 20, steh: [0.50, 0.835], rast: [0.572, 0.033], kurbel: 0, pz: 0.185, tritt: [0.63, 0.622], knie: [0.61, 0.621], griff: [0.989, 0.905], hw: 0.335, lampe: [1.16, 0.72], rueck: [-0.2, 0.60], unten: -0.005, L: 1.487, heck: [-0.296, 0.661], ohneLicht: true },
   };
   function mass(id) {
     // alles, was das Spiel vom Bike wissen muss, in Spiel-Einheiten
-    const R = RIG[id], e = p => [p[0] * K, p[1] * K];
-    return { bike: true, r: R.r * K, wb: R.wb * K, L: R.L, dy: 0, hip: [R.sitz[0] * K, R.sitz[1] * K + 1.95], phi: R.phi, steh: e(R.steh), rast: e(R.rast), kurbel: R.kurbel * K, pz: R.pz * K,
-      grip: e(R.griff), gz: R.hw * K, lamp: e(R.lampe), tail: e(R.rueck), bot: R.unten * K };
+    const R = RIG[id], e = p => [p[0] * K, p[1] * K], h = R.heck;
+    return { bike: true, r: R.r * K, wb: R.wb * K, L: R.L, dy: 0, hip: [R.sitz[0] * K, R.sitz[1] * K + 1.95], phi: R.phi, steh: e(R.steh), tritt: e(R.tritt), knie: e(R.knie), rast: e(R.rast), kurbel: R.kurbel * K, pz: R.pz * K,
+      grip: e(R.griff), gz: R.hw * K, lamp: e(R.lampe), tail: e(R.rueck), bot: R.unten * K,
+      heck: e(h), scr: Math.atan2(h[1], -h[0]) + Math.asin(R.r / Math.hypot(h[0], h[1])), ohneLicht: !!R.ohneLicht };     // scr = bei diesem Winkel (rad) berührt der Kotflügel hinten die Straße
   }
 
   // ---------------- Teile-Liste ----------------
-  const rund = (pts, r) => {                              // Ecken abrunden (ein Punkt darf seinen eigenen Radius haben)
+  const rund = (pts, r, grob) => {                              // Ecken abrunden (ein Punkt darf seinen eigenen Radius haben)
     const out = [], n = pts.length;
     for (let i = 0; i < n; i++) {
       const p = pts[i], a = pts[(i + n - 1) % n], b = pts[(i + 1) % n], q = p[2] === undefined ? r : p[2];
       const la = hypot(a[0] - p[0], a[1] - p[1]), lb = hypot(b[0] - p[0], b[1] - p[1]), d = min(q, la * 0.48, lb * 0.48);
       if (d < 0.0015) { out.push([p[0], p[1]]); continue; }
-      const A = [p[0] + (a[0] - p[0]) * d / la, p[1] + (a[1] - p[1]) * d / la], B = [p[0] + (b[0] - p[0]) * d / lb, p[1] + (b[1] - p[1]) * d / lb], m = d > 0.03 ? 7 : 4;
+      const A = [p[0] + (a[0] - p[0]) * d / la, p[1] + (a[1] - p[1]) * d / la], B = [p[0] + (b[0] - p[0]) * d / lb, p[1] + (b[1] - p[1]) * d / lb], m = grob ? 2 : d > 0.03 ? 7 : 4;
       for (let k = 0; k <= m; k++) { const t = k / m, s = 1 - t; out.push([A[0] * s * s + 2 * p[0] * s * t + B[0] * t * t, A[1] * s * s + 2 * p[1] * s * t + B[1] * t * t]); }
     }
     return out;
@@ -51,6 +53,8 @@
       // Körper entlang einem Weg: Stationen [x, y, halbe Breite, halbe Höhe], n = wie eckig der Querschnitt ist (2 = rund)
       zug: (m, st, n, o) => L.push(Object.assign({ k: 'zug', m, st, n: n || 2.4, z: 0 }, o)),
       schale: (m, st, wo, o) => L.push(Object.assign({ k: 'zug', m, st, schale: wo, z: 0 }, o)),
+      // Gewölbte Haut (Verkleidung) auf beiden Seiten: Umriss + Stützpunkte [x, y, z], dazwischen glatt gebogen
+      haut: (m, p, c, d, r) => { for (const s of [1, -1]) L.push({ k: 'haut', m, p: rund(p, r, 1), c, d, seite: s, z: s * c.reduce((a, q) => a + q[2], 0) / c.length }); },
       feder: (a, b, rad, m, o) => L.push(Object.assign({ k: 'feder', a, b, rad, m, z: 0 }, o)),
       text: (s, x, y, h, w, z, m, o) => { for (const q of [1, -1]) L.push(Object.assign({ k: 'text', s, x, y, h, w, z: z * q, seite: q, m }, o)); },
     };
@@ -61,13 +65,13 @@
   // --- Teile, die mehrere Bikes haben ---
   function gabel(T, o) {
     // o: x (Vorderachse), w (Neigung), z (halber Abstand), t1/t2 (Gabelbrücken), lang, usd (Standrohre unten), v (Versatz)
-    const u = richt(o.w), n = [u[1], -u[0]], P = (t, v, z) => [o.x + u[0] * t + n[0] * (v || 0), u[1] * t + n[1] * (v || 0), z || 0], v = -(o.v || 0.018);
+    const u = richt(o.w), n = [u[1], -u[0]], P = (t, v, z) => [o.x + u[0] * t + n[0] * (v || 0), u[1] * t + n[1] * (v || 0), z || 0], v = -(o.v || 0.018), ab = o.ab || 0.235, rr = o.rad || 0.0245;
     if (o.usd) {
-      T.rohre(o.rohrM || 'chrom', [P(0.0, v, o.z), P(0.33, v, o.z)], 0.0165);
-      T.rohre(o.gabelM || 'schwarz', [P(0.235, v, o.z), P(o.lang, v, o.z)], 0.0245, { kappe: 1 });
-      T.rohre('kunst', [P(0.23, v, o.z), P(0.25, v, o.z)], 0.0265);                       // Staubabstreifer
+      T.rohre(o.rohrM || 'chrom', [P(0.0, v, o.z), P(ab + 0.095, v, o.z)], 0.0165);
+      T.rohre(o.gabelM || 'schwarz', [P(ab, v, o.z), P(o.lang, v, o.z)], rr, { kappe: o.kappe || 'akzent' });
+      T.rohre('kunst', [P(ab - 0.005, v, o.z), P(ab + 0.015, v, o.z)], rr + 0.002);                       // Staubabstreifer
       T.paar('alu', [P(-0.028, 0.012), P(-0.028, v - 0.02), P(0.055, v - 0.018), P(0.06, v + 0.018), P(0.02, 0.022)], o.z - 0.017, o.z + 0.017, 0.012, 0.004);
-      T.paar('kunst', [P(0.03, v + 0.018), P(0.03, v + 0.03), P(0.215, v + 0.032), P(0.225, v + 0.016)], o.z - 0.018, o.z + 0.018, 0.01, 0.006);   // Gabelschutz
+      T.paar('kunst', [P(0.03, v + 0.018), P(0.03, v + 0.03), P(ab - 0.02, v + 0.032), P(ab - 0.01, v + 0.016)], o.z - 0.018, o.z + 0.018, 0.01, 0.006);   // Gabelschutz
     } else {
       T.rohre(o.rohrM || 'gold', [P(0.24, v, o.z), P(o.t1 + 0.01, v, o.z)], 0.018);
       T.rohre(o.gabelM || 'schwarz', [P(-0.012, v, o.z), P(0.10, v, o.z), P(0.30, v, o.z)], 0.0245, { ende: 0.021 });
@@ -133,7 +137,7 @@
   // Zurück kommt immer: v / h = Vorder- und Hinterrad (r außen, w Reifenbreite, f Felgenradius, sp Speichen,
   // art = mx | mtb | fat | glatt, nabe, nw, scheibe, sz, ritzel, rz) und zangen = Bremszangen [x, y, z]
 
-  // ---------------- Die fünf Bikes ----------------
+  // ---------------- Die Bikes ----------------
   const BAU = {
     // --- Specialized Turbo Levo: Carbon-Fully mit dickem Unterrohr, 29-Zoll-Räder, versenkbarer Sattel ---
     levo(T, R, t) {
@@ -171,6 +175,10 @@
       T.platte('rueck', [[0.205, 0.49], [0.205, 0.516], [0.214, 0.516], [0.214, 0.49]], -0.014, 0.014, 0.003, 0.001);
       T.text('TURBO LEVO', 0.765, 0.262, 0.05, 0.27, 0.0405, 'auto', { w: 49 });
       if (t[6]) { T.platte('akzent', [[0.50, 0.075], [0.50, 0.115], [0.565, 0.115], [0.565, 0.075]], 0.036, 0.05, 0.006, 0.003); T.rohr('gummi', [[0.50, 0.09, 0.044], [0.47, 0.06, 0.048], [0.45, 0.03, 0.048]], 0.003); }      // Tuning-Chip
+      // Steckschutzblech an der Sattelstütze (gibt es auch in echt zum Nachrüsten): das schleift beim Fender Scrape
+      T.rohr('schwarz', [[0.300, 0.424, 0], [0.245, 0.435, 0], [0.17, 0.452, 0], [0.10, 0.468, 0]], 0.0085);
+      T.quer('schwarz', 0.298, 0.425, -0.022, 0.022, 0.015);
+      T.schale('kunst', [[0.15, 0.462, 0.020, 1], [0.02, 0.487, 0.032, 1], [-0.15, 0.517, 0.042, 1], [-0.31, 0.538, 0.034, 1]], 0.014);
       return { v: { r: R.r, w: 0.066, f: 0.302, sp: 32, art: t[3] > 1 ? 'glatt' : 'mtb', nabe: 0.02, nw: 0.05, scheibe: 0.10, sz: -0.036 }, h: { r: R.r, w: 0.066, f: 0.302, sp: 32, art: t[3] > 1 ? 'glatt' : 'mtb', nabe: 0.026, nw: 0.055, scheibe: 0.10, sz: -0.042, kassette: 0.056 },
         zangen: [[R.wb - 0.075, 0.062, -0.038], [0.055, 0.075, -0.044]] };
     },
@@ -219,6 +227,10 @@
       T.L.push({ k: 'anzeige', x: c[0] - 0.0245, y: c[1] + 0.0585, z: 0, l: 0.042, b: 0.058, w: 146 });
       T.rohr('stahl', [[0.40, -0.05, -0.05], [0.33, -0.10, -0.10], [0.20, -0.135, -0.13]], 0.008);
       const art = t[3] > 1 ? 'glatt' : 'fat';
+      // Kennzeichen-Halter hinten (wie an der Straßen-Version): das schleift beim Fender Scrape
+      T.rohre('schwarz', [[0.0, 0.415, 0.045], [-0.13, 0.44, 0.04], [-0.27, 0.475, 0.03]], 0.0085);
+      T.platte('kunst', [[-0.262, 0.500], [-0.272, 0.504], [-0.322, 0.405], [-0.312, 0.400]], -0.062, 0.062, 0.004, 0.002);
+      T.platte('weiss', [[-0.273, 0.497], [-0.2755, 0.4985], [-0.319, 0.4125], [-0.3165, 0.411]], -0.054, 0.054, 0.001, 0.0005);
       return { v: { r: R.r, w: 0.114, f: 0.205, sp: 36, art, nabe: 0.03, nw: 0.06, scheibe: 0.10, sz: -0.062 }, h: { r: R.r, w: 0.125, f: 0.205, sp: 36, art, nabe: 0.105, nw: 0.055, motor: 1, scheibe: 0.10, sz: -0.07 },
         zangen: [[R.wb - 0.07, 0.066, -0.064], [0.06, 0.074, -0.072]] };
     },
@@ -359,6 +371,81 @@
       return { v: { r: R.r, w: 0.084, f: 0.262, sp: 36, art, nabe: 0.036, nw: 0.064, scheibe: 0.13, sz: -0.058 }, h: { r: R.r, w: 0.112, f: 0.242, sp: 36, art, nabe: 0.042, nw: 0.066, scheibe: 0.12, sz: 0.066, ritzel: rk, rz: -0.08, rm: t[7] ? 'gold' : 'stahl' },
         zangen: [[R.wb - 0.095, 0.082, -0.06], [0.085, 0.078, 0.068]] };
     },
+    // --- Stark VARG MX 1.2: Motocrosser. Umrisse aus einem Seitenfoto abgemessen: F(px, py) rechnet Foto-Punkte in echte Meter um
+    // (1 Punkt = 1,582 mm, geprüft an Radstand 1487 mm und Sitzhöhe 960 mm)
+    varg(T, R, t) {
+      const q = 1.582e-3, ca = cos(3.3 * G), sa = sin(3.3 * G), F = (px, py, r) => { const x = (px - 625) * q, y = (625 - py) * q, o = [0.530 + x * ca - y * sa, 0.070 + x * sa + y * ca]; if (r !== undefined) o.push(r); return o; };
+      const FF = l => l.map(p => F(...p)), Z = l => l.map(p => [...F(p[0], p[1]), p[2]]), S = l => l.map(p => [...F(p[0], p[1]), p[2], p[3]]);
+      const P = gabel(T, { x: R.wb, w: 25, z: 0.098, t1: 0.655, t2: 0.862, usd: 1, ab: 0.305, rad: 0.0275, lang: 0.908, v: 0.040, rohrM: 'chrom', gabelM: 'bronze', brueckeM: 'alu', kappe: 'alu' });
+      T.rohr('schwarz', [P(0.64, -0.085), P(0.87, -0.085)], 0.033);
+      // Akku-Gehäuse aus Magnesium mit Rippen, darüber der schräge Rahmen
+      const akku = [[708, 396], [770, 402], [870, 392], [893, 397], [906, 420], [922, 452], [940, 474], [930, 532], [884, 541], [874, 575], [848, 602], [792, 641], [750, 654], [742, 600], [760, 560], [776, 520], [742, 450]];
+      T.platte('kunst', FF(akku), -0.098, 0.098, 0.006, 0.004);
+      for (let y0 = 404; y0 < 650; y0 += 10.6) {
+        const f = x => y0 + 0.022 * (x - 760), c = []; akku.forEach((a, i) => { const b = akku[(i + 1) % akku.length], da = a[1] - f(a[0]), db = b[1] - f(b[0]); if (da * db < 0) c.push(a[0] + (b[0] - a[0]) * da / (da - db)); }); c.sort((a, b) => a - b);
+        for (let i = 0; i + 1 < c.length; i += 2) if (c[i + 1] - c[i] > 12) { const a = c[i] + 2, b = c[i + 1] - 2; T.platte('schwarz', FF([[a, f(a) - 3.1], [b, f(b) - 3.1], [b, f(b) + 3.1], [a, f(a) + 3.1]]), -0.1065, 0.1065, 0.001, 0.0025, { fein: 1 }); }
+      }
+      if (t[2]) T.text('420 V', ...F(838, 566), 0.036, 0, 0.1072, 'akzent', { w: 1.5 });      // Serie: ohne Schrift, wie in echt
+      T.platte('kunst', FF([[742, 650], [794, 638, 0.02], [850, 601, 0.02], [874, 572, 0.02], [883, 541, 0.01], [932, 531, 0.01], [919, 620, 0.03], [896, 653, 0.03], [860, 668, 0.02], [660, 674, 0.02], [648, 662, 0.01]]), -0.103, 0.103, 0.01, 0.007);
+      for (const s of [-1, 1]) T.quer('stahl', ...F(886, 549), s > 0 ? 0.103 : -0.107, s > 0 ? 0.107 : -0.103, 0.0075, { fein: 1 });
+      T.paar('schwarz', FF([[852, 392], [898, 394], [906, 418], [782, 556], [762, 560], [756, 540]]), 0.099, 0.119, 0.01, 0.006);
+      T.rohre('alu', [[...F(903, 422), 0.119], [...F(777, 557), 0.119]], 0.0042);
+      T.platte('schwarz', FF([[905, 246], [985, 224], [1045, 312], [1000, 420], [945, 470], [905, 400]]), -0.052, 0.052, 0.02, 0.006);
+      T.platte('kunst', FF([[345, 275], [600, 325], [880, 295], [893, 392], [720, 385], [612, 362], [530, 440], [430, 350]]), -0.056, 0.056, 0.02, 0.006);
+      // Motor mit Deckel, Umrichter-Kasten darüber (getunt: farbig)
+      T.quer('mag', ...F(702, 565), -0.072, 0.072, 0.078);
+      T.platte('mag', FF([[650, 503], [662, 490], [714, 482], [737, 490], [752, 520], [757, 570], [752, 612], [738, 638], [700, 648], [665, 641], [652, 612], [647, 560]]), 0.066, 0.110, 0.018, 0.007);
+      T.platte('mag', FF([[659, 508], [668, 499], [713, 491], [732, 498], [744, 523], [748, 570], [744, 609], [732, 630], [700, 639], [671, 632], [660, 608], [656, 560]]), 0.109, 0.114, 0.018, 0.003, { fein: 1 });
+      for (const p of [[663, 497], [712, 485], [745, 507], [753, 545], [754, 592], [738, 634], [700, 644], [666, 637], [652, 590], [651, 540]]) T.quer('stahl', ...F(...p), 0.108, 0.1135, 0.0052, { fein: 1, f: 0.001 });
+      T.quer('schwarz', ...F(673, 537), 0.112, 0.1165, 0.0185, { fein: 1, f: 0.0015 }); for (let i = 0; i < 3; i++) { const a = 90 * G + i * 120 * G, c = F(673, 537); T.quer('mag', c[0] + cos(a) * 0.0078, c[1] + sin(a) * 0.0078, 0.116, 0.1172, 0.0052, { fein: 1, f: 0.0005 }); }
+      T.L.push({ k: 'text', s: 'STARK', x: F(709, 566)[0], y: F(709, 566)[1], h: 0.024, w: -24, z: 0.1142, seite: 1, m: 'dunkel' });
+      T.quer('mag', ...F(694, 566), -0.106, -0.07, 0.058, { f: 0.006 }); T.quer('stahl', ...F(694, 566), -0.109, -0.105, 0.04, { fein: 1 });
+      T.quer('mag', ...F(678, 622), -0.092, -0.06, 0.036, { f: 0.004 });
+      T.platte(t[1] ? 'akzent' : 'mag', FF([[667, 456], [701, 411], [716, 417], [777, 508], [765, 529], [742, 513], [716, 483], [697, 482]]), -0.060, 0.086, 0.008, 0.005);
+      T.platte('stahl', FF([[704, 414], [716, 418], [777, 508], [766, 527]]), -0.062, 0.091, 0.004, 0.002, { fein: 1 });
+      T.rohr('gummi', [[...F(702, 384), 0.066], [...F(672, 425), 0.074], [...F(656, 482), 0.078]], 0.0042, { fein: 1 });
+      // Rahmen hinten, Schwinge und Federbein
+      T.paar('alu', FF([[606, 521], [636, 497], [650, 497], [655, 520], [646, 560], [648, 600], [662, 632], [663, 655], [641, 663], [624, 646], [617, 600], [620, 555]]), 0.096, 0.123, 0.01, 0.006);
+      T.paar('alu', [[0.555, 0.105], [0.50, 0.133], [0.364, 0.117], [0.20, 0.081], [0.032, 0.040], [-0.026, 0.034], [-0.046, 0.0], [-0.034, -0.038], [0.063, -0.027], [0.25, 0.010], [0.427, 0.044], [0.54, 0.034]], 0.078, 0.104, 0.016, 0.009);
+      T.platte('alu', [[0.47, 0.125], [0.47, 0.045], [0.38, 0.036], [0.38, 0.115]], -0.08, 0.08, 0.015, 0.006);
+      for (const s of [-1, 1]) { T.quer('schwarz', 0.394, 0.074, s > 0 ? 0.103 : -0.1062, s > 0 ? 0.1062 : -0.103, 0.0175, { fein: 1, f: 0.001 }); T.platte('stahl', [[-0.036, -0.026], [-0.036, 0.026], [0.05, 0.028], [0.05, -0.02]], s > 0 ? 0.100 : -0.110, s > 0 ? 0.110 : -0.100, 0.005, 0.002, { fein: 1 }); }
+      T.platte('kunst', [[0.03, -0.075], [0.09, -0.06], [0.21, -0.03], [0.20, -0.075], [0.12, -0.135], [0.05, -0.125]], -0.100, -0.070, 0.015, 0.004);
+      T.quer('stahl', ...F(628, 628), -0.128, 0.128, 0.013); T.quer('stahl', 0, 0, -0.126, 0.126, 0.013);
+      T.feder([0.455, 0.125], F(622, 374), 0.043, 'alu', { topf: 'bronze' });
+      for (const s of [-1, 1]) T.quer('stahl', ...F(613, 505), s > 0 ? 0.118 : -0.123, s > 0 ? 0.123 : -0.118, 0.0085, { fein: 1 });
+      // Verkleidung: vorne breit und rund um den Kühler-Bereich, hinten Startnummern-Feld bis zur Heckspitze
+      T.haut('lack', FF([[470, 298], [540, 315], [620, 331], [690, 341], [716, 340], [746, 329], [800, 298], [876, 262], [881, 279], [891, 291], [911, 304], [946, 313], [1000, 319], [1062, 317, 0.008], [1077, 323, 0.004], [1040, 366], [1000, 420], [957, 478, 0.006], [945, 478, 0.006], [935, 456], [916, 440], [905, 406], [893, 393], [870, 390], [820, 396], [770, 400], [720, 387], [660, 366], [610, 353], [588, 351], [540, 338.5], [470, 319]]),
+        Z([[1077, 323, 0.130], [1000, 330, 0.160], [940, 326, 0.163], [893, 302, 0.142], [878, 266, 0.098], [800, 300, 0.092], [745, 334, 0.090], [700, 346, 0.090], [620, 338, 0.092], [470, 308, 0.090], [952, 474, 0.119], [1000, 418, 0.128], [920, 420, 0.140], [870, 385, 0.134], [770, 396, 0.114], [690, 374, 0.101]]), 0.0035, 0.018);
+      T.haut('lack', FF([[125, 222, 0.002], [235, 233], [318, 244], [352, 270], [387, 298], [470, 323], [540, 342], [588, 354], [607, 364, 0.008], [612, 400], [616, 440], [624, 475], [637, 495, 0.006], [624, 517, 0.008], [605, 519, 0.012], [560, 496], [520, 465], [470, 415], [420, 365], [375, 325], [340, 293], [305, 277], [200, 243]]),
+        Z([[125, 222, 0.012], [170, 232, 0.040], [235, 243, 0.066], [318, 262, 0.080], [387, 302, 0.091], [470, 328, 0.0965], [560, 352, 0.106], [607, 372, 0.113], [612, 435, 0.119], [630, 495, 0.1235], [610, 515, 0.122], [545, 482, 0.122], [500, 420, 0.119], [430, 365, 0.107], [345, 290, 0.086]]), 0.0035, 0.018);
+      T.schale('lack', S([[338, 250, 0.079, 1], [300, 241, 0.076, 1], [235, 232, 0.066, 0.9], [175, 227, 0.043, 0.6], [125, 222, 0.012, 0.3]]), 0.010);
+      T.schale('kunst', S([[330, 268, 0.066, 1], [400, 338, 0.070, 1], [470, 420, 0.074, 1], [512, 478, 0.074, 1], [528, 528, 0.068, 1]]), 0.012, { fein: 1 });
+      T.paar('kunst', FF([[348, 268], [454, 290], [468, 322], [388, 300]]), 0.070, 0.079, 0.004, 0.002);
+      T.rohre('weiss', [[...F(356, 270), 0.083], [...F(446, 290), 0.089], [...F(455, 296), 0.0905], [...F(467, 320), 0.092]], 0.0040, { fein: 1 });
+      T.text('VARG', ...F(960, 341), 0.029, 0, 0.1645, 'auto', { w: -7 });
+      // Glanz-Karbon um den Steuerkopf
+      T.haut('karbon', FF([[877, 261], [905, 239], [955, 217], [976, 212], [991, 226], [962, 232], [933, 250], [916, 272], [914, 290], [931, 302], [975, 309], [1020, 312], [1060, 314], [1072, 321], [1000, 322], [945, 316], [909, 307], [888, 293]]),
+        Z([[905, 241, 0.050], [960, 219, 0.045], [988, 222, 0.043], [880, 268, 0.086], [895, 293, 0.128], [925, 252, 0.062], [935, 308, 0.146], [1000, 317, 0.146], [1068, 318, 0.118]]), 0.004, 0.010);
+      T.zug('karbon', S([[868, 256, 0.050, 0.010], [905, 240, 0.049, 0.013], [945, 224, 0.046, 0.013], [975, 213, 0.041, 0.011], [992, 210, 0.030, 0.006]]), 3);
+      T.zug('sitz', S([[316, 246, 0.058, 0.003], [350, 257, 0.077, 0.015], [456, 276, 0.087, 0.024], [540, 293, 0.089, 0.037], [620, 306, 0.087, 0.042], [700, 311, 0.082, 0.049], [745, 303, 0.075, 0.043], [800, 281, 0.066, 0.028], [860, 256, 0.055, 0.015], [903, 239, 0.047, 0.006], [926, 229, 0.040, 0.003]]), 3.4);
+      // Kotflügel vorne und weiße Startnummern-Tafel
+      T.schale('lack', S([[1058, 304, 0.050, 0.9], [1095, 293, 0.056, 1.05], [1150, 299, 0.064, 0.95], [1205, 306, 0.069, 0.85], [1252, 317, 0.067, 0.72], [1300, 345, 0.050, 0.42], [1342, 369, 0.030, 0.2], [1378, 388, 0.008, 0.08]]), 0.060, { eck: 4 });
+      T.schale('weiss', S([[1006, 139, 0.054, 0.8], [1020, 162, 0.068, 1], [1046, 207, 0.086, 1.1], [1070, 248, 0.088, 1.1], [1089, 283, 0.066, 0.9], [1095, 294, 0.056, 0.8]]), 0.026, { eck: 3 });
+      rasten(T, R, 0.555, 0.045, 0.108);
+      const rk = 0.118 + 0.005 * t[7];
+      kette(T, F(678, 622), 0.030, [0, 0], rk, -0.086, 'kgold');
+      // Cockpit: Lenker ohne Strebe, das Handy ("Arkenstone") sitzt in der Mitte
+      const c = P(0.915, -0.045);
+      T.platte('alu', [[c[0] - 0.026, c[1] - 0.045], [c[0] - 0.024, c[1] + 0.016], [c[0] + 0.024, c[1] + 0.016], [c[0] + 0.026, c[1] - 0.045]], -0.058, 0.058, 0.01, 0.004);
+      lenker(T, R, c, { schlauch: P(0.60, -0.05) });
+      const h = [c[0] - 0.052, c[1] + 0.050], hw = 32 * G, H = (a, b) => [h[0] + cos(hw) * a - sin(hw) * b, h[1] + sin(hw) * a + cos(hw) * b];
+      T.platte('kunst', [H(-0.056, -0.014), H(-0.056, 0.010), H(0.056, 0.010), H(0.056, -0.014)], -0.096, 0.096, 0.008, 0.007);
+      T.L.push({ k: 'anzeige', bild: t[6] ? 2 : 1, x: H(0, 0.0104)[0], y: H(0, 0.0104)[1], z: 0, l: 0.092, b: 0.168, w: 180 + 32 });
+      T.quer('rotF', R.griff[0] + 0.004, R.griff[1] + 0.022, -R.hw + 0.080, -R.hw + 0.092, 0.008, { fein: 1 });
+      const art = t[3] > 1 ? 'glatt' : 'mx';
+      return { v: { r: R.r, w: 0.084, f: 0.268, sp: 36, art, nabe: 0.036, nw: 0.066, scheibe: 0.130, sz: -0.060, nip: 'speiche' }, h: { r: R.r, w: 0.114, f: 0.246, sp: 36, art, nabe: 0.042, nw: 0.068, scheibe: 0.110, sz: 0.066, ritzel: rk, rz: -0.086, rm: t[7] ? 'gold' : 'alu', nip: 'speiche' },
+        zangen: [[R.wb - 0.092, 0.080, -0.062], [0.078, 0.074, 0.068]] };
+    },
   };
   function bogen(x, y, r, a0, a1, w, n) { const s = []; for (let i = 0; i <= n; i++) { const a = (a1 + (a0 - a1) * i / n) * G; s.push([x + cos(a) * r, y + sin(a) * r, w, 1]); } return s; }
   function scheinwerfer(T, R, x, y, b, h, m, zwei) {
@@ -378,7 +465,7 @@
   }
 
   // ---------------- 2D ----------------
-  const FARBE = { schwarz: '#1d1e24', kunst: '#24262d', guss: '#3b3e47', alu: '#aab0b9', stahl: '#8d939d', chrom: '#c9ced6', gold: '#c39a3e', gummi: '#141417', sitz: '#1a1a1f', naht: '#0e0e11', glas: '#101218', licht: '#fff3b8', rueck: '#ff3b30', rotF: '#d8262c', gelbF: '#f0b429', orangeK: '#ff7a1a', kette: '#5b606a', akzent: '#2f7de1' };
+  const FARBE = { schwarz: '#1d1e24', kunst: '#24262d', guss: '#3b3e47', alu: '#aab0b9', stahl: '#8d939d', chrom: '#c9ced6', gold: '#c39a3e', gummi: '#141417', sitz: '#1a1a1f', naht: '#0e0e11', glas: '#101218', licht: '#fff3b8', rueck: '#ff3b30', rotF: '#d8262c', gelbF: '#f0b429', orangeK: '#ff7a1a', kette: '#5b606a', akzent: '#2f7de1', weiss: '#eceef2', karbon: '#17181d', kgold: '#c2a868', bronze: '#8f866f', mag: '#a2a6ac' };
   function mal2d(M, h) {
     // h: { ctx, S(x, y) in Spiel-Einheiten, lack [normal, dunkel, hell], felge, zange, rotF, rotR, kurbel, akzent, sitz }
     const { ctx } = h, S = (x, y) => h.S(x * K, y * K), R = M.R;
@@ -406,7 +493,7 @@
     const kw = h.kurbel, kc = cos(kw), ks = sin(kw);
     for (const e of M.sort) {
       const g = e.gruppe === 'kurbel' ? p => [R.rast[0] + p[0] * kc + p[1] * ks, R.rast[1] - p[0] * ks + p[1] * kc] : p => p;
-      if (e.k === 'platte') { ctx.fillStyle = e.z < -0.01 && e.m === 'lack' ? h.lack[1] : f(e.m); weg(e.p.map(g), true); ctx.fill(); if (e.m === 'lack' && e.z > 0.01) { ctx.strokeStyle = h.lack[1]; ctx.lineWidth = 0.18; ctx.stroke(); } }
+      if (e.k === 'platte' || e.k === 'haut') { ctx.fillStyle = e.z < -0.01 && e.m === 'lack' ? h.lack[1] : f(e.m); weg(e.p.map(g), true); ctx.fill(); if (e.m === 'lack' && e.z > 0.01) { ctx.strokeStyle = h.lack[1]; ctx.lineWidth = 0.18; ctx.stroke(); } }
       else if (e.k === 'rohr') { const p = e.p.map(g); strich(p, e.rad * 2, f(e.m)); }
       else if (e.k === 'quer') { const q = g([e.x, e.y]); kreis(q[0], q[1], e.rad, f(e.m)); }
       else if (e.k === 'zug') {
@@ -418,11 +505,11 @@
         if (e.luft) strich([e.a, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]], e.rad * 1.8, '#1d1e24');
         else { const n = 9, l = hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), nx = -(e.b[1] - e.a[1]) / l * e.rad, ny = (e.b[0] - e.a[0]) / l * e.rad, p = []; for (let i = 0; i <= n; i++) { const t = 0.12 + 0.76 * i / n, s = i & 1 ? 1 : -1; p.push([e.a[0] + (e.b[0] - e.a[0]) * t + nx * s, e.a[1] + (e.b[1] - e.a[1]) * t + ny * s]); } strich(p, 0.011, f(e.m)); }
       } else if (e.k === 'ritzel') ring(e.x, e.y, e.r * 0.9, 0.013, f(e.m));
-      else if (e.k === 'kette') { const l = hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), nx = -(e.b[1] - e.a[1]) / l, ny = (e.b[0] - e.a[0]) / l, s = ny < 0 ? -1 : 1; for (const q of [s, -s]) strich([[e.a[0] + nx * e.ra * q, e.a[1] + ny * e.ra * q], [e.b[0] + nx * e.rb * q, e.b[1] + ny * e.rb * q]], 0.009, FARBE.kette); }
+      else if (e.k === 'kette') { const l = hypot(e.b[0] - e.a[0], e.b[1] - e.a[1]), nx = -(e.b[1] - e.a[1]) / l, ny = (e.b[0] - e.a[0]) / l, s = ny < 0 ? -1 : 1; for (const q of [s, -s]) strich([[e.a[0] + nx * e.ra * q, e.a[1] + ny * e.ra * q], [e.b[0] + nx * e.rb * q, e.b[1] + ny * e.rb * q]], 0.009, FARBE[e.m]); }
       else if (e.k === 'text' && e.seite > 0) {
         const a = (e.w && abs(e.w) > 1 ? e.w : 0) * G, q = S(e.x, e.y), q1 = S(e.x + cos(a), e.y + sin(a));
         ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(atan2(q1[1] - q[1], q1[0] - q[0])); ctx.font = 'italic 900 ' + (e.h * K) + 'px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = e.m === 'akzent' ? h.akzent : e.m === 'grau' ? '#7c838f' : e.m === 'auto' ? h.schrift : '#eceef2'; ctx.fillText(e.s, 0, 0); ctx.restore();
+        ctx.fillStyle = e.m === 'akzent' ? h.akzent : e.m === 'grau' ? '#7c838f' : e.m === 'dunkel' ? '#5d626b' : e.m === 'auto' ? h.schrift : '#eceef2'; ctx.fillText(e.s, 0, 0); ctx.restore();
       }
     }
   }
@@ -467,7 +554,7 @@
     };
     const rohr = (g, m, p, r, o) => {
       o = o || {}; const A = p.map(W3);
-      if (p.length === 2) { if (o.rillen) for (let i = 0; i < 12; i++) { const a = A[0].clone().lerp(A[1], i / 12), b = A[0].clone().lerp(A[1], (i + 0.62) / 12); stab(g, m, a.toArray(), b.toArray(), r, r, 12); } stab(g, m, p[0], p[1], o.rillen ? r * 0.93 : r, o.ende || (o.rillen ? r * 0.93 : r), r > 0.012 ? 20 : 8); if (o.kappe) stab(g, 'akzent', p[1], [p[1][0] + (p[1][0] - p[0][0]) * 0.02, p[1][1] + (p[1][1] - p[0][1]) * 0.02, p[1][2]], r * 0.7, r * 0.6, 12); return; }
+      if (p.length === 2) { if (o.rillen) for (let i = 0; i < 12; i++) { const a = A[0].clone().lerp(A[1], i / 12), b = A[0].clone().lerp(A[1], (i + 0.62) / 12); stab(g, m, a.toArray(), b.toArray(), r, r, 12); } stab(g, m, p[0], p[1], o.rillen ? r * 0.93 : r, o.ende || (o.rillen ? r * 0.93 : r), r > 0.012 ? 20 : 8); if (o.kappe) stab(g, o.kappe, p[1], [p[1][0] + (p[1][0] - p[0][0]) * 0.02, p[1][1] + (p[1][1] - p[0][1]) * 0.02, p[1][2]], r * 0.7, r * 0.6, 12); return; }
       const cu = new T.CatmullRomCurve3(A, false, 'centripetal'), n = max(10, min(40, Math.round(cu.getLength() / 0.016))), t = new T.TubeGeometry(cu, n, r, r > 0.012 ? 14 : 7, false); geo(g, m, t);
       for (const [q, d] of [[0, -1], [1, 1]]) { const c = cu.getPoint(q), ta = cu.getTangent(q).multiplyScalar(d); stab(g, m, c.toArray(), c.clone().addScaledVector(ta, r * 0.35).toArray(), r, r * 0.72, r > 0.012 ? 14 : 7); }
     };
@@ -477,13 +564,42 @@
       for (let i = 0; i < st.length - 1; i++) for (let j = 0; j < N; j++) { const q = [0, 1, 2, 3].map(c => cr(st[max(0, i - 1)][c], st[i][c], st[i + 1][c], st[min(st.length - 1, i + 2)][c], j / N)); fein.push(q); }
       fein.push(st[st.length - 1]);
       const prof = [];
-      if (e.schale) { const w = 9, d = 0.0035; for (let i = 0; i <= w; i++) { const z = -1 + 2 * i / w; prof.push([-e.schale * z * z * (abs(z) > 0.7 ? 1.25 : 1), z]); } for (let i = w; i >= 0; i--) { const z = -1 + 2 * i / w; prof.push([-e.schale * z * z * (abs(z) > 0.7 ? 1.25 : 1) - d, z * 0.985]); } }
+      if (e.schale) { const w = 9, d = 0.0035, ex = e.eck || 2, bg = z => Math.pow(abs(z), ex) * (abs(z) > 0.7 ? 1.25 : 1); for (let i = 0; i <= w; i++) { const z = -1 + 2 * i / w; prof.push([-e.schale * bg(z), z]); } for (let i = w; i >= 0; i--) { const z = -1 + 2 * i / w; prof.push([-e.schale * bg(z) - d, z * 0.985]); } }
       else { const c = 24, x = 2 / e.n; for (let i = 0; i < c; i++) { const a = (i + 0.5) * 2 * PI / c, cc = cos(a), ss = sin(a); prof.push([Math.sign(ss) * Math.pow(abs(ss), x), Math.sign(cc) * Math.pow(abs(cc), x)]); } }
-      const ringe = fein.map((s, i) => { const a = fein[max(0, i - 1)], b = fein[min(fein.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, q = nx * 0 + ny < 0 ? -1 : 1; return prof.map(c => { const h = c[0] * (e.schale ? 1 : s[3]) * q; return [s[0] + nx * h, s[1] + ny * h, c[1] * s[2]]; }); });
+      const ringe = fein.map((s, i) => { const a = fein[max(0, i - 1)], b = fein[min(fein.length - 1, i + 1)], l = hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, q = nx * 0 + ny < 0 ? -1 : 1; return prof.map(c => { const h = c[0] * s[3] * q; return [s[0] + nx * h, s[1] + ny * h, c[1] * s[2]]; }); });
       const p = [], P = prof.length, tri = (a, b, c) => p.push(...a, ...b, ...c);
       for (let i = 0; i < ringe.length - 1; i++) for (let j = 0; j < P; j++) { const a = ringe[i][j], b = ringe[i][(j + 1) % P], c = ringe[i + 1][(j + 1) % P], d = ringe[i + 1][j]; tri(a, b, c); tri(a, c, d); }
       for (const [r, dreh] of [[ringe[0], 1], [ringe[ringe.length - 1], -1]]) { if (e.schale) { for (let j = 0; j < P / 2 - 1; j++) { const a = r[j], b = r[j + 1], c = r[P - 2 - j], d = r[P - 1 - j]; if (dreh > 0) { tri(a, c, b); tri(a, d, c); } else { tri(a, b, c); tri(a, c, d); } } } else { const m = [0, 1, 2].map(c => r.reduce((s, q) => s + q[c], 0) / P); for (let j = 0; j < P; j++) if (dreh > 0) tri(m, r[(j + 1) % P], r[j]); else tri(m, r[j], r[(j + 1) % P]); } }
       dazu(g, m, p, null, null);
+    };
+    const haut = (g, e) => {
+      // Fläche z(x, y) glatt durch die Stützpunkte legen (dünne Platte), Umriss fein in Dreiecke teilen, Rand leicht nach innen rollen
+      const C = e.c, n = C.length, N = n + 3, A = [], ph = r2 => (r2 < 1e-12 ? 0 : r2 * Math.log(r2) * 0.5);
+      for (let i = 0; i < N; i++) { const z = new Array(N + 1).fill(0); if (i < n) { for (let j = 0; j < n; j++) z[j] = ph((C[i][0] - C[j][0]) ** 2 + (C[i][1] - C[j][1]) ** 2) + (i === j ? 2e-4 : 0); z[n] = 1; z[n + 1] = C[i][0]; z[n + 2] = C[i][1]; z[N] = C[i][2]; } else for (let j = 0; j < n; j++) z[j] = i === n ? 1 : C[j][i - n - 1]; A.push(z); }
+      for (let c = 0; c < N; c++) { let p = c; for (let r = c + 1; r < N; r++) if (abs(A[r][c]) > abs(A[p][c])) p = r; [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < N; r++) if (r !== c) { const f = A[r][c] / A[c][c]; if (f) for (let k = c; k <= N; k++) A[r][k] -= f * A[c][k]; } }
+      const w = A.map((r, i) => r[N] / r[i]), P = [], L = 0.045;
+      e.p.forEach((a, i) => { const b = e.p[(i + 1) % e.p.length], t = Math.ceil(hypot(b[0] - a[0], b[1] - a[1]) / (L * 0.9)); for (let k = 0; k < t; k++) P.push([a[0] + (b[0] - a[0]) * k / t, a[1] + (b[1] - a[1]) * k / t]); });
+      const B = P.length; let fl = 0; for (let i = 0; i < B; i++) { const a = P[i], b = P[(i + 1) % B]; fl += a[0] * b[1] - a[1] * b[0]; } if (fl < 0) P.reverse();
+      const hoch = (x, y) => { let z = w[n] + w[n + 1] * x + w[n + 2] * y; for (let i = 0; i < n; i++) z += w[i] * ph((x - C[i][0]) ** 2 + (y - C[i][1]) ** 2); return z; };
+      // Q = Umriss 5 mm weiter innen: dort beginnt die glatte Fläche, dazwischen liegt die runde Kante
+      const aus = P.map((q, i) => { const a = P[(i + B - 1) % B], b = P[(i + 1) % B], l1 = hypot(q[0] - a[0], q[1] - a[1]) || 1, l2 = hypot(b[0] - q[0], b[1] - q[1]) || 1, x = (q[1] - a[1]) / l1 + (b[1] - q[1]) / l2, y = -(q[0] - a[0]) / l1 - (b[0] - q[0]) / l2, l = hypot(x, y) || 1; return [x / l, y / l, min(1.5, 2 / l)]; });
+      const Q = P.map((q, i) => [q[0] - aus[i][0] * aus[i][2] * 0.005, q[1] - aus[i][1] * aus[i][2] * 0.005]);
+      let D = T.ShapeUtils.triangulateShape(Q.map(q => new T.Vector2(q[0], q[1])), []).map(d => d.map(i => Q[i]));
+      for (let k = 0; k < 7; k++) { let neu = false; const X = [], mi = (a, b) => (hypot(a[0] - b[0], a[1] - b[1]) > L ? (neu = true, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]) : null);
+        for (const [a, b, c] of D) { const x = mi(a, b), y = mi(b, c), z = mi(c, a), m = (x ? 1 : 0) + (y ? 1 : 0) + (z ? 1 : 0);
+          if (!m) X.push([a, b, c]); else if (m === 3) X.push([a, x, z], [x, b, y], [z, y, c], [x, y, z]);
+          else if (m === 1) { if (x) X.push([a, x, c], [x, b, c]); else if (y) X.push([b, y, a], [y, c, a]); else X.push([c, z, b], [z, a, b]); }
+          else if (!x) X.push([c, z, y], [z, a, b], [z, b, y]); else if (!y) X.push([a, x, z], [x, b, c], [x, c, z]); else X.push([b, y, x], [y, c, a], [y, a, x]); }
+        D = X; if (!neu) break; }
+      const M = new Map(), pt = q => { const s = q[0].toFixed(5) + q[1].toFixed(5); let v = M.get(s); if (!v) { const h = 0.0008, z = hoch(q[0], q[1]), zx = (hoch(q[0] + h, q[1]) - z) / h, zy = (hoch(q[0], q[1] + h) - z) / h, l = hypot(zx, zy, 1); M.set(s, v = { z, n: [-zx / l, -zy / l, 1 / l] }); } return v; };
+      const p = [], nn = [], s = e.seite, ecke = (q, u) => { const v = pt(q); p.push(q[0], q[1], s * (v.z - (u > 0 ? 0 : e.d))); nn.push(u * v.n[0], u * v.n[1], u * s * v.n[2]); };
+      for (const [a, b, c] of D) { const cc = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]) > 0, R = cc === s > 0 ? [a, b, c] : [a, c, b]; for (const q of R) ecke(q, 1); for (const q of [R[0], R[2], R[1]]) ecke(q, -1); }
+      const r2 = Math.SQRT1_2, eck = (i, art) => { const q = art ? P[i] : Q[i], v = pt(Q[i]), z = art === 0 ? v.z : art === 1 ? v.z - 0.004 : v.z - 0.004 - e.d, a = aus[i], n = art === 0 ? v.n : art === 1 ? [a[0] * r2 + v.n[0] * r2, a[1] * r2 + v.n[1] * r2, v.n[2] * r2] : [a[0], a[1], 0]; return [q[0], q[1], s * z, n[0], n[1], s * n[2]]; };
+      for (let i = 0; i < B; i++) {                       // Kante rundherum: runder Streifen und schmale Seite
+        const j = (i + 1) % B;
+        for (const [x, y] of [[0, 1], [1, 2]]) { const o = [eck(i, x), eck(i, y), eck(j, y), eck(j, x)]; for (const c of s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]) { p.push(o[c][0], o[c][1], o[c][2]); nn.push(o[c][3], o[c][4], o[c][5]); } }
+      }
+      dazu(g, e.m, p, nn, null);
     };
     const zahnrad = (g, m, x, y, r, z, n, loecher) => {
       const p = []; for (let i = 0; i < n; i++) for (const [d, h] of [[0, -0.004], [0.28, -0.004], [0.42, 0.0045], [0.58, 0.0045], [0.72, -0.004]]) { const a = (i + d) / n * 2 * PI; p.push([x + cos(a) * (r + h), y + sin(a) * (r + h)]); }
@@ -523,7 +639,7 @@
       for (let i = 0; i < o.sp; i++) {
         const s = i & 1 ? 1 : -1, a = i * 2 * PI / o.sp, b = a + (i & 2 ? 0.42 : -0.42) * (o.motor ? 0.55 : 1), nr = o.nabe + 0.004, z = s * o.nw * 0.62;
         stab(g, 'speiche', [cos(b) * nr, sin(b) * nr, z], [cos(a) * (f - 0.018), sin(a) * (f - 0.018), s * fb * 0.18], 0.0016, 0.0016, 5);
-        stab(g, 'gold', [cos(a) * (f - 0.034), sin(a) * (f - 0.034), s * fb * 0.2], [cos(a) * (f - 0.018), sin(a) * (f - 0.018), s * fb * 0.18], 0.0026, 0.0026, 5);
+        stab(g, o.nip || 'gold', [cos(a) * (f - 0.034), sin(a) * (f - 0.034), s * fb * 0.2], [cos(a) * (f - 0.018), sin(a) * (f - 0.018), s * fb * 0.18], 0.0026, 0.0026, 5);
       }
       // Nabe
       if (o.motor) { quer(g, 'guss', 0, 0, -o.nw, o.nw, o.nabe, 0.012, 44); for (const s of [-1, 1]) { quer(g, 'schwarz', 0, 0, s > 0 ? o.nw : -o.nw - 0.008, s > 0 ? o.nw + 0.008 : -o.nw, o.nabe * 0.62, 0.004); for (let i = 0; i < 10; i++) { const a = i * PI / 5; quer(g, 'stahl', cos(a) * o.nabe * 0.8, sin(a) * o.nabe * 0.8, s > 0 ? o.nw : -o.nw - 0.004, s > 0 ? o.nw + 0.004 : -o.nw, 0.0045, 0.001, 8); } } }
@@ -546,6 +662,7 @@
     for (const e of M.L) {
       const g = e.gruppe || 'rahmen';
       if (e.k === 'platte') extr(g, e.m, e.p, e.z0, e.z1, e.b);
+      else if (e.k === 'haut') haut(g, e);
       else if (e.k === 'rohr') rohr(g, e.m, e.p, e.rad, e);
       else if (e.k === 'quer') quer(g, e.m, e.x, e.y, e.z0, e.z1, e.rad, e.f);
       else if (e.k === 'zug') zug(g, e.m, e);
@@ -558,7 +675,7 @@
           const d = W3([b[0] - a[0], b[1] - a[1], 0]), l = d.length(); d.normalize(); const nx = new T.Vector3(-d.y, d.x, 0), nz = new T.Vector3(0, 0, 1), pts = [], win = 6.5;
           for (let i = 0; i <= win * 12; i++) { const t = i / (win * 12), an = t * win * 2 * PI; pts.push(W3(at(0.135 + 0.72 * t)).addScaledVector(nx, cos(an) * w * 0.82).addScaledVector(nz, sin(an) * w * 0.82)); }
           geo(g, e.m, new T.TubeGeometry(new T.CatmullRomCurve3(pts), win * 14, max(0.0042, l * 0.017), 6, false));
-          if (e.topf) stab(g, 'gold', [at(0.8)[0] + 0.045, at(0.8)[1] - 0.05, 0.03], [at(0.8)[0] + 0.045, at(0.8)[1] + 0.03, 0.03], w * 0.52, w * 0.52, 16);
+          if (e.topf) stab(g, e.topf === 1 ? 'gold' : e.topf, [at(0.8)[0] + 0.045, at(0.8)[1] - 0.05, 0.03], [at(0.8)[0] + 0.045, at(0.8)[1] + 0.03, 0.03], w * 0.52, w * 0.52, 16);
         }
         quer(g, 'stahl', a[0], a[1], -0.03, 0.03, 0.011, 0.002); quer(g, 'stahl', b[0], b[1], -0.03, 0.03, 0.011, 0.002);
       } else if (e.k === 'kette') {
@@ -568,10 +685,10 @@
         bog(e.a, e.ra, w0 + be, w0 + 2 * PI - be); bog(e.b, e.rb, w0 - be, w0 + be); weg.push(weg[0]);
         const len = [0]; for (let i = 1; i < weg.length; i++) len.push(len[i - 1] + hypot(weg[i][0] - weg[i - 1][0], weg[i][1] - weg[i - 1][1]));
         const ges = len[len.length - 1], N = 2 * Math.round(ges / 0.0254), at = s => { s = (s % ges + ges) % ges; let i = 1; while (len[i] < s) i++; const f = (s - len[i - 1]) / (len[i] - len[i - 1] || 1); return [weg[i - 1][0] + (weg[i][0] - weg[i - 1][0]) * f, weg[i - 1][1] + (weg[i][1] - weg[i - 1][1]) * f]; };
-        for (let i = 0; i < N; i++) { const a = at(i * ges / N), b = at((i + 1) * ges / N), an = atan2(b[1] - a[1], b[0] - a[0]), c = new T.BoxGeometry(hypot(b[0] - a[0], b[1] - a[1]) * 1.12, 0.0088, i & 1 ? 0.0095 : 0.0062); c.applyMatrix4(new T.Matrix4().makeRotationZ(an)); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, e.z); geo(g, 'kette', c); }
+        for (let i = 0; i < N; i++) { const a = at(i * ges / N), b = at((i + 1) * ges / N), an = atan2(b[1] - a[1], b[0] - a[0]), c = new T.BoxGeometry(hypot(b[0] - a[0], b[1] - a[1]) * 1.12, 0.0088, i & 1 ? 0.0095 : 0.0062); c.applyMatrix4(new T.Matrix4().makeRotationZ(an)); c.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, e.z); geo(g, e.m, c); }
       } else if (e.k === 'text') extra.push(e);
       else if (e.k === 'anzeige') {
-        const s = new T.Mesh(new T.PlaneGeometry(e.l, e.b), mats.anzeige); s.position.set(e.x, e.y, e.z); s.rotation.set(-PI / 2, 0, 0); const q = new T.Group(); q.rotation.z = (e.w - 180) * G; q.position.set(e.x, e.y, e.z); s.position.set(0, 0.0008, 0); q.add(s); gr.rahmen.add(q);
+        const pg = new T.PlaneGeometry(e.l, e.b), s = new T.Mesh(pg, e.bild === 2 ? mats.handy80 : e.bild ? mats.handy : mats.anzeige); if (e.bild) pg.attributes.uv.array.set([1, 0, 1, 1, 0, 0, 0, 1].map((v, i) => (i & 1 ? v : 1 - v))); s.position.set(e.x, e.y, e.z); s.rotation.set(-PI / 2, 0, 0); const q = new T.Group(); q.rotation.z = (e.w - 180) * G; q.position.set(e.x, e.y, e.z); s.position.set(0, 0.0008, 0); q.add(s); gr.rahmen.add(q);
       }
     }
     let dreiecke = 0; const auto = [];
@@ -603,11 +720,18 @@
       for (let i = 0; i < d.data.length; i += 4) { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; const v = 90 + (s >> 16) % 130; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 255; }
       x.putImageData(d, 0, 0); korn = new T.CanvasTexture(c); korn.wrapS = korn.wrapT = T.RepeatWrapping; korn.repeat.set(14, 14);
     }
+    const bildschirm = ps => { const hc = document.createElement('canvas'); hc.width = 512; hc.height = 280;          // Bildschirm vom VARG: Modus, Uhr, Akku
+      const x = hc.getContext('2d'), t = (s, a, b, h, c) => { x.font = '700 ' + h + 'px system-ui, sans-serif'; x.fillStyle = c; x.fillText(s, a, b); }, r = (a, b, w, h, c) => { x.fillStyle = c; x.beginPath(); x.moveTo(a + h / 2, b); x.arc(a + w - h / 2, b + h / 2, h / 2, -PI / 2, PI / 2); x.arc(a + h / 2, b + h / 2, h / 2, PI / 2, PI * 1.5); x.fill(); };
+      x.fillStyle = '#c9cdd3'; x.fillRect(0, 0, 512, 280); x.fillStyle = '#07080a'; x.fillRect(9, 9, 494, 262); x.textAlign = 'center'; x.textBaseline = 'middle';
+      r(34, 34, 120, 58, '#4a4e56'); t('4', 112, 65, 44, '#fff'); x.fillStyle = '#4fe3d0'; x.beginPath(); for (const [a, b] of [[74, 42], [56, 68], [68, 68], [62, 86], [82, 58], [69, 58]]) x.lineTo(a, b); x.fill(); r(358, 34, 120, 58, '#2fce62'); t('75', 418, 65, 44, '#06240f');
+      t('VARG', 256, 64, 34, '#e9ebef'); x.strokeStyle = '#3a3e46'; x.lineWidth = 10; x.beginPath(); x.arc(256, 330, 190, PI * 1.15, PI * 1.85); x.stroke(); x.strokeStyle = '#4fe3d0'; x.beginPath(); x.arc(256, 330, 190, PI * 1.15, PI * 1.5); x.stroke(); t(ps, 256, 214, 62, '#fff');
+      const ht = new T.CanvasTexture(hc); ht.encoding = T.sRGBEncoding; ht.anisotropy = 4; const b = k.basic(0xffffff, 1.1); b.map = ht; return b; };
     const m = (c, me, ro, o) => k.mat(c, Object.assign({ metalness: me, roughness: ro }, o)), b = v => ({ bumpMap: korn, bumpScale: v });
-    const lack = new T.MeshPhysicalMaterial({ metalness: 0.3, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.06 });
+    const lack = new T.MeshPhysicalMaterial({ metalness: 0.3, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.06 }), karbon = lack.clone(); karbon.color.setHex(0x030304); karbon.roughness = 0.28;
     return k.bikeM = { lack, schwarz: m(0x1a1b20, 0.55, 0.42), kunst: m(0x1c1d21, 0, 0.62, b(0.0006)), guss: m(0x3a3c42, 0.75, 0.5, b(0.0006)), alu: m(0xb9bec6, 1, 0.34), stahl: m(0xa9adb4, 1, 0.24), chrom: m(0xdfe2e7, 1, 0.08), gold: m(0xb8862f, 1, 0.25),
       gummi: m(0x17171a, 0, 0.9), reifen: m(0x141416, 0, 0.93, b(0.0005)), sitz: m(0x18181b, 0, 0.74, b(0.0009)), naht: m(0x0b0b0d, 0, 0.9), glas: m(0x0b0c10, 0.6, 0.06), licht: k.basic(0xfff3c4, 9), rueck: k.basic(0x661010), rotF: m(0xc4161c, 0.35, 0.32), gelbF: m(0xe0a21a, 0.35, 0.32),
-      orangeK: m(0xff6a10, 0, 0.45), kette: m(0x6d7076, 0.95, 0.38), akzent: m(0x2f7de1, 0.75, 0.3), felge: m(0x1c1d22, 0.6, 0.35), speiche: m(0xb4b9c0, 1, 0.28), scheibe: m(0xa4a8af, 1, 0.3, { side: T.DoubleSide }), zange: m(0x24262c, 0.55, 0.4), anzeige: k.basic(0x2bd4ff, 1.6) };
+      orangeK: m(0xff6a10, 0, 0.45), kette: m(0x6d7076, 0.95, 0.38), akzent: m(0x2f7de1, 0.75, 0.3), felge: m(0x1c1d22, 0.6, 0.35), speiche: m(0xb4b9c0, 1, 0.28), scheibe: m(0xa4a8af, 1, 0.3, { side: T.DoubleSide }), zange: m(0x24262c, 0.55, 0.4), anzeige: k.basic(0x2bd4ff, 1.6), handy: bildschirm('60 PS'), handy80: bildschirm('80 PS'),
+      weiss: m(0xf1f2f4, 0, 0.38), bronze: m(0x9d9274, 1, 0.27), mag: m(0xa6a9ad, 0.72, 0.46), kgold: m(0xc4ab72, 0.95, 0.34), karbon };
   }
   const schriftM = {};
   function schrift(T, k, mats, e) {
@@ -616,7 +740,7 @@
       const c = document.createElement('canvas'); c.width = W; c.height = 128; const x = c.getContext('2d'); let s = 104; x.font = 'italic 900 ' + s + 'px system-ui, sans-serif'; const w = x.measureText(e.s).width; if (w > W - 16) { s *= (W - 16) / w; x.font = 'italic 900 ' + s + 'px system-ui, sans-serif'; }
       x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(e.s, W / 2, 66); const t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; schriftM[key] = { t };
     }
-    const q = schriftM[key], col = { hell: 0xe9ebef, auto: 0xe9ebef, grau: 0x8b919c, akzent: 0x3f8cff }[e.m] || 0xffffff, m = k.mat(col, { roughness: 0.45, metalness: 0.1, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }); m.map = q.t;
+    const q = schriftM[key], col = { hell: 0xe9ebef, auto: 0xe9ebef, grau: 0x8b919c, dunkel: 0x5a5e66, akzent: 0x3f8cff }[e.m] || 0xffffff, m = k.mat(col, { roughness: 0.45, metalness: 0.1, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, depthWrite: false }); m.map = q.t;
     const hh = e.h * 1.23, x = new T.Mesh(new T.PlaneGeometry(hh * 4, hh), m), w = (e.w && abs(e.w) > 1 ? e.w : 0) * G; x.userData.schrift = e.m;
     x.position.set(e.x, e.y, e.z + e.seite * 0.0009); if (e.seite < 0) x.rotation.set(0, PI, -w); else x.rotation.z = w; x.receiveShadow = true; return x;
   }

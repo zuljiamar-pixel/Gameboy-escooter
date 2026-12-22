@@ -117,7 +117,7 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   | NAMI Burn-E 2 Max | 140 km/h | 11,5 m/s², Dual-Motor ab Werk | 4290 Münzen |
   | Dualtron Thunder 3 | 135 km/h | 11,0 m/s², Dual-Motor ab Werk | 4790 Münzen |
   | Dualtron X Limited | 125 km/h | 10,5 m/s², Dual-Motor ab Werk | 7990 Münzen |
-* **5 E-Bikes** (Reiter **E-BIKES** im Menü), gebaut nach echten Maßen (Radstand,
+* **6 E-Bikes** (Reiter **E-BIKES** im Menü), gebaut nach echten Maßen (Radstand,
   Sitzhöhe, Räder, Gewicht). Ab Werk haben fast alle die gleiche **Tempo-Sperre**
   wie die echten für die Straße:
 
@@ -128,12 +128,35 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   | Talaria Sting R MX4 | 45 km/h | 85 km/h | 66 kg | 5190 Münzen | Drossel-Stecker, 10 |
   | Specialized Turbo Levo | 25 km/h | 55 km/h | 24 kg | 5499 Münzen | Tuning-Chip, 190 |
   | Sur-Ron Ultra Bee | keine Sperre | 90 km/h | 85 kg | 6499 Münzen | – |
+  | Stark VARG MX 1.2 | keine Sperre | 135 km/h | 118 kg | 12490 Münzen | – |
+
+  Der **Stark VARG** ist nach Fotos und Datenblatt vom Hersteller gebaut: Radstand
+  1487 mm, Sitzhöhe 960 mm, Räder 21/19 Zoll, 60 PS, Akku 7,2 kWh mit 360 Volt,
+  Handy als Anzeige am Lenker, kein Licht. Das Spitzentempo gibt der Hersteller
+  nicht an: 135 km/h ist geschätzt (nach Berichten von Fahrern).
 
   Auf dem E-Bike **sitzt** der Fahrer: Füße auf den Rasten (beim Turbo Levo auf den
-  Pedalen, beim Gasgeben tritt er mit), bei Tempo legt er sich flach. Der
-  Knopf KNIE heißt hier **STEHEN** (Wheelie im Stehen), im Stoppie steht er auf.
+  Pedalen, beim Gasgeben tritt er mit), bei Tempo legt er sich flach. Im
+  Stoppie steht er auf.
   Weil Räder, Radstand und Schwerpunkt anders sind, liegt auch der
   Gleichgewichtspunkt anders als beim Scooter (Physik REAL).
+* **Tricks auf dem E-Bike** (anders als auf dem Scooter, ohne No-Hander):
+
+  | Knopf | Trick | Punkte pro Meter |
+  |---|---|---|
+  | 1 HAND (halten) | Einhänder | 1 |
+  | KNIE (antippen) | **Knie auf Sitz**: jedes Antippen wechselt das Knie. Gas und Bremse gehen weiter. Fertig mit STEHEN oder beim Landen | 3 |
+  | STEHEN (halten) | ein Fuß steht auf dem Sitz, der andere auf der Raste | 1 |
+  | STEHEN + 1 HAND | stehend mit einer Hand | 4 |
+  | KNIE + 1 HAND | Knie auf Sitz mit einer Hand | 8 |
+
+* **Fender Scrape** (nur E-Bikes): Man kommt viel weiter nach hinten als mit dem
+  Scooter, bis über senkrecht (je nach Bike 89 bis 98 Grad). Dort schleift der
+  Kotflügel mit Funken auf der Straße und stützt das Bike ab. Der Balken zeigt
+  es: orange = weit hinten, **blau = SCRAPE**, rot = gleich überschlägt es dich.
+  Mit kurzem Gas-Tippen bleibt man dort, die Bremse holt das Vorderrad herunter,
+  zu viel Gas = Sturz. Das gibt 6 Punkte pro Meter zusätzlich zum Trick. Der Turbo
+  Levo hat dafür ein Steckschutzblech, die Super73 einen Kennzeichen-Halter.
 * **Münzen** sind schwer verdient: ½ Münze pro Meter Wheelie, 1 pro Meter
   Stoppie und ¼ der Trick-Punkte, nur wenn sauber gelandet wird. Teile in der
   Werkstatt und Tuning kosten ebenfalls mehr (Tuning-Stufen 150/350/700,
@@ -163,10 +186,11 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   | Teil | bringt |
   |---|---|
   | Tempo-Sperre (einmal) | Bike ist offen. Auch der erste Software-Hack macht sie auf |
-  | Ritzel / Kettenblatt | längere Übersetzung: +3 bis +5 km/h pro Stufe, aber weniger Zug unten (größer und gold) |
+  | Alpha-Upgrade (nur Stark VARG, einmal) | 80 statt 60 PS wie beim echten Alpha: +10 km/h und viel mehr Anzug |
+  | Ritzel / Kettenblatt | längere Übersetzung: +3 bis +6 km/h pro Stufe, aber weniger Zug unten (größer und gold) |
   | Controller | mehr Ampere: viel mehr Anzug, +2 km/h (blauer Kasten mit Kühlrippen) |
-  | Stärkerer Akku (48, 60, 72 oder 88 Volt) | +3 bis +7 km/h, stärkerer Boost (neue Schrift auf dem Akku) |
-  | Motor | +3 bis +6 km/h und mehr Zug |
+  | Stärkerer Akku (48, 60, 72, 88 oder 420 Volt) | +3 bis +8 km/h, stärkerer Boost (neue Schrift auf dem Akku) |
+  | Motor | +3 bis +7 km/h und mehr Zug |
   | Reifen + Bremsen | mehr Grip, bremst besser (ab Stufe 2 glatte Straßenreifen) |
 
   Die Werkstatt (Akku und Motor selber bauen) und der Software-Hack gehen auch
@@ -206,7 +230,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   und sprüht Funken (Warnung!). Der Motor klingt wie ein E-Motor (Summen und
   Sirren), dazu kommt Fahrtwind.
 * **Touch-Knöpfe:** links WHEELIE / 1 HAND / 0 HAND / KNIE (die kleinen Kreise
-  unten sind Knie + Hand zusammen), rechts GAS und BREMSE.
+  unten sind Knie + Hand zusammen), rechts GAS und BREMSE. Auf dem E-Bike heißen
+  sie WHEELIE / 1 HAND / KNIE / STEHEN.
   **BURN** drückt Gas und Bremse zusammen: im Stand halten, bis
   „BREMSE LOS = BOOST!" blinkt, dann den Finger **auf GAS schieben** (nicht loslassen).
 * Am Computer geht auch die Tastatur: X = Gas, C = Bremse, C + Pfeil hoch = Stoppie,
@@ -248,7 +273,7 @@ Vor dem **ersten** Hochladen prüfen:
 
 * **App-Kennung** `ch.escooter.wheelie` (in `capacitor.config.json` und
   `android/app/build.gradle`). Sie lässt sich nach dem ersten Hochladen nie mehr ändern.
-* **Scooter- und E-Bike-Namen:** „Ninebot", „Xiaomi", „Kukirin", „VSETT", „Kaabo", „Apollo", „Segway", „NAMI", „Dualtron", „Specialized", „Super73", „Sur-Ron" und „Talaria"
+* **Scooter- und E-Bike-Namen:** „Ninebot", „Xiaomi", „Kukirin", „VSETT", „Kaabo", „Apollo", „Segway", „NAMI", „Dualtron", „Specialized", „Super73", „Sur-Ron", „Talaria" und „Stark"
   sind geschützte Marken, und Scooter und E-Bikes sehen den echten Modellen ähnlich. Google kann Apps ablehnen,
   die fremde Markennamen benutzen. Die Namen (`name`) und die Schriftzüge auf
   den Scootern (`label`) stehen ganz oben in `www/game.js` bei `SCOOTERS` (Schrift auf den

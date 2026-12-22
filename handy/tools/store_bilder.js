@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // Macht die Bilder für den Play Store aus dem echten Spiel (1920 x 1080, store/screenshot-*.jpg).
-//   node tools/store_bilder.js [menue tuning custom stoppie wheelie bruecke ebike]     (braucht playwright)
+//   node tools/store_bilder.js [menue tuning custom stoppie wheelie bruecke ebike scrape]     (braucht playwright)
 const path = require('path');
 const { chromium } = require('playwright');
 const BILD = {                                    // Ort (m), Zeit (dreht die Kamera im Menü), Tempo (m/s), Scooter
   menue: { nr: 1, m: 130, t: 6.2 }, tuning: { nr: 2, m: 130, t: 6.2 }, custom: { nr: 5, m: 190, t: 2 },
   stoppie: { nr: 3, m: 1408, v: 9, sc: 7 }, wheelie: { nr: 4, m: 160, v: 15 }, bruecke: { nr: 6, m: 2450, v: 24 },
   ebike: { nr: 7, m: 60, v: 14, sc: 12 },
+  scrape: { nr: 8, m: 60, v: 11, sc: 15 },
 };
 const was = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(BILD);
 
@@ -47,6 +48,7 @@ const was = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(B
         G.v = o.v;
         if (o.n === 'stoppie') Object.assign(G, { smode: true, inStoppie: true, ps: 0.62, po: 0 });
         if (o.n === 'wheelie' || o.n === 'ebike') Object.assign(G, { wmode: true, inWheelie: true, th: 0.78, om: 0 });
+        if (o.n === 'scrape') Object.assign(G, { wmode: true, inWheelie: true, th: g.car.scr + 0.03, om: 0 });      // Fender Scrape: der Kotflügel schleift
       };
       for (let i = 0; i < (menu ? 3 : 40); i++) { pose(); g.step(0.03); }
       pose(); W.render = R; g.step(0.004);
