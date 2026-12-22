@@ -266,6 +266,7 @@ def netz(name, f, lo, hi, h, tris, ao=None, eps=None, k=None):
     big = np.pad(big, [(0, n[k] - big.shape[k]) for k in range(3)], mode='edge'); m = np.abs(big) < h * C * 2.0; i = np.argwhere(m); big[m] = ev(f, lo + i * h)
     v, t, _, _ = measure.marching_cubes(big, 0.0, spacing=(h, h, h)); v = v + lo; 
     if len(t) > tris: v, t = fast_simplification.simplify(v.astype(F), t.astype(np.int32), target_count=tris, agg=3)
+    if len(t) > tris * 1.2: v, t = fast_simplification.simplify(v.astype(F), t.astype(np.int32), target_count=tris, agg=9)      # sehr grobe Netze brauchen mehr Mut
     for _ in range(2):
         d = ev(f, v); G = grad(f, v); v = v - np.clip(d, -.0015, .0015)[:, None] * G / np.maximum((G * G).sum(1), .2)[:, None]
     N = grad(f, v, eps or .0016); N /= np.linalg.norm(N, axis=1)[:, None] + 1e-9

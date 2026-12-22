@@ -48,7 +48,7 @@ def mat_bilder(m):
     return (bild(c) if c else None), (bild(r) if r else None), tuple(b.inputs['Base Color'].default_value)
 
 
-def lege(name, C, R, art, gross, lack):
+def lege(name, C, R, art, gross, lack, maske=None):
     """Bild in eine Ebene legen (ganz oder ein Viertel); gibt Ebene und Verschiebung zurück"""
     if name in platz: return platz[name]
     s = N if gross else N // 2
@@ -63,6 +63,7 @@ def lege(name, C, R, art, gross, lack):
         if m.any():
             hell = m & (v > np.percentile(v[m], 50)); f0 = np.median(h[hell], 0); m &= (np.abs(h - f0).max(2) < 0.22) | (v < 6); top = np.percentile(v[m], 92)
             g = np.clip(v / top, 0, 1.15) * 205; mm = cv2.GaussianBlur(m.astype(np.float32), (0, 0), 0.6)[..., None]; c = c * (1 - mm) + g[..., None] * mm; p[:, :, 0] = mm[..., 0] * 255; p[:, :, 2] *= 1 - mm[..., 0]
+    if maske is not None: p[:, :, 0] = cv2.resize(maske, (s, s), interpolation=cv2.INTER_AREA)
     c = np.clip(c, 0, 255).astype(np.uint8); p = np.clip(p, 0, 255).astype(np.uint8)
     if gross: ebenen.append([c, p]); r = (len(ebenen) - 1, 0, 0, 1)
     else:
@@ -97,10 +98,16 @@ def packe(name, obs, M, lods, art_von, gross_von, lack=True, uvmax=1.001):
     """Modell speichern. M: 4x4 aus Blender-Welt nach (x vorne, y oben, z rechts)"""
     r = []
     for ratio in lods:
+        teile = netz(ratio, 1) if isinstance(ratio, list) else netz(obs, ratio)
         P, Nn, U, K = [], [], [], []
-        for p, n, u, mt in netz(obs, ratio):
+        for p, n, u, mt in teile:
             for m in dict.fromkeys(mt):
-                w = np.repeat(np.array([q is m for q in mt]), 3); art = art_von(m.name); C, R, f = mat_bilder(m)
+                w = np.repeat(np.array([q is m for q in mt]), 3); art = art_von(m.name)
+                if m.name in fest:                                         # einfarbig oder eigenes Bild (Supercars)
+                    key, C, R, zelle = fest[m.name]; e, x, y, s = lege(key, C, R, art, C.shape[1] >= N, False, fest_lack.get(key)); q = u[w]
+                    q = np.full_like(q, 0) + [(zelle % 8 + 0.5) / 8, (zelle // 8 + 0.5) / 8] if zelle is not None else np.clip(q, 0.002, 0.998)
+                    P.append(p[w]); Nn.append(n[w]); U.append(np.stack([x + q[:, 0] * s, y + q[:, 1] * s], 1)); K.append(np.full(w.sum(), e + art * 32)); continue
+                C, R, f = mat_bilder(m)
                 if art == GLAS or C is None: C = np.full((4, 4, 4), 255, np.uint8); C[:, :, :3] = [6, 8, 9] if art == GLAS else [int(255 * min(1, max(0, v)) ** 0.4545) for v in f[:3]]; key = f'glatt{art}{C[0, 0, :3]}'; R = np.full((4, 4, 3), 0, np.uint8); R[:, :, 1] = 10 if art == GLAS else 150
                 else: key = m.name.split('.')[0] + str(C.shape) + str(int(C.sum()))
                 e, x, y, s = lege(key, C, R, art, gross_von(m.name) and C.shape[0] > 4, lack and art == LACK)
@@ -151,13 +158,45 @@ def basis(c, f):
     f = f / np.linalg.norm(f); r = np.array([f[1], -f[0], 0.]); M = np.eye(4); M[:3, :3] = np.stack([f, [0, 0, 1], r]); M[:3, 3] = -M[:3, :3] @ c; return M
 
 
-modelle, cache = {}, {}
+modelle, cache, fest, fest_lack = {}, {}, {}, {}
+
+
+def palette(name, F):
+    """Einfarbige Materialien teilen sich ein kleines Bild. F: {Material: (Farbe 0..255, Lack, Rauheit, Metall)}"""
+    C, R, L = np.zeros((256, 256, 3), np.uint8), np.zeros((256, 256, 3), np.uint8), np.zeros((256, 256), np.uint8)
+    for i, (m, (c, l, r, me)) in enumerate(F.items()):
+        q = (slice(i // 8 * 32, i // 8 * 32 + 32), slice(i % 8 * 32, i % 8 * 32 + 32)); C[q] = c; R[q] = (0, r, me); L[q] = l; fest[m] = ('palette' + name, C, R, i)
+    fest_lack['palette' + name] = L
+
+
+def stufen(obs, ziele):
+    """Fein modellierte Autos: Punkte verschweissen, dann jedes Teil nach seiner Fläche vereinfachen"""
+    import bmesh
+    for o in obs:
+        b = bmesh.new(); b.from_mesh(o.data); g = max(o.dimensions) / max(abs(v) for v in o.matrix_world.to_scale()); bmesh.ops.remove_doubles(b, verts=b.verts, dist=g * 2e-5); bmesh.ops.triangulate(b, faces=b.faces)
+        for f in b.faces: f.smooth = True
+        b.to_mesh(o.data); b.free()
+        if 'custom_normal' in o.data.attributes: o.data.attributes.remove(o.data.attributes['custom_normal'])
+    fl = np.array([sum(f.area for f in o.data.polygons) * abs(o.matrix_world.determinant()) ** (2 / 3) for o in obs]); n = np.array([len(o.data.polygons) for o in obs]); W = fl ** 0.62; out = []
+    for z in ziele:
+        L = []
+        for o, k, w in zip(obs, n, W / W.sum()):
+            c = o.copy(); c.data = o.data.copy(); bpy.context.scene.collection.objects.link(c); t = max(w * z, 12)
+            if t < k: md = c.modifiers.new('d', 'DECIMATE'); md.ratio = t / k; bpy.context.view_layer.update(); me = bpy.data.meshes.new_from_object(c.evaluated_get(bpy.context.evaluated_depsgraph_get())); c.modifiers.clear(); c.data = me
+            c.data.set_sharp_from_angle(angle=math.radians(38)); L.append(c)
+        bpy.context.view_layer.update(); out.append(L)
+    return out
 
 
 def kode(v, ix):
     """Unterschiede statt Werte, Byte für Byte getrennt: viel kleiner im zip"""
     d = np.diff(v.astype(np.int32), axis=0, prepend=0) & 65535; i = np.diff(ix.ravel(), prepend=0)
     return np.concatenate([(d & 255).astype(np.uint8).T.ravel(), (d >> 8).astype(np.uint8).T.ravel()] + [((i >> k) & 255).astype(np.uint8) for k in (0, 8, 16)]).tobytes()
+
+
+def roh_bild(f, i):
+    """Bild Nummer i direkt aus der GLB-Datei"""
+    d = open(f, 'rb').read(); n = int.from_bytes(d[12:16], 'little'); J = json.loads(d[20:20 + n]); v = J['bufferViews'][J['images'][i]['bufferView']]; o = 28 + n + v.get('byteOffset', 0); return d[o:o + v['byteLength']]
 
 
 def arbeit(job):
@@ -176,6 +215,17 @@ def arbeit(job):
         if n not in nur: continue
         B = [o for o in A if o.name.startswith(k)]; P = np.concatenate([q[0] for q in netz(B, 1)]); f, c = achse(P); M = basis(np.array([c[0], c[1], P[:, 2].min()]), f * richtung(B, f))
         packe(n, B, M, (1, 0.3, 0.08), art, lambda q: 'ptics' in q or 'ecal' not in q, lack=False)
+    # --- Supercars, frei erfunden (ollitei und unityfan777, CC-BY) ---
+    for n, k, vorn, mass in (('super0', '0a20e49a', 1, 4.55), ('super1', 'f17b9d37', -1, 4.6), ('super2', '0b4ca2a1', -1, 4.5)) if was == 'super' else ():
+        fest.clear(); B = [o for o in lade(f'{CACHE}/glb/{k}.glb') if not re.search(r'shadow|clearcoat|Text', o.name)]; bi = lambda i: np.array(Image.open(io.BytesIO(roh_bild(f'{CACHE}/glb/{k}.glb', i))).convert('RGB').resize((N, N), Image.LANCZOS)).astype(np.float32)
+        if n == 'super0':
+            d, sp, ao = bi(3), bi(4), bi(5)[:, :, :1] / 255; g = np.clip((sp[:, :, 1] - np.maximum(sp[:, :, 0], sp[:, :, 2]) - 20) / 40, 0, 1); me = np.clip((sp.min(2) - 60) / 120, 0, 1) * (1 - g); ll = sp.max(2)
+            C = (d * 1.6 + 12) * (1 - g[..., None]) + 205 * g[..., None]; C = C * (1 - me[..., None]) + sp * 0.75 * me[..., None]; C *= 0.35 + 0.65 * ao; R = np.stack([g * 0, 120 - 85 * me, me * 255], 2)
+            palette(n, {'car_tire': ((16, 16, 17), 0, 225, 0)}); fest['car_body'] = ('gb', C.clip(0, 255).astype(np.uint8), R.astype(np.uint8), None); fest_lack['gb'] = (g * 255).astype(np.uint8)
+        else: palette(n, {'body_color_supra.001': ((205, 205, 205), 255, 60, 0), 'blockers': ((6, 6, 7), 0, 200, 0), 'brakeCalipers': ((150, 14, 12), 0, 90, 0), 'chrome': ((200, 202, 205), 0, 22, 255), 'chrome_turnlight': ((235, 235, 235), 0, 60, 0), 'Material.001': ((225, 14, 10), 0, 40, 0),
+                          'Material.002': ((240, 240, 235), 0, 40, 0), 'metal_1.001': ((150, 150, 152), 0, 70, 255), 'plasticBlur': ((14, 14, 15), 0, 150, 0), 'plasticMatte': ((24, 24, 26), 0, 140, 0), 'rims.001': ((52, 53, 56), 0, 60, 255), 'rubber___tires.001': ((16, 16, 17), 0, 225, 0), 'tireProtector': ((18, 18, 19), 0, 215, 0)})
+        P = np.concatenate([q[0] for q in netz(B, 1)]); M = basis(np.array([(P[:, 0].max() + P[:, 0].min()) / 2, (P[:, 1].max() + P[:, 1].min()) / 2, P[:, 2].min()]), np.array([0., vorn, 0])); M[:3] *= mass / np.ptp(P[:, 1])
+        packe(n, B, M, stufen(B, (13500, 3200, 650)), lambda q: GLAS if re.search(r'glass|plasticShiny|headlightCovers', q) else LICHT if re.search(r'^Material|turnlight', q) else LACK, lambda q: False)
     # --- Hochhäuser (aitortilla01, CC-BY) ---
     for n, k, s in (('hoch0', 'f8c0a550', 0.01), ('hoch1', 'dcf171dc', 0.01), ('hoch2', '4d2c3f34', 0.01)) if was == 'hoch' else ():
         B = lade(f'{CACHE}/glb/{k}.glb'); P = np.concatenate([q[0] for q in netz(B, 1)]); M = basis(np.array([(P[:, 0].max() + P[:, 0].min()) / 2, (P[:, 1].max() + P[:, 1].min()) / 2, P[:, 2].min()]), np.array([1., 0, 0])); M[:3] *= s
@@ -188,7 +238,7 @@ def arbeit(job):
     pickle.dump((modelle, ebenen, viertel), open(f'{CACHE}/job_{job.replace(":", "_").replace(",", "_")}.pkl', 'wb'))
 
 
-JOBS = ['auto:compact,coupe,hatch,van', 'auto:jeep,pickup,sedan', 'auto:sport,suv,kombi', 'dienst:taxi,polizei', 'dienst:bus,schulbus', 'hoch', 'sachen']
+JOBS = ['auto:compact,coupe,hatch,van', 'auto:jeep,pickup,sedan', 'auto:sport,suv,kombi', 'dienst:taxi,polizei', 'dienst:bus,schulbus', 'hoch', 'sachen', 'super']
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == 'job': arbeit(sys.argv[2]); sys.exit()
     # jede Gruppe in einem eigenen Blender-Prozess, 4 gleichzeitig; fertige Gruppen bleiben im Cache (python foto_modelle.py neu = alles neu)
@@ -221,6 +271,6 @@ if __name__ == '__main__':
             alle[n] = dict(mn=q['mn'], mx=q['mx'], l=[(len(v), len(ix)) for v, ix in q['l']])
     assert len(eb) <= 32, len(eb)
     z = zlib.compress(b''.join(blob), 9)[2:-4]; J = dict(m=alle, z=base64.b64encode(z).decode(), c=[web(c, 80) for c, _ in eb], p=[web(p, 78) for _, p in eb])
-    js = '// Erzeugt von tools/foto_modelle.py - Autos: comrade1280 (CC-BY), Hochhäuser: aitortilla01 (CC-BY), Rest: polyhaven.com (CC0)\nwindow.FOTO = window.FOTO || {};\nFOTO.modelle = ' + json.dumps(J, separators=(',', ':')) + ';\n'
+    js = '// Erzeugt von tools/foto_modelle.py - Autos: comrade1280, Supercars: ollitei und unityfan777 (CC-BY), Hochhäuser: aitortilla01 (CC-BY), Rest: polyhaven.com (CC0)\nwindow.FOTO = window.FOTO || {};\nFOTO.modelle = ' + json.dumps(J, separators=(',', ':')) + ';\n'
     open(OUT, 'w').write(js); print(round(len(js) / 1e6, 2), 'MB', len(eb), 'Ebenen, Form', len(J['z']) // 1000, 'Farbe', sum(map(len, J['c'])) // 1000, 'Rest', sum(map(len, J['p'])) // 1000)
     cv2.imwrite(f'{CACHE}/ebenen.jpg', np.vstack([np.hstack([cv2.resize(e[k], (150, 150)) for e in eb[h:h + 13]] + [np.zeros((150, 150 * (13 - len(eb[h:h + 13])), 3), np.uint8)]) for h in range(0, len(eb), 13) for k in (0, 1)])[:, :, ::-1])

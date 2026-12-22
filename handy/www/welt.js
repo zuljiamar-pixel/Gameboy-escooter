@@ -739,7 +739,7 @@ window.makeWelt = function (T, r, scene) {
   }
 
   // ---------------- Netze an die neue Stelle schieben ----------------
-  let MI = null, netzO = null;
+  let MI = null, netzO = null, LE = null;
   function netzeNeu() {
     const sh = netzO === null ? 1e9 : (org - netzO) / 5, fein5 = 100, neu = sh > 0 && sh < fein5 ? fein5 - sh : 0; netzO = org; if (sh === 0) return;
     { const a = strG.attributes.aR; RX.forEach((x, i) => { const v = MI.strasse(org + x); a.array.set(v, i * 8); a.array.set(v, i * 8 + 4); }); a.needsUpdate = true; }
@@ -771,13 +771,13 @@ window.makeWelt = function (T, r, scene) {
 
   // ---------------- ein Bild: Strecke dm (m), dt, Scooter bei rx ----------------
   let lastC = null, lastM = null, fest = null;
-  function update(dm, dt, rx, time, menu, cam, v) {
+  function update(dm, dt, rx, time, menu, cam, v, jubel) {
     if (!fertig) return;
     if (auto && warm && dt < 0.25) tempo(dt);
     U.uFx.y = time; U.uOrg.x = mod(dm, 120); U.uLamp.y = mod(dm, U.uLamp.x);
     const ph = (k, x) => (k * x) % (2 * PI); U.uBend.x = 1.5e-4 * sin(ph(0.0037, dm)) + 0.6e-4 * sin(ph(0.0091, dm)); U.uBend.y = 1.6e-5 * sin(ph(0.0052, dm) + 1) - 0.8e-5;                                                                    // Kurven und Kuppen
     const c = floor(dm / 10); if (c !== lastC || menu !== lastM) { lastC = c; lastM = menu; org = c * 10; G.uIns.value = org % 9000; X0 = menu ? -130 : -16; netzeNeu(); MI.fuellen(org, X0); for (const k in pools) pools[k].ende(); }
-    welt.position.x = org - dm; MI.bewegt(dm, dt, time, menu, rx);
+    welt.position.x = org - dm; MI.bewegt(dm, dt, time, menu, rx); LE.update(dm, dt, time, menu, rx, jubel, stufe);
     const [a, b, k, dann] = MI.gegend(dm); lichtSetzen(MI.LICHT[a], MI.LICHT[b], fest === null ? k : fest); const hn = [a, b, dann].filter(n => n).map(n => MI.LICHT[n].himmel); for (const n of hn) if (!HB[n]) himmelBild(n); for (const n in HB) if (HB[n] !== 1 && !hn.includes(n)) { HB[n].dispose(); delete HB[n]; }                 // alte Himmel wieder freigeben
     schattenRichten(dm, rx, menu);
     film.dof = menu ? 0.05 : 0; film.fokus = cam ? Math.hypot(cam.position.x - rx - 0.55, cam.position.y - 0.9, cam.position.z) : 4; film.shut = menu ? 0 : (v || 0) * 0.0105; PM.uniforms.uKi.value.set(rx, 0, 0);
@@ -796,11 +796,12 @@ window.makeWelt = function (T, r, scene) {
     L.push(async () => { BILDER.uTaf.value = bild2d(await bild(S.t), { mip: true, srgb: true }); });
     for (const n in F.himmel) L.push(async () => { const h = F.himmel[n]; ENV[n] = { t: bild2d(await bild(h.env), { min: gl.NEAREST, mag: gl.NEAREST }), sh: h.sh.flat(), fog: dunstKurve(h.hor), E: h.E }; h.env = null; });
     MI = window.makeMiami(E); L.push(() => himmelBild(startOrt)); soll = L.length + 5 + MI.bauen.length; await reihe(L, 6); for (const f of ende) { f(); await pause(); }
+    LE = window.makeLeute(E, MI.wo); await pause();
     const mo = modelle(); for (const k in mo) { mo[k].forEach((g, i) => { const n = g.attributes.position.count; g.setAttribute('aC', new T.BufferAttribute(new Uint8Array(n * 4).fill(255), 4, true)); g.setAttribute('aS', new T.BufferAttribute(new Uint8Array(n * 4), 4)); M[k + ['', 'l', 'll'][i]] = { g: { A: g }, mass: g.mass }; }); M[k].lod = mo[k].length > 2 ? [16, 60] : [30]; } getan += 5; await pause();
     for (const f of MI.bauen) { f(); getan++; await pause(); }
     F.flaechen = F.modelle = F.innen = null; if (window.__schnell) { warm = true; klein = false; } setQ(2); fertig = true;      // __schnell: nur für die Tests
   }
-  const E = { T, r, scene, welt, scene2: frei, M, Bau, model, put, Pool, pools, C, hash, mod, mix, clamp, smooth, U, MAT, PFN, FLN, FA: Object.fromEntries(F.flaechen.fa.map((q, i) => [q.n, [i, q.w, q.h]])), F, WY };
-  return { update, render, resize(w, h) { VW = w; VH = h; if (fertig) resize(w, h); }, setQ(n) { if (fertig) setQ(n); }, laden(ort) { laden(ort || 'strand').catch(e => { fehler = String(e && e.stack || e); }); }, U, E, MAT, noiT, SPIEGEL: 1,
+  const E = { patch, std, NOR, RAUH, AO, auspacken, zahlen, nurNah, T, r, scene, welt, scene2: frei, M, Bau, model, put, Pool, pools, C, hash, mod, mix, clamp, smooth, U, MAT, PFN, FLN, FA: Object.fromEntries(F.flaechen.fa.map((q, i) => [q.n, [i, q.w, q.h]])), F, WY };
+  return { get leute() { return LE; }, update, render, resize(w, h) { VW = w; VH = h; if (fertig) resize(w, h); }, setQ(n) { if (fertig) setQ(n); }, laden(ort) { laden(ort || 'strand').catch(e => { fehler = String(e && e.stack || e); }); }, U, E, MAT, noiT, SPIEGEL: 1,
     get fertig() { return fertig && warm; }, get probe() { return fertig && !warm; }, get fehler() { return fehler; }, get bereit() { return fertig && warm && !!himU.uA.value && Object.values(HB).every(h => h !== 1); }, get anteil() { return min(1, getan / soll) * 0.75 + warmA * 0.25; }, get q() { return q; }, get stufe() { return stufe; }, get mess() { return mess; }, set auto(v) { auto = v; }, get auto() { return auto; }, get film() { return film; }, set mischung(v) { fest = v; }, get tris() { return r.info.render; } };
 };

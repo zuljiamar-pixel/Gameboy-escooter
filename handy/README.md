@@ -18,6 +18,10 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
 * **3D-Welt mit echten Fotos** (`www/welt.js`, `www/miami.js`; Schalter ANSICHT
   3D / 2D im Menü). Wände, Straße, Sand, Pflanzen, Himmel und Autos haben
   Foto-Texturen, das Licht kommt vom echten Himmels-Foto:
+  * **Leute auf dem Trottoir** (`www/leute.js`, Formen aus `tools/leute.py`): sie
+    laufen, reden, schauen ins Handy und jubeln oder filmen beim Wheelie und Stoppie.
+  * **Supercars** (frei erfunden, keine echten Marken) fahren im Gegenverkehr und
+    stehen am Straßenrand und vor den Villen.
   * **Fünf Gegenden im Miami-Stil**, eine Runde ist 4,6 km lang: Strand mit
     Art-déco-Hotels und Neon, Innenstadt am Abend mit nasser Straße, Brücke über
     türkises Wasser, Villen mit Palmen, Sumpf im Gegenlicht. Der Start ist immer
@@ -247,6 +251,9 @@ Lade-Bild. Alle Modelle wurden für das Spiel verkleinert und umgefärbt.
 | --- | --- |
 | [Generic passenger car pack](https://sketchfab.com/3d-models/20f9af9b8a404d5cb022ac6fe87f21f5) | comrade1280 |
 | [Generic civil service vehicles pack](https://sketchfab.com/3d-models/8ff2a13f30914932a70c7950cfa58465) | comrade1280 |
+| [Fictional supercar - V12 Goblin](https://sketchfab.com/3d-models/0a20e49ad5774d778567cb5c3f345786) | ollitei |
+| [Concept Car 039 - public domain](https://sketchfab.com/3d-models/f17b9d37e0e34f15b4c2e417a98f5ed6) | unityfan777 |
+| [Concept Car 038  - public domain](https://sketchfab.com/3d-models/0b4ca2a15ba7478db2a42ac9f0e687bf) | unityfan777 |
 | [Coconut Palm](https://sketchfab.com/3d-models/26e787f2ff2e4c0fb004c3b0210805a3) | evolveduk |
 | [Date Palm](https://sketchfab.com/3d-models/11acf710e6c149daa8d6fb8cdc5d087f) | evolveduk |
 | [Mediteranean Palm](https://sketchfab.com/3d-models/8faa75286efe4c209ec2c6ee74c678a9) | BaptisteBerard |

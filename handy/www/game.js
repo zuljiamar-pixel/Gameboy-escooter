@@ -3657,7 +3657,7 @@
     k.cam.fov = 50 + min(20, v * 0.13) - 7 * Math.exp(-G.trickAge * 6) * (G.trickAge < 1 ? 1 : 0);
     if (o.custom) { const w = window.innerWidth, h = window.innerHeight; k.cam.setViewOffset(w, h, (0.5 - o.custom) * w, 0, w, h); } else k.cam.clearViewOffset();   // CUSTOM: Scooter rechts neben dem Fenster
     k.cam.updateProjectionMatrix(); k.cam.updateMatrixWorld();
-    k.W3.update(dm, dt, rx, G.t, menu, k.cam, G.state === PLAY ? G.v : 0);
+    k.W3.update(dm, dt, rx, G.t, menu, k.cam, G.state === PLAY ? G.v : 0, G.state === PLAY && (G.inWheelie || G.inStoppie));
     k.W3.render(k.cam);
   }
 
@@ -3694,7 +3694,7 @@
     }
     text('MIAMI WIRD GELADEN', cx, H * 0.2, 8, '#ffffff', 1);
     const bw = W * 0.4, by = H * 0.9; ctx.fillStyle = 'rgba(0,0,0,0.45)'; rrect(cx - bw / 2 - 1, by - 1, bw + 2, 6, 3); ctx.fill(); ctx.fillStyle = '#38e0d0'; rrect(cx - bw / 2, by, max(4, bw * f), 4, 2); ctx.fill();
-    text('3D-MODELLE (CC BY 4.0): COMRADE1280, EVOLVEDUK, BAPTISTEBERARD, AITORTILLA01   FOTOS (CC0): POLY HAVEN, AMBIENTCG', cx, H * 0.972, 2.5, '#b9a6dc', 1, false);
+    text('3D-MODELLE (CC BY 4.0): COMRADE1280, EVOLVEDUK, BAPTISTEBERARD, AITORTILLA01, OLLITEI, UNITYFAN777   FOTOS (CC0): POLY HAVEN, AMBIENTCG', cx, H * 0.972, 2.5, '#b9a6dc', 1, false);
   }
 
   function step(dt) {
