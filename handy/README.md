@@ -161,6 +161,11 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   Stoppie und ¼ der Trick-Punkte, nur wenn sauber gelandet wird. Teile in der
   Werkstatt und Tuning kosten ebenfalls mehr (Tuning-Stufen 150/350/700,
   Dual-Motor 600).
+* **Der Fahrer lebt (E-Bikes):** Im Wheelie reißt er zuerst hoch, rutscht auf dem
+  Sitz vor und zurück, lehnt sich beim Gasgeben nach hinten und beim Bremsen nach
+  vorn, hält seitlich dagegen und nimmt ab und zu kurz einen Fuß von der Raste.
+  Beim Gasgeben dreht die rechte Hand am Griff, das Handgelenk kippt mit. Das ist
+  nur Animation, die Fahr-Physik bleibt genau gleich (`leben()` in `game.js`).
 * **Trick-Animation:** Sobald im Wheelie oder Stoppie ein Trick startet, springt
   der Trick-Name mit bunten Strahlen auf, Sterne fliegen weg, in 3D zoomt die
   Kamera kurz rein. Beim Einhänder kreist der linke Arm in der Luft, beim

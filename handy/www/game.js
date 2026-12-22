@@ -797,15 +797,44 @@
 
   const luma = c => ((c >> 16) & 255) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11, hellesLack = c => luma(c) > 115;      // dann ist die Schrift auf dem E-Bike dunkel
   const REACH = 12.15;                    // so weit reicht der Arm (Schulter bis Griff)
+  // ---------------- E-BIKE: der Fahrer lebt (nur fürs Auge, die Fahr-Physik merkt davon nichts) ----------------
+  // gas/br = Hand am Gas und an der Bremse, x/y = Hüfte auf dem Sitz, n = Oberkörper (Grad, + = zurück), z = seitlich ausbalancieren (-1..1),
+  // k = Knie auf, bein = ein Fuß geht zum Ausgleichen von der Raste (seite 1 rechts, -1 links). Jeder Wert ist eine Feder: v = Tempo davon
+  const LB_FEDER = { gas: [26, 0.62], br: [22, 0.8], x: [9, 0.52], y: [13, 0.5], n: [10, 0.45], z: [5.5, 0.6], k: [7, 0.7], bein: [10, 0.62], kopf: [6, 0.8] };
+  const lebenNeu = () => { const L = { t: random() * 50, ruck: 9, beinT: 1.2 + random(), beinAn: 0, seite: 1, v: {} }; for (const n in LB_FEDER) L[n] = L.v[n] = 0; return L; };
+  function leben(dt, gas, brake) {
+    const L = G.L, m = model(), v = G.v, wh = clamp(G.th / 0.22, 0, 1), st = G.ps > 0 ? 1 : 0; L.t += dt; L.ruck += dt;
+    const t = L.t, r1 = 0.6 * sin(1.7 * t) + 0.4 * sin(2.9 * t + 1) + 0.2 * sin(5.1 * t + 2), r2 = 0.6 * sin(1.3 * t + 4) + 0.4 * sin(2.3 * t) + 0.2 * sin(4.4 * t + 1), r3 = 0.6 * sin(2.1 * t + 2) + 0.4 * sin(3.7 * t);
+    const e = clamp((G.th - G.balW) / 0.32, -1.2, 1.2) * wh, wild = wh * (0.6 + 0.4 * (1 - clamp(v / 18, 0, 1))) + 0.3 * st, g = gas ? 1 : 0, b = brake ? 1 : 0;
+    // Hochziehen: kurz nach vorn eintauchen, dann mit dem ganzen Gewicht nach hinten reißen
+    const vor = L.ruck < 0.07 ? 1 : 0, zug = L.ruck >= 0.07 && L.ruck < 0.40 ? 1 : 0, trick = G.crouch || G.knieAn, platz = m.id === 'levo' ? 0.5 : 1;      // platz: auf dem schmalen Sattel kann er weniger rutschen
+    // Nah am Gleichgewicht nimmt er ab und zu einen Fuß von der Raste
+    L.beinT -= dt;
+    if (L.beinAn > 0) { L.beinAn -= dt; if (L.beinAn <= 0) L.beinT = 1.6 + random() * 2.6; }
+    else if (L.beinT <= 0 && wh === 1 && !trick && !m.kurbel && G.th > 0.42 && G.th < 1.35) { L.beinAn = 0.7 + random() * 0.9; L.seite = L.z > 0 ? -1 : 1; if (random() < 0.35) L.seite = -L.seite; }
+    if (trick || !wh) L.beinAn = 0;
+    const ziel = { gas: g * (1 + 0.05 * r3), br: b,
+      x: platz * (wh * (1.8 * b - 1.3 * g + 1.7 * e + 0.75 * r1) + 0.9 * vor - 1.9 * zug + (1 - wh) * (0.35 * b - 0.3 * g)),
+      y: wh * (0.5 * max(0, r2) + 0.4 * b) + 0.22 * clamp(v / 25, 0, 1) * sin(t * 15) * (0.5 + 0.5 * r1) + 1.3 * zug + (G.crouch ? 0.4 + 0.4 * sin(t * 8) : 0),
+      n: wh * (9 * g - 12 * b - 9 * e + 4 * r3) - clamp(G.om, -1.5, 1.5) * 5 * wh - 10 * vor + 14 * zug + st * 2 * r3,
+      z: wild * clamp(0.75 * r2 + 0.35 * r1, -1, 1), k: wh * (0.35 + 0.5 * Math.abs(L.z) + 0.3 * b), bein: L.beinAn > 0 ? 1 : 0,
+      kopf: soft(clamp((G.th - 0.5) / 0.45, 0, 1)) + 0.35 * wh * r1 };
+    const n = Math.ceil(dt * 120), h = dt / n;
+    for (const q in LB_FEDER) { const [w, d] = LB_FEDER[q]; for (let i = 0; i < n; i++) { L.v[q] += ((ziel[q] - L[q]) * w * w - 2 * d * w * L.v[q]) * h; L[q] += L.v[q] * h; } }
+  }
+
   function body(th, pose, lean, mdl) {
     const dy = mdl.dy;
     if (mdl.bike) {
       // E-BIKE: der Fahrer sitzt auf dem Sattel (pose 0) oder steht in den Rasten (pose 2) und dreht sich mit dem Rahmen
-      const ct = cos(th), st = sin(th), e = soft(clamp(pose, 0, 2) / 2), up = clamp(th / 0.75, 0, 1);
+      const ct = cos(th), st = sin(th), L = G.L, e = soft(clamp(G.kn, 0, 2) / 2), au = soft(clamp(pose, 0, 2) / 2) * (1 - e), up = clamp(th / 0.75, 0, 1);      // e = STEHEN (ein Fuß auf dem Sitz), au = nur aufstehen, beide Füße auf den Rasten
       const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], P = haltung(mdl), kn = clamp(G.knie, 0, 1), h = G.th >= 0 ? soft(clamp((th - 0.95) / 0.65, 0, 1)) : 0;
-      const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a = mdl.hip[i] + (P.steh[i] - mdl.hip[i]) * e; return a + (P.knie[i] - a) * k + (i ? hop : 1.2 * h * (1 - e) * (1 - k)); });
-      const phi0 = mdl.phi + (32 - mdl.phi) * e, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 40 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
-      return { S, hip: S(H_[0], H_[1]), pose, cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
+      const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a0 = mdl.hip[i] + (mdl.steh[i] - mdl.hip[i]) * au, a = a0 + (P.steh[i] - a0) * e; return a + (P.knie[i] - a) * k + (i ? hop : 1.2 * h * (1 - e) * (1 - k)); });
+      // er rutscht auf dem Sitz vor und zurück; das gestreckte Bein muss dabei die Raste noch erreichen
+      const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx; H_[1] += max(-0.25, L.y) * lx;
+      if (e + k > 0.5) { const dx = H_[0] - P.fuss[0], dy = H_[1] - P.fuss[1], q = LEG * 1.985 / Math.hypot(dx, dy); if (q < 1) { H_[0] = P.fuss[0] + dx * q; H_[1] = P.fuss[1] + dy * q; } }
+      const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 40 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
+      return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
     }
     // die wichtigen Punkte: S = Scooter-Koordinaten (x nach vorn, y nach oben),
     // hip = Hüfte, psi = Neigung vom Oberkörper (Grad)
@@ -823,11 +852,11 @@
     const P = [m.rast[0] - 1.3, m.rast[1] + m.kurbel + 2.1];      // (mit Pedalen: das Pedal steht oben)
     const hue = (A, l) => { const dx = A[0] - P[0], dy = A[1] - P[1], D = Math.hypot(dx, dy), L = LEG * 1.97, a = clamp((L * L - l * l + D * D) / (2 * D), -L, L), h = Math.sqrt(max(0, L * L - a * a)); return [P[0] + dx / D * a - dy / D * h, P[1] + dy / D * a + dx / D * h]; };
     const fs = [m.tritt[0] - 1.3, m.tritt[1] + 2.2], kn = [m.knie[0], m.knie[1] + 1.5];
-    return m.pos = { fs, kn, steh: hue(fs, 6.9), knie: hue(kn, LEG) };
+    return m.pos = { fs, kn, fuss: P, steh: hue(fs, 6.9), knie: hue(kn, LEG) };
   }
   function psiOf(g, o) {
     // Neigung vom Oberkörper (Grad). Auf dem E-Bike nur so weit, dass die Hände am Griff bleiben
-    const p = g.psi + (o.tilt || 0), m = g.bike;
+    const m = g.bike, p = g.psi + (o.tilt || 0) + (m ? G.L.n : 0);
     if (!m) return p;
     const A = TORSO - 0.6, dx = m.grip[0] - g.H_[0], dy = m.grip[1] - g.H_[1], D = Math.hypot(dx, dy), R2 = REACH * REACH - (m.gz - 3.9) * (m.gz - 3.9);
     const t = g.th * 180 / PI, mid = Math.atan2(dx, dy) * 180 / PI, w = Math.acos(clamp((D * D + A * A - R2) / (2 * A * D), -1, 1)) * 180 / PI;
@@ -838,13 +867,14 @@
     // E-BIKE: Füße auf den Rasten oder auf den Pedalen (G.crank = Winkel der Kurbel). [rechts, links]
     const m = g.bike, S = g.S, a = m.kurbel ? G.crank : 0;
     // STEHEN: der rechte Fuß steht auf dem Sitz. KNIE AUF SITZ: G.kside = 1 rechtes, -1 linkes Knie; der andere Fuß bleibt auf der Raste
-    const P = haltung(m), e = soft(clamp(g.pose, 0, 2) / 2) * (1 - soft(clamp(G.knie, 0, 1)));
+    const P = haltung(m), L = G.L, e = soft(clamp(G.kn, 0, 2) / 2) * (1 - soft(clamp(G.knie, 0, 1)));
     return [1, -1].map(s => {
       const x = m.rast[0] + s * m.kurbel * cos(a) - 1.3, y = m.rast[1] - s * m.kurbel * sin(a) + 2.1, t = s > 0 ? e : 0, w = soft(clamp(G.knie, 0, 1)) * soft((1 + s * G.kside) / 2);
-      const kx = P.kn[0] - LEG * 0.995, ky = P.kn[1] + 0.35, b = [x + (P.fs[0] - x) * t, y + (P.fs[1] - y) * t], A = [b[0] + (kx - b[0]) * w - 3 * w * (1 - w), b[1] + (ky - b[1]) * w];
-      const f = -3.0 * w, cf = cos(f), sf = sin(f), F = (dx, dy) => S(A[0] + dx * cf - dy * sf, A[1] + dx * sf + dy * cf), ankle = S(A[0], A[1]), bogen = sin(PI * t) + sin(PI * w);
+      const kx = P.kn[0] - LEG * 0.995, ky = P.kn[1] + 0.35, b = [x + (P.fs[0] - x) * t, y + (P.fs[1] - y) * t], l = s === L.seite ? max(0, L.bein) * (1 - t) * (1 - w) : 0,      // l = Fuß weg von der Raste, das Bein pendelt
+        A = [b[0] + (kx - b[0]) * w - 3 * w * (1 - w) - (2.4 + 0.8 * sin(L.t * 6)) * l, b[1] + (ky - b[1]) * w - 3.4 * l];
+      const f = -3.0 * w - 0.45 * l, cf = cos(f), sf = sin(f), F = (dx, dy) => S(A[0] + dx * cf - dy * sf, A[1] + dx * sf + dy * cf), ankle = S(A[0], A[1]), bogen = sin(PI * t) + sin(PI * w);
       return { ankle, heel: F(-1.3, -0.85), toe: F(3.0, -1.1), knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp),
-        z: m.pz + (1.35 - m.pz) * max(t, w) + 1.6 * bogen, kz: 3.5 + (4.6 - 3.5) * t + (1.75 - 3.5) * w + 1.2 * sin(PI * w) };
+        z: m.pz + (1.35 - m.pz) * max(t, w) + 1.6 * bogen + 3.6 * l, kz: 3.5 + (4.6 - 3.5) * t + (1.75 - 3.5) * w + 1.2 * sin(PI * w) + (1.7 * L.k + 1.1 * s * L.z) * (1 - w) + 2.6 * l };
     });
   }
 
@@ -1403,6 +1433,10 @@
     const a = rad(psi), up = [-g.sp, -g.cp], fw = [g.cp, -g.sp], S0 = [sh[0], sh[1], side * 3.9];
     const grip = g.grip, hand = [grip[0], grip[1], side * g.gz];
     let pole = [sin(a) - 0.7 * cos(a), cos(a) + 0.7 * sin(a), 0];
+    if (g.bike) {                                               // E-Bike: Ellbogen etwas nach außen; beim Gasgeben dreht die rechte Hand am Griff, der Ellbogen sinkt
+      const L = G.L, q = side > 0 ? L.gas : 0; pole[1] += 0.55 * q; pole[2] += side * (0.40 + 0.25 * L.k);
+      if (flat) { hand[0] -= 0.5 * q; hand[1] += 1.0 * q; }
+    }
     const add = (T, P, k) => { for (let i = 0; i < 3; i++) { hand[i] += (T[i] - hand[i]) * k; pole[i] += (P[i] - pole[i]) * k; } };
     if (o.arms === 2 && !o.clap && !o.one) {                    // Sturz: Arme fliegen hoch
       const f = side * 5.5;
@@ -1693,6 +1727,7 @@
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
     fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
     knieAn: false, knie: 0, ks: -1, kside: -1, tk: 0,             // E-Bike: Knie auf dem Sitz (0..1), welches Knie (1 rechts, -1 links; kside weich), Nummer vom Trick
+    L: lebenNeu(),                                                // E-Bike: Bewegung vom Fahrer, siehe leben()
     scrN: 0, scrT: 0, scrD: 0, scrI: 0, scrE: 0,                        // Fender Scrape: Druck, Zeit, Strecke (m), Kontakt eben noch
   };
   const model = () => SCOOTERS[store.scooter];
@@ -1704,7 +1739,7 @@
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
     G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0; G.rag = null; G.look = null;
-    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
+    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -2019,7 +2054,7 @@
       toast('HÄNDE AN DEN LENKER!');            // Stoppie braucht die Bremse
     } else if ((pressed & BTN_UP) && !inS && !upStop) {
       if (!G.wmode) {                                                        // Vorderrad hochreißen
-        G.wmode = true; G.landing = false;
+        G.wmode = true; G.landing = false; G.L.ruck = 0;
         if (real) G.pullT = PULL_TIME; else G.om += POP;
       }
       else if (G.th > 0) G.landing = true;                                   // nochmal: sanft landen
@@ -2041,6 +2076,7 @@
     G.kside = clamp(G.kside + G.ks * dt * 6, -1, 1);
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
+    if (bk) leben(dt, gas, brake);
     // Arme (nur fürs Auge): Einhänder = Arm kreist in der Luft, No-Hander = Klatschen über dem Lenker
     G.one = clamp(G.one + (arms === 1 ? dt : -dt) * 7, 0, 1);
     G.clap = clamp(G.clap + (arms === 2 ? dt : -dt) * 7, 0, 1);
@@ -3775,7 +3811,8 @@
     } else if (k.probe && k.W3.fertig && k.probe.parent) k.scene.remove(k.probe);
     const B = k.built, dm = G.dist / PX_PER_M + V3.start, menu = G.state === MENU;
     // Scooter: Position der Hinterachse, Kippen, Farben
-    k.rig.position.set(rx, ry, 0);
+    const roll = mdl.bike && !o.rag ? G.L.z * 0.045 * (1 - 0.5 * clamp(o.th - 1, 0, 1)) : 0;      // E-Bike: im Wheelie wackelt es leicht zur Seite, der Fahrer hält dagegen (gekippt um den Reifen)
+    k.rig.position.set(rx, ry * cos(roll), ry * sin(roll)); k.rig.rotation.x = roll; k.fig.group.rotation.x = roll;
     k.frame.position.set(0, 0, 0); k.frame.rotation.set(0, 0, o.th);
     for (const m of k.deb) m.visible = false;
     col(B.body.color, o.col);
@@ -3807,9 +3844,13 @@
       const fuss = (h, t, z, dreh) => { const A = P3(h, z), B_ = P3(t, z), d = F_.norm(F_.sub(B_, A)), y = F_.norm(F_.cross(rt, d)), x = F_.spin(d, y, dreh); return { p: F_.mix3(A, B_, 0.5), ax: [x, y, F_.cross(x, y)] }; };
       const frei = o.swing === null ? 0 : 1 - soft(o.feet || 0), zf = ZR + 0.03 * frei, s1 = soft(o.clap || 0), e1 = soft(o.one || 0);
       const kw = 0.45 * a, headAx = [[cos(kw), sin(kw), 0], [-sin(kw), cos(kw), 0], rt], cam = k.cam.position, hd = P3(Pt(16.1, 0.5), 0);
-      k.fig.pose({ hip: P3(hip, 0), ax: [fw, up, rt], neig: sin(a) + atem * 6, sh: [P3(aR.sh), P3(aL.sh)], el: [P3(aR.el), P3(aL.el)], ha: [P3(aR.hand), P3(aL.hand)], hp: [P3(hip, 0.1), P3(hip, -0.1)],
+      // E-Bike: Oberkörper seitlich neigen (b) und drehen (d), Hüfte zur Seite (hz), Kopf schaut am Lenker vorbei
+      const L = G.L, bi = !!g.bike, sb = bi ? -L.z * 0.11 : 0, sd = bi ? -0.07 * L.gas * clamp(o.th * 3, 0, 1) + 0.07 * L.z : 0, hz = bi ? -L.z * 0.022 : 0, H3 = P3(hip, 0), dreh = d => F_.spin(F_.spin(d, up, sd), fw, sb);
+      const Q = (p, w) => { if (!bi) return p; const d = F_.sub(p, H3), n = dreh(d); return [0, 1, 2].map(i => H3[i] + d[i] + (n[i] - d[i]) * w + (i === 2 ? hz : 0) * w); };
+      if (bi) { const ky = -0.34 * L.kopf, hu = headAx[1]; headAx[0] = F_.spin(headAx[0], hu, ky); headAx[2] = F_.spin(headAx[2], hu, ky); hd[2] += 0.022 * L.kopf; }
+      k.fig.pose({ hip: Q(H3, 1), ax: [dreh(fw), dreh(up), dreh(rt)], dreh: bi ? [0.72 * L.gas - 0.14 * L.br, -0.26 * L.br] : null, neig: sin(a) + atem * 6, sh: [Q(P3(aR.sh), 1), Q(P3(aL.sh), 1)], el: [Q(P3(aR.el), 0.5), Q(P3(aL.el), 0.5)], ha: [P3(aR.hand), P3(aL.hand)], hp: [Q(P3(hip, 0.1), 1), Q(P3(hip, -0.1), 1)],
         kn: [P3(fl.knee, bn ? u(bn[0].kz) : 0.098), P3(kn, -KZ || -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), bn ? fuss(bn[1].heel, bn[1].toe, -ZF, 0.10) : fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
-        head: hd, headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
+        head: Q(hd, 1), headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
         blick: menu ? [cam.x - rx - hd[0], cam.y - ry - hd[1], cam.z] : null }, dt, clamp((G.v - 4) / 25, 0, 1) * (menu ? 0 : 0.0016), G.t);
     }
     // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)

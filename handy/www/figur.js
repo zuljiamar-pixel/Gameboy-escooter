@@ -150,6 +150,18 @@ window.makeFigur = function (T, noiT) {
   const griff = [mesh(geo('griff'), M.hand), mesh(geo('griff', true), M.hand)], offen = [mesh(geo('offen'), M.hand), mesh(geo('offen', true), M.hand)];
   const schuh = [mesh(geo('schuh'), M.schuh), mesh(geo('schuh', true), M.schuh)], ruck = mesh(geo('rucksack'), M.ruck);
 
+  // Handgelenk: die Hand dreht am Griff, das Ende der Hand bleibt aber in der Richtung vom Unterarm (steckt im Ärmel)
+  const GLENK = griff.map(m => { const a = m.geometry.attributes, P = a.position.array.slice(), N = a.normal.array.slice(), L = []; let y = 0, z = 0, n = 0;
+    for (let i = 0; i < P.length / 3; i++) { if (P[i * 3] < -0.085) { y += P[i * 3 + 1]; z += P[i * 3 + 2]; n++; } if (P[i * 3] < -0.032) L.push(i); }
+    return { P, N, L, x: -0.066, y: n ? y / n : 0, z: n ? z / n : 0, w: 0 }; });
+  function biegen(i, w) {
+    const g = GLENK[i]; if (Math.abs(w - g.w) < 0.004) return; g.w = w;
+    const a = griff[i].geometry.attributes, p = a.position.array, q = a.normal.array;
+    for (const j of g.L) { const o = j * 3, t0 = Math.max(0, Math.min(1, (-0.032 - g.P[o]) / 0.040)), t = t0 * t0 * (3 - 2 * t0), b = -w * t, c = Math.cos(b), s = Math.sin(b), eng = 1 - 0.40 * t * Math.min(1, Math.abs(w) * 1.6), x = g.P[o] - g.x, y = (g.P[o + 1] - g.y) * eng;
+      p[o] = g.x + x * c - y * s; p[o + 1] = g.y + x * s + y * c; p[o + 2] = g.z + (g.P[o + 2] - g.z) * eng; q[o] = g.N[o] * c - g.N[o + 1] * s; q[o + 1] = g.N[o] * s + g.N[o + 1] * c; }
+    a.position.needsUpdate = a.normal.needsUpdate = true;
+  }
+
   let blinkT = 2, kopfDreh = 0, kopfNick = 0;
   function look(L) {
     // Farben (linear) und Auswahl aus CUSTOM
@@ -159,6 +171,7 @@ window.makeFigur = function (T, noiT) {
     haare.visible = L.helmet === 0; for (const x of augen) x.visible = L.helmet !== 1;
   }
   function pose(J, dt, wind, zeit) {
+    // dreh: [rechts, links] so weit dreht die Hand am Griff (Gas geben), das Handgelenk und der Unterarm gehen mit
     // J: hip, ax (Achsen vom Oberkörper), sh/el/ha/hp/kn/an je [rechts, links], fuss [{p, ax}], head, headAx, bar (Richtung vom Lenker oder null), auf [0..1] offene Hand, blick (Richtung oder null)
     U.uWind.value = wind; U.uZeit.value = zeit;
     const [fx, fy, fz] = J.ax, bend = Math.asin(Math.max(-1, Math.min(1, J.neig || 0)));          // neig < 0: nach vorn gebeugt
@@ -167,15 +180,20 @@ window.makeFigur = function (T, noiT) {
     setB(0, becken, J.hip); setB(1, brust, cs);
     setM(ruck.matrix, brust, add(cs, brust[1], -D.sy), 1);
     [['R', 2, 8, 0], ['L', 5, 10, 1]].forEach(([n, o, l, i]) => {
-      const s = SK[n], [bA, bB] = bindA[n], A = limbAx(J.sh[i], J.el[i], J.ha[i], 1, fz), B = limbAx(J.hp[i], J.kn[i], J.an[i], -1, fz);
+      const dr = J.dreh && J.bar && J.auf[i] < 0.4 ? J.dreh[i] : 0; let el = J.el[i], ha = J.ha[i], gx = null;
+      if (J.bar) { const f0 = norm(sub(ha, el)), q0 = norm(add(f0, J.bar, -dot(f0, J.bar))); gx = spin(q0, J.bar, 0.20 + dr);
+        const g = GLENK[i], x0 = spin(q0, J.bar, 0.20), ort = x => add(mul(x, g.x), cross(J.bar, x), g.y), weg = sub(ort(gx), ort(x0)); let w = 0;
+        if (dr) { el = add(el, weg, 0.85); ha = add(ha, weg, 1); const q1 = add(sub(ha, el), J.bar, -dot(sub(ha, el), J.bar)); w = Math.atan2(dot(cross(q1, gx), J.bar), dot(q1, gx)) - 0.20; }
+        biegen(i, w * 1.12); }
+      const s = SK[n], [bA, bB] = bindA[n], A = limbAx(J.sh[i], el, ha, 1, fz), B = limbAx(J.hp[i], J.kn[i], J.an[i], -1, fz);
       // Schulter: nur schwenken, nicht verdrehen (sonst wringt sich der Stoff aus)
       const ruhe = bA[0].map(v => rotate(brust, v)), von = mul(ruhe[1], -1), nach = mul(A[0][1], -1), kl = A[2] / bA[2];
-      setB(o, swing(von, nach, ruhe), J.sh[i], kl); setB(o + 1, A[0], J.sh[i], kl); setB(o + 2, A[1], J.el[i], A[3] / bA[3]);
+      setB(o, swing(von, nach, ruhe), J.sh[i], kl); setB(o + 1, A[0], J.sh[i], kl); setB(o + 2, A[1], el, A[3] / bA[3]);
       setB(l, B[0], J.hp[i], B[2] / bB[2]); setB(l + 1, B[1], J.kn[i], B[3] / bB[3]);
       setM(schuh[i].matrix, J.fuss[i].ax, J.fuss[i].p, 1);
       // Hand: am Griff oder offen
       const f = mul(A[1][1], -1), zu = !!J.bar && J.auf[i] < 0.4; griff[i].visible = zu; offen[i].visible = !zu;
-      if (zu) { const q = norm(add(f, J.bar, -dot(f, J.bar))), x = spin(q, J.bar, 0.20); setM(griff[i].matrix, axX(x, J.bar), J.ha[i], 1); }
+      if (zu) setM(griff[i].matrix, axX(gx, J.bar), J.ha[i], 1);
       else { const yy = J.handY ? J.handY[i] : mix3(A[1][2], fz, 0.0); setM(offen[i].matrix, axXY(f, J.handY ? yy : mul(cross(f, fz), -1)), J.ha[i], 1); }
       griff[i].matrixWorldNeedsUpdate = offen[i].matrixWorldNeedsUpdate = schuh[i].matrixWorldNeedsUpdate = true;
     });
