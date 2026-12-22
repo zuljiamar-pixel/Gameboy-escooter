@@ -3287,7 +3287,7 @@
       const rig = new T.Group(), frame = new T.Group(), riderG = new T.Group();
       rig.add(frame, riderG); scene.add(rig);
       const shadowOn = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
-      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, deb: [], built: null,
+      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, deb: [], lc: {}, fig: null, built: null,
         camPos: new T.Vector3(-3, 1.6, 5), camLook: new T.Vector3(1, 0.7, 0) };
       V3.cv = cv;
       V3.ok = true;
@@ -3540,91 +3540,19 @@
     const ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
     ledGlow.rotation.x = -PI / 2; k.rig.parent.add(ledGlow);
     k.shadowOn(f);
-    // --- Fahrer: Teile, die jedes Bild neu gelegt werden ---
-    const R = k.riderG;
-    while (R.children.length) R.remove(R.children[0]);
-    if (!k.stoff) {                                                    // Stoff: feines Gewebe mit Falten
-      const cv = document.createElement('canvas'); cv.width = cv.height = 128; const x = cv.getContext('2d');
-      x.fillStyle = '#e4e4e4'; x.fillRect(0, 0, 128, 128);
-      for (let i = 0; i < 26; i++) { const y = hash(i, 3) * 128, g = x.createLinearGradient(0, y - 7, 0, y + 7); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.5, 'rgba(0,0,0,' + (0.05 + hash(i, 4) * 0.12) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.save(); x.translate(hash(i, 5) * 128, 0); x.rotate((hash(i, 6) - 0.5) * 0.3); x.fillRect(-32, y - 7, 64, 14); x.restore(); }
-      for (let y = 0; y < 128; y += 2) for (let q = 0; q < 128; q += 2) { x.fillStyle = (q + y) % 4 ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.13)'; x.fillRect(q, y, 1.4, 1.4); }
-      k.stoff = new T.CanvasTexture(cv); k.stoff.wrapS = k.stoff.wrapT = T.RepeatWrapping; k.stoff.repeat.set(3, 3); k.stoff.anisotropy = 4;
-    }
-    const cloth = c => k.mat(c, { roughness: 0.95, metalness: 0, envMapIntensity: 0.75, map: k.stoff, bumpMap: k.stoff, bumpScale: 0.004 });
-    const M = { skin: k.mat(0xf4c7a1, { roughness: 0.6 }), skinD: k.mat(0xd79f7a, { roughness: 0.6 }), shirt: cloth(0xe84a3c), shirtD: cloth(0xb8372d),
-      legF: cloth(0x33509a), legB: cloth(0x25356e), shoe: k.mat(0xededf2, { roughness: 0.5 }),
-      helm: new T.MeshPhysicalMaterial({ metalness: 0.2, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.05 }),
-      visor: k.mat(0x20232c, { metalness: 0.9, roughness: 0.08 }), stripe: k.mat(0xffffff) };
-    // Körperteile als gedrehte Formen (Radius an jeder Stelle), Länge 1, wird beim Zeichnen gestreckt
-    const rund = (m, rs) => { const n = rs.length - 1, x = new T.Mesh(new T.LatheGeometry(rs.map((q, i) => new T.Vector2(q, i / n - 0.5)), 20), m); R.add(x); return x; };
-    const sph = (m, rad) => { const x = new T.Mesh(k.ball, m); x.scale.set(rad, rad, rad); R.add(x); return x; };
-    const schuh = () => {                                              // Turnschuh mit heller Sohle
-      const g = new T.Group(), ex = (pts, d, m) => { const s = new T.Shape(); s.moveTo(...pts[0]); s.splineThru(pts.slice(1).map(q => new T.Vector2(...q))); s.closePath();
-        const e = new T.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.011, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 4 }); e.translate(0, 0, -d / 2); const x = new T.Mesh(e, m); g.add(x); };
-      ex([[-0.115, -0.02], [0.02, -0.022], [0.14, -0.018], [0.145, 0.0], [0.09, 0.022], [0.02, 0.05], [-0.035, 0.078], [-0.105, 0.075], [-0.12, 0.03]], 0.052, M.shoe);
-      ex([[-0.122, -0.036], [0.02, -0.038], [0.145, -0.034], [0.158, -0.022], [0.02, -0.02], [-0.122, -0.02]], 0.062, M.sohle);
-      for (let i = 0; i < 4; i++) { const l = new T.Mesh(k.box, M.sohle); l.scale.set(0.008, 0.006, 0.05); l.position.set(0.075 - i * 0.022, 0.044 + i * 0.011, 0); l.rotation.z = -0.5; g.add(l); }
-      R.add(g); return g;
-    };
-    M.sohle = k.mat(0xe8e6e0, { roughness: 0.7 }); M.hair = k.mat(0x2e1f16, { roughness: 0.9 }); M.pack = k.mat(0x24262d, { roughness: 0.8 }); M.lens = k.mat(0x0a0c10, { roughness: 0.05, metalness: 0.6, envMapIntensity: 1.6 });
-    const HO = [0.05, 0.055, 0.062, 0.07, 0.078, 0.082, 0.084], WA = [0.056, 0.052, 0.05, 0.056, 0.062, 0.062, 0.056], AO = [0.043, 0.046, 0.05, 0.054, 0.058, 0.058], AU = [0.036, 0.038, 0.043, 0.047, 0.046, 0.043];
-    const kopf = () => {                                               // Kopf mit Gesicht und drei Helmen
-      const g = new T.Group(), a = (geo, m, x, y, z, sx, sy, sz, to) => { const q = new T.Mesh(geo, m); q.position.set(x, y, z); q.scale.set(sx, sy || sx, sz || sx); (to || g).add(q); return q; };
-      a(k.ball, M.skin, 0, 0, 0, 0.1, 0.122, 0.088); a(k.ball, M.skin, 0.022, -0.055, 0, 0.078, 0.062, 0.066);   // Schädel, Kiefer
-      a(k.ball, M.skin, 0.104, -0.012, 0, 0.02, 0.022, 0.014); for (const z of [-1, 1]) a(k.ball, M.skinD, -0.005, -0.01, z * 0.088, 0.022, 0.03, 0.012);
-      a(k.box, M.skinD, 0.092, -0.062, 0, 0.012, 0.008, 0.045); a(k.ball, M.hair, -0.022, 0.012, 0, 0.095, 0.115, 0.093);
-      for (const z of [-1, 1]) { a(k.ball, M.sohle, 0.083, 0.012, z * 0.034, 0.015, 0.012, 0.015); a(k.ball, M.hair, 0.094, 0.012, z * 0.034, 0.007); a(k.box, M.hair, 0.092, 0.034, z * 0.034, 0.012, 0.007, 0.034); }
-      const offen = new T.Group(), voll = new T.Group(), cross = new T.Group(); g.add(offen, voll); voll.add(cross);
-      const dome = new T.SphereGeometry(1, 28, 14, 0, 2 * PI, 0, PI * 0.5);
-      a(dome, M.helm, -0.008, 0.03, 0, 0.142, 0.122, 0.12, offen); a(k.cyl, M.pack, -0.008, 0.028, 0, 0.143, 0.016, 0.121, offen); a(k.box, M.helm, 0.135, 0.03, 0, 0.06, 0.012, 0.15, offen).rotation.z = -0.25;
-      for (const z of [-0.05, 0, 0.05]) { const t = a(new T.TorusGeometry(1, 0.055, 6, 20, PI * 0.72), M.pack, -0.008, 0.032, z, 0.14, 0.121 - abs3(z) * 0.18, 0.12, offen); t.rotation.z = PI * 0.14; }
-      for (const z of [-1, 1]) { const b = a(k.box, M.pack, 0.012, -0.045, z * 0.086, 0.01, 0.13, 0.004, offen); b.rotation.z = -0.35; }
-      a(new T.CylinderGeometry(1, 0.95, 1, 20, 1, true, PI * 0.5 - 1.05, 2.1), M.visor, 0.0, 0.012, 0, 0.108, 0.036, 0.1, offen).material.side = T.DoubleSide;    // Brille
-      a(k.ball, M.helm, 0.004, 0.0, 0, 0.152, 0.152, 0.13, voll); a(k.ball, M.helm, 0.05, -0.06, 0, 0.11, 0.075, 0.1, voll); a(k.cyl, M.pack, 0.0, -0.118, 0, 0.1, 0.03, 0.09, voll);
-      a(new T.SphereGeometry(1, 24, 12, PI - 1.15, 2.3, 1.1, 0.72), M.visor, 0.004, 0.008, 0, 0.1565, 0.155, 0.1345, voll);
-      const strich = a(new T.TorusGeometry(1, 0.05, 6, 28, PI * 0.95), M.stripe, 0.004, 0, 0, 0.151, 0.151, 0.2, voll); strich.rotation.z = PI * 0.12;
-      a(k.box, M.helm, 0.13, 0.1, 0, 0.17, 0.012, 0.16, cross).rotation.z = 0.18; a(k.ball, M.helm, 0.115, -0.075, 0, 0.062, 0.04, 0.075, cross); a(k.box, M.pack, 0.17, -0.072, 0, 0.012, 0.018, 0.07, cross);
-      R.add(g); return { g, offen, voll, cross };
-    };
-    const abs3 = Math.abs, KO = kopf();
-    const pack = new T.Group();                                        // Rucksack
-    { const p = new T.Mesh(roundedPanel(T, 0.13, 0.3, 0.2, 0.045), M.pack), p2 = new T.Mesh(roundedPanel(T, 0.05, 0.14, 0.15, 0.02), M.pack), rf = new T.Mesh(k.box, M.stripe);
-      p2.position.set(-0.08, -0.05, 0); rf.position.set(-0.079, 0.06, 0); rf.scale.set(0.012, 0.018, 0.14); pack.add(p, p2, rf); R.add(pack); }
-    const P = {
-      thighB: rund(M.legB, HO), shinB: rund(M.legB, WA), kneeB: sph(M.legB, 0.057), ankleB: sph(M.sohle, 0.04), shoeB: schuh(),
-      thighF: rund(M.legF, HO), shinF: rund(M.legF, WA), kneeF: sph(M.legF, 0.057), ankleF: sph(M.sohle, 0.04), shoeF: schuh(),
-      hip: sph(M.legF, 0.12), torso: rund(M.shirt, [0.02, 0.118, 0.122, 0.118, 0.118, 0.124, 0.132, 0.138, 0.136, 0.122, 0.085, 0.055, 0.05]), neck: rund(M.skinD, [0.046, 0.044, 0.046]),
-      kragen: rund(M.shirtD, [0.062, 0.064, 0.058]), bund: rund(M.shirtD, [0.121, 0.126, 0.124]),
-      shF: sph(M.shirt, 0.062), shB: sph(M.shirtD, 0.062), stripe: rund(M.stripe, [0.1275, 0.13, 0.1345]), kopf: KO, pack,
-      upF: rund(M.shirt, AO), loF: rund(M.shirt, AU), elF: sph(M.shirt, 0.046), handF: sph(M.skin, 0.04),
-      upB: rund(M.shirtD, AO), loB: rund(M.shirtD, AU), elB: sph(M.shirtD, 0.046), handB: sph(M.skinD, 0.04),
-    };
-    for (const n of ['torso', 'stripe', 'bund']) P[n].scale.z = 1.3;
-    for (const n of ['handF', 'handB']) P[n].scale.set(0.044, 0.034, 0.048);
-    k.shadowOn(R);
+    if (!k.fig) { k.fig = window.makeFigur(T, k.W3.noiT); k.riderG.add(k.fig.group); }      // Fahrer: siehe figur.js
     if (k.built && k.built.ledGlow) k.built.ledGlow.parent.remove(k.built.ledGlow);
-    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, M, P, ledGlow, rgbM };
+    k.built = { id: mdl.id, body, rim, cal, ledM, glowR, wheels, ledGlow, rgbM };
   }
   function wreck3d(k, B, w, o) {
-    // Sturz in 3D: Körperteile und Scooter dorthin setzen, wo die Sturz-Physik sie hat
-    const T = k.T, P = B.P, p = w.p, u = v => v / PX_PER_M, m4 = new T.Matrix4();
-    const turn = (m, [x, y, z]) => m.quaternion.setFromRotationMatrix(m4.makeBasis(new T.Vector3(...x), new T.Vector3(...y), new T.Vector3(...z)));
+    // Sturz in 3D: Körper und Scooter dorthin setzen, wo die Sturz-Physik sie hat
+    const T = k.T, p = w.p, u = v => v / PX_PER_M, m4 = new T.Matrix4();
     k.rig.position.set(-w.c, 0, 0);
-    const sa = scootAxes(p); k.frame.position.set(...p[AXR]); turn(k.frame, sa);
-    const ax = torsoAxes(p), At = (al, fr) => v3.at(p[HIP], ax[1], u(al), ax[0], u(fr || 0));
-    const part = (m, al, a2, fr) => { m.position.set(...At((al + a2) / 2, fr)); m.scale.y = u(a2 - al); turn(m, ax); };
-    part(P.torso, -0.4, TORSO + 2, 0.1); part(P.bund, 0.4, 1.4); part(P.stripe, 4.7, 5.9); part(P.kragen, TORSO + 0.9, TORSO + 2.4, 0.3);
-    P.hip.position.set(...p[HIP]); P.hip.scale.set(0.125, 0.11, 0.15); turn(P.hip, ax);
-    P.pack.position.set(...At(6.0, -4.6)); turn(P.pack, ax);
-    const ha = basisUp(v3.sub(p[HEAD], p[CHEST]), ax[2]); P.kopf.g.position.set(...p[HEAD]); turn(P.kopf.g, ha);
-    limb3(T, P.neck, At(TORSO), v3.at(p[HEAD], ha[1], -0.1));
-    const side = (s0, e, h, hp, kn, an, up, lo, el, hand, th, shin, knee, ankle, shoe, S) => {
-      S.position.set(...p[s0]); limb3(T, up, p[s0], p[e]); limb3(T, lo, p[e], p[h]); el.position.set(...p[e]); hand.position.set(...p[h]); hand.scale.set(0.044, 0.034, 0.048);
-      limb3(T, th, p[hp], p[kn]); limb3(T, shin, p[kn], p[an]); knee.position.set(...p[kn]); ankle.position.set(...p[an]);
-      const f = basisUp(v3.sub(p[kn], p[an]), ax[2]); shoe.position.set(...v3.at(p[an], f[0], u(0.4), f[1], -u(0.55))); turn(shoe, f);
-    };
-    side(SHR, ELR, HAR, HPR, KNR, ANR, P.upF, P.loF, P.elF, P.handF, P.thighF, P.shinF, P.kneeF, P.ankleF, P.shoeF, P.shF);
-    side(SHL, ELL, HAL, HPL, KNL, ANL, P.upB, P.loB, P.elB, P.handB, P.thighB, P.shinB, P.kneeB, P.ankleB, P.shoeB, P.shB);
+    const [sx, sy, sz] = scootAxes(p); k.frame.position.set(...p[AXR]); k.frame.quaternion.setFromRotationMatrix(m4.makeBasis(new T.Vector3(...sx), new T.Vector3(...sy), new T.Vector3(...sz)));
+    const ax = torsoAxes(p), ha = basisUp(v3.sub(p[HEAD], p[CHEST]), ax[2]);
+    const fuss = (kn, an) => { const f = basisUp(v3.sub(p[kn], p[an]), ax[2]); return { p: v3.at(p[an], f[0], u(0.4), f[1], -u(0.55)), ax: f }; };
+    k.fig.pose({ hip: p[HIP], ax, neig: 0, sh: [p[SHR], p[SHL]], el: [p[ELR], p[ELL]], ha: [p[HAR], p[HAL]], hp: [p[HPR], p[HPL]], kn: [p[KNR], p[KNL]], an: [p[ANR], p[ANL]],
+      fuss: [fuss(KNR, ANR), fuss(KNL, ANL)], head: p[HEAD], headAx: ha, bar: null, auf: [1, 1], blick: null, zu: true }, G.dt3, min(1, w.cv / 25) * 0.0016, G.t);
     k.blob.position.set(p[DECK][0] - w.c, 0.012, p[DECK][2]); k.blob.scale.set(0.9, 0.5, 1);
     B.ledGlow.material.opacity = 0;
     w.deb.forEach((d, i) => {
@@ -3655,43 +3583,23 @@
     B.ledGlow.material.opacity = o.led !== null && o.led !== undefined ? 0.75 * (1 - min(1, ang * 2)) : 0;
     if (o.led !== null && o.led !== undefined) col(B.ledGlow.material.color, o.led);
     B.ledGlow.position.set(rx + wbm * 0.45, 0.015, 0); B.ledGlow.scale.set(wbm * 1.4, 0.7, 1);
-    // Fahrer: gleiche Gelenke wie in 2D, nur als 3D-Körper
-    const M = B.M, P = B.P;
-    col(M.skin.color, SKIN); col(M.skinD.color, SKIN_D); col(M.shirt.color, SHIRT); col(M.shirtD.color, SHIRT_D);
-    col(M.legF.color, LEG_F); col(M.legB.color, LEG_B); col(M.shoe.color, SHOE); col(M.helm.color, HELMET_C);
-    col(M.visor.color, VISOR); col(M.stripe.color, PATTERN === 3 ? HELMET_C : STRIPE);
-    P.stripe.visible = PATTERN !== 1;
-    P.kopf.offen.visible = !HELMET_T; P.kopf.voll.visible = !!HELMET_T; P.kopf.cross.visible = HELMET_T === 2;
+    // Fahrer: gleiche Gelenke wie in 2D, der Körper dazu kommt aus figur.js
+    G.dt3 = dt;
+    { const c = {}; for (const [n, v] of [['skin', SKIN], ['shirt', SHIRT], ['legs', LEG_F], ['shoe', SHOE], ['helm', HELMET_C], ['visor', VISOR], ['stripe', PATTERN === 3 ? HELMET_C : STRIPE]]) c[n] = col(k.lc[n] || (k.lc[n] = new T.Color()), v);
+      c.pattern = PATTERN; c.helmet = HELMET_T; k.fig.look(c); }
     if (o.rag) wreck3d(k, B, o.rag, o); else {
-    const g = body(o.th, o.pose, o.lean, mdl.dy), q = pt => [u(pt[0]), -u(pt[1])];
-    const S = g.S, hip = g.hip;
-    const shoe = (m, a, b, z) => { const d = [b[0] - a[0], b[1] - a[1]], L = Math.hypot(d[0], d[1]);
-      m.position.set((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (L > 0 ? 0 : 0), z); m.rotation.set(0, 0, Math.atan2(d[1], d[0])); };
-    const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, hip, LEG, LEG, g.cp, -g.sp);      // hinteres Bein
-    limb(P.thighB, q(kn), q(hip), -0.1); limb(P.shinB, q(an), q(kn), -0.1);
-    P.kneeB.position.set(...q(kn), -0.1); P.ankleB.position.set(...q(an), -0.1);
-    shoe(P.shoeB, q(S(3.9, 1.8 + mdl.dy)), q(S(8.1, 1.8 + mdl.dy)), -0.1);
-    const fl = frontLeg(g, o, mdl.dy);           // vorderes Bein, im Wheelie frei
-    limb(P.thighF, q(hip), q(fl.knee), 0.1); limb(P.shinF, q(fl.knee), q(fl.ankle), 0.1);
-    P.kneeF.position.set(...q(fl.knee), 0.1); P.ankleF.position.set(...q(fl.ankle), 0.1); shoe(P.shoeF, q(fl.heel), q(fl.toe), 0.1);
-    P.hip.rotation.set(0, 0, 0); P.hip.position.set(...q(hip), 0); P.hip.scale.set(0.125, 0.11, 0.15);
-    const psi = g.psi + (o.tilt || 0), a = rad(psi), ux = -sin(a), uy = -cos(a), fx = cos(a), fy = -sin(a);
-    const Pt = (al, fr) => [hip[0] + ux * al + fx * (fr || 0), hip[1] + uy * al + fy * (fr || 0)];
-    limb(P.torso, q(Pt(-0.4)), q(Pt(TORSO + 2.0, 0.2)), 0);
-    limb(P.bund, q(Pt(0.4)), q(Pt(1.4)), 0); limb(P.stripe, q(Pt(4.7)), q(Pt(5.9)), 0); limb(P.kragen, q(Pt(TORSO + 0.9, 0.2)), q(Pt(TORSO + 2.4, 0.4)), 0);
-    P.pack.position.set(...q(Pt(6.0, -4.6)), 0); P.pack.rotation.set(0, 0, -a);
-    limb(P.neck, q(Pt(TORSO)), q(Pt(TORSO + 2.6, 0.5)), 0);
-    const sh = Pt(TORSO - 0.6);
-    P.shF.position.set(...q(sh), 0.15); P.shB.position.set(...q(sh), -0.15);
-    const head = q(Pt(16.1, 0.5));
-    P.kopf.g.position.set(...head, 0); P.kopf.g.rotation.set(0, 0, -a * 0.45);
-    const arm = (side, up, lo, el, hand) => {
-      const p = armPose(o, sh, g, psi, side, false), v = c => [u(c[0]), -u(c[1]), u(c[2])], E = v(p.el), H_ = v(p.hand);
-      limb3(T, up, v(p.sh), E); limb3(T, lo, E, H_); el.position.set(...E); hand.position.set(...H_);
-      const f = soft(o.clap || 0);                // beim Klatschen flache Hände
-      hand.scale.set(0.044 + 0.012 * f, 0.034 + 0.022 * f, 0.048 - 0.026 * f);
-    };
-    arm(1, P.upF, P.loF, P.elF, P.handF); arm(-1, P.upB, P.loB, P.elB, P.handB);
+      const g = body(o.th, o.pose, o.lean, mdl.dy), S = g.S, hip = g.hip, P3 = (c, z) => [u(c[0]), -u(c[1]), z === undefined ? u(c[2]) : z], F_ = k.fig.v;
+      const psi = g.psi + (o.tilt || 0), a = rad(psi), up = [-sin(a), cos(a), 0], fw = [cos(a), sin(a), 0], rt = [0, 0, 1];
+      const Pt = (al, fr) => [hip[0] - sin(a) * al + cos(a) * (fr || 0), hip[1] - cos(a) * al - sin(a) * (fr || 0)];
+      const atem = sin(G.t * 1.9) * 0.0022, sh = Pt(TORSO - 0.6), aR = armPose(o, sh, g, psi, 1, false), aL = armPose(o, sh, g, psi, -1, false);
+      const an = S(5.5, 2.3 + mdl.dy), kn = joint(an, hip, LEG, LEG, g.cp, -g.sp), fl = frontLeg(g, o, mdl.dy), ZF = 0.066;    // Füße stehen schmal auf dem Trittbrett
+      const fuss = (h, t, z, dreh) => { const A = P3(h, z), B_ = P3(t, z), d = F_.norm(F_.sub(B_, A)), y = F_.norm(F_.cross(rt, d)), x = F_.spin(d, y, dreh); return { p: F_.mix3(A, B_, 0.5), ax: [x, y, F_.cross(x, y)] }; };
+      const frei = o.swing === null ? 0 : 1 - soft(o.feet || 0), zf = ZF + 0.03 * frei, s1 = soft(o.clap || 0), e1 = soft(o.one || 0);
+      const kw = 0.45 * a, headAx = [[cos(kw), sin(kw), 0], [-sin(kw), cos(kw), 0], rt], cam = k.cam.position, hd = P3(Pt(16.1, 0.5), 0);
+      k.fig.pose({ hip: P3(hip, 0), ax: [fw, up, rt], neig: sin(a) + atem * 6, sh: [P3(aR.sh), P3(aL.sh)], el: [P3(aR.el), P3(aL.el)], ha: [P3(aR.hand), P3(aL.hand)], hp: [P3(hip, 0.1), P3(hip, -0.1)],
+        kn: [P3(fl.knee, 0.098), P3(kn, -0.104)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
+        head: hd, headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
+        blick: menu ? [cam.x - rx - hd[0], cam.y - ry - hd[1], cam.z] : null }, dt, clamp((G.v - 4) / 25, 0, 1) * (menu ? 0 : 0.0016), G.t);
     }
     // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)
     let j = 0;

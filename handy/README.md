@@ -28,6 +28,11 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
     Die Kurven sind nur Optik: gelenkt wird nicht.
   * **Automatische Qualität**: unter 34 Bildern pro Sekunde wird die Grafik in
     zwei Stufen einfacher.
+  * **Fahrer** (`www/figur.js`): Hoodie und Jeans biegen sich mit einem Skelett
+    mit, dazu Gesicht (blinzelt), Hände mit Fingern, Turnschuhe, Rucksack und
+    drei Helme. Farben und Muster kommen aus CUSTOM. Die Netze in
+    `www/figur_daten.js` sind erzeugt: Form in `tools/figur.py` ändern, dann
+    `python tools/figur.py` (braucht numpy, scikit-image, fast-simplification).
   * Startbildschirm und CUSTOM-Vorschau sind auch 3D. Physik und Knöpfe sind
     gleich wie in 2D. Benutzt three.js (`www/lib/`, MIT-Lizenz).
 
