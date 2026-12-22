@@ -3241,7 +3241,7 @@
   // 3D-ANSICHT (three.js). Gleiches Spiel, gleiche Physik: nur das Fahren wird in 3D gezeichnet.
   // Einheiten: Meter. x = Fahrtrichtung, y = oben, z = zur Kamera hin. Der Scooter fährt bei z = 0.
   // ==================================================================
-  const V3 = { ok: false, tried: false, start: [40, 700, 1280, 1880, 2480][floor(random() * 5)] + random() * 300 };   // start: jedes Mal eine andere Gegend
+  const V3 = { ok: false, tried: false, start: 58 + floor(random() * 6) * 150 + random() * 70 };   // start: irgendwo am Strand (die Gegenden stehen in miami.js)
   function col(c, v) {
     // Farbe setzen (sRGB -> linear, weil die 3D-Ausgabe mit Farbmanagement arbeitet)
     if (typeof v === 'number') c.setHex(v & 0xffffff); else c.set(v);
@@ -3259,11 +3259,10 @@
       const r = new T.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' });
       r.outputEncoding = T.LinearEncoding;              // Farben und Film-Look macht welt.js ganz am Schluss
       r.toneMapping = T.NoToneMapping;
-      r.shadowMap.enabled = true;
-      r.shadowMap.type = T.PCFSoftShadowMap;
       const scene = new T.Scene(), cam = new T.PerspectiveCamera(50, 16 / 9, 0.15, 4000);
       const W3 = window.makeWelt(T, r, scene);          // Himmel, Sonne, Landschaft, Häuser, Verkehr
-      const mat = (c, o) => { const m = new T.MeshStandardMaterial(Object.assign({ roughness: 0.75, metalness: 0.05, envMapIntensity: 0.9 }, o || {})); col(m.color, c); return m; };
+      const mat = (c, o) => { const m = new T.MeshStandardMaterial(Object.assign({ roughness: 0.75, metalness: 0.05 }, o || {})); col(m.color, c); return m; };
+      const hell = m => { m.blending = T.CustomBlending; m.blendSrc = T.SrcAlphaFactor; m.blendDst = T.OneFactor; m.blendSrcAlpha = T.ZeroFactor; m.blendDstAlpha = T.OneFactor; return m; };   // Licht dazuzählen (Alpha bleibt: dort steht, wo es nass ist)
       const basic = (c, k) => { const m = new T.MeshBasicMaterial(); col(m.color, c); m.color.multiplyScalar(k || 1); return m; };   // k > 1: strahlt
       const box = new T.BoxGeometry(1, 1, 1), cyl = new T.CylinderGeometry(1, 1, 1, 24), ball = new T.SphereGeometry(1, 24, 16);
       // --- Fahrtwind-Streifen bei hohem Tempo ---
@@ -3287,12 +3286,12 @@
       const rig = new T.Group(), frame = new T.Group(), riderG = new T.Group();
       rig.add(frame, riderG); scene.add(rig);
       const shadowOn = o => { o.traverse(c => { if (c.isMesh) { c.castShadow = true; c.receiveShadow = true; } }); return o; };
-      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, deb: [], lc: {}, fig: null, built: null,
+      V3.k = { T, r, scene, cam, W3, winds, windM, puffS, texOf, hell, blob, rig, frame, riderG, mat, basic, box, cyl, ball, shadowOn, deb: [], lc: {}, fig: null, built: null,
         camPos: new T.Vector3(-3, 1.6, 5), camLook: new T.Vector3(1, 0.7, 0) };
       V3.cv = cv;
       V3.ok = true;
       resize3d();
-      W3.setQ(2);
+      W3.laden('strand');                               // Fotos und Modelle auspacken, dauert ein paar Sekunden
       return true;
     } catch (e) {
       V3.ok = false; V3.err = String(e && e.stack || e);
@@ -3537,7 +3536,8 @@
     if (id !== 'ww' && id !== 'dx' && id !== 'dt3') { const lamp = new T.Mesh(k.ball, glowW); lamp.position.set(u(mdl.lamp[0]) + 0.02, u(mdl.lamp[1]), 0); lamp.scale.set(0.022, 0.03, 0.035); f.add(lamp); }
     const tail = new T.Mesh(k.box, glowR); tail.position.set(u(mdl.tail[0]), u(mdl.tail[1]), 0); tail.scale.set(0.03, 0.035, 0.09); f.add(tail);
     const led = new T.Mesh(k.box, ledM); led.position.set(u(wb * 0.43), u(mdl.bot), 0); led.scale.set(u(wb * 0.6), 0.01, 0.13); f.add(led);
-    const ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending }));
+    const ledGlow = new T.Mesh(new T.PlaneGeometry(1, 1), new T.MeshBasicMaterial({ map: k.texOf(SPR.warm), transparent: true, opacity: 0, depthWrite: false }));
+    k.hell(ledGlow.material);
     ledGlow.rotation.x = -PI / 2; k.rig.parent.add(ledGlow);
     k.shadowOn(f);
     if (!k.fig) { k.fig = window.makeFigur(T, k.W3.noiT); k.riderG.add(k.fig.group); }      // Fahrer: siehe figur.js
@@ -3614,7 +3614,7 @@
       else { size = (kind === 0 ? 3.4 + 8.5 * f : 2.2 + 5.5 * f) * p.s * 2.4; alpha = (kind === 0 ? 0.8 : 0.5) * (1 - f) * min(1, p.age * 12);
         map = kind === 1 ? SPR.dust : p.spr || (f > 0.5 || kind === 2 ? SPR.grey : SPR.smoke); }
       m.map = k.texOf(map); m.opacity = alpha;
-      m.blending = add ? T.AdditiveBlending : T.NormalBlending;
+      if (add) k.hell(m); else m.blending = T.NormalBlending;
       sp.scale.set(u(size), u(size), 1); if (!add) sp.position.y = max(sp.position.y, u(size) * 0.36);   // Rauch liegt auf dem Boden auf
     }
     for (; j < k.puffS.length; j++) k.puffS[j].visible = false;
@@ -3652,8 +3652,8 @@
     k.cam.fov = 50 + min(20, v * 0.13) - 7 * Math.exp(-G.trickAge * 6) * (G.trickAge < 1 ? 1 : 0);
     if (o.custom) { const w = window.innerWidth, h = window.innerHeight; k.cam.setViewOffset(w, h, (0.5 - o.custom) * w, 0, w, h); } else k.cam.clearViewOffset();   // CUSTOM: Scooter rechts neben dem Fenster
     k.cam.updateProjectionMatrix(); k.cam.updateMatrixWorld();
-    k.W3.update(dm, dt, rx, G.t, menu, k.cam);
-    k.W3.render(k.cam, clamp((v - 12) / 45, 0, 1) * (G.state === PLAY ? 1 : 0));
+    k.W3.update(dm, dt, rx, G.t, menu, k.cam, G.state === PLAY ? G.v : 0);
+    k.W3.render(k.cam);
   }
 
   // ---------------- Hauptschleife ----------------
@@ -3672,6 +3672,25 @@
     text('DAS SPIEL GEHT NUR QUER', cx, cy + 26, 4.6, '#9fb4e8', 1, false);
   }
 
+  function drawLaden(f) {
+    // Lade-Bild: Sonnenuntergang mit Palmen, Balken läuft mit
+    if (V3.cv) V3.cv.style.display = 'none';
+    ctx.setTransform(SC, 0, 0, SC, 0, 0);
+    const g = ctx.createLinearGradient(0, 0, 0, H); for (const [p, c] of [[0, '#1b1045'], [0.38, '#7a1f7d'], [0.62, '#f0487c'], [0.8, '#ff9a5a'], [0.801, '#2a1050'], [1, '#120830']]) g.addColorStop(p, c);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const cx = W / 2, hy = H * 0.8, R = H * 0.3; ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hy); ctx.clip();
+    const s = ctx.createLinearGradient(0, hy - R * 1.6, 0, hy); s.addColorStop(0, '#fff0a0'); s.addColorStop(1, '#ff4f86'); ctx.fillStyle = s; ctx.beginPath(); ctx.arc(cx, hy - R * 0.55, R, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f0587c'; for (let i = 0; i < 6; i++) ctx.fillRect(cx - R, hy - 2 - i * R * 0.17, 2 * R, R * (0.075 - i * 0.011)); ctx.restore();
+    ctx.fillStyle = '#ff7a8a'; for (let i = 0; i < 5; i++) { const w = R * (1.5 - i * 0.24) * (0.9 + 0.1 * sin(G.t * 2 + i)); ctx.globalAlpha = 0.5 - i * 0.08; ctx.fillRect(cx - w / 2, hy + 1.5 + i * 2.6, w, 0.9); } ctx.globalAlpha = 1;
+    ctx.fillStyle = ctx.strokeStyle = '#1a0b36'; ctx.lineCap = 'round';
+    for (const [x, h, d] of [[W * 0.12, H * 0.62, 1], [W * 0.21, H * 0.45, -1], [W * 0.88, H * 0.58, -1], [W * 0.80, H * 0.4, 1]]) {
+      const tx = x + d * h * 0.14, ty = hy + 6 - h, w = sin(G.t * 0.9 + x) * 0.05; ctx.lineWidth = h * 0.035; ctx.beginPath(); ctx.moveTo(x, hy + 8); ctx.quadraticCurveTo(x, ty + h * 0.45, tx, ty); ctx.stroke();
+      for (let i = 0; i < 9; i++) { const a = PI + (i - 0.5) / 7.5 * PI + w, l = h * 0.34; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.quadraticCurveTo(tx + cos(a) * l * 0.6, ty + sin(a) * l * 0.75 - l * 0.12, tx + cos(a) * l, ty + sin(a) * l * 0.5 + l * 0.34); ctx.quadraticCurveTo(tx + cos(a) * l * 0.5, ty + sin(a) * l * 0.35 + l * 0.02, tx, ty + h * 0.02); ctx.fill(); }
+    }
+    text('MIAMI WIRD GELADEN', cx, H * 0.2, 8, '#ffffff', 1);
+    const bw = W * 0.4, by = H * 0.9; ctx.fillStyle = 'rgba(0,0,0,0.45)'; rrect(cx - bw / 2 - 1, by - 1, bw + 2, 6, 3); ctx.fill(); ctx.fillStyle = '#38e0d0'; rrect(cx - bw / 2, by, max(4, bw * f), 4, 2); ctx.fill();
+  }
+
   function step(dt) {
     if (canvas.height > canvas.width) {          // hochkant: warten, bis das Handy quer ist
       G.t += clamp(dt, 0, 0.1);
@@ -3679,6 +3698,9 @@
       if (G.state === PLAY) setPause(true);
       drawRotate();
       return;
+    }
+    if (store.view3d && !G.photo && (V3.ok || (!V3.tried && init3d())) && !V3.k.W3.fertig) {       // 3D-Welt lädt noch
+      if (V3.k.W3.fehler) { V3.ok = false; V3.err = V3.k.W3.fehler; } else { G.t += clamp(dt, 0, 0.1); drawLaden(V3.k.W3.anteil); keyPressed = 0; taps = []; return; }
     }
     G.frames++;
     G.fpsT += dt;

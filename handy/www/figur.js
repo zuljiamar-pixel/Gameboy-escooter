@@ -41,11 +41,10 @@ window.makeFigur = function (T, noiT) {
       vec3 g = sign(det) * (dFdx(h) * r1 + dFdy(h) * r2); return normalize(abs(det) * N - g); }\n`;
   function mat(key, code, o, phys, opt) {
     opt = opt || {};
-    const m = new (phys ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)(Object.assign({ roughness: 0.8, metalness: 0, envMapIntensity: 0.9 }, o));
+    const m = new (phys ? T.MeshPhysicalMaterial : T.MeshStandardMaterial)(Object.assign({ roughness: 0.8, metalness: 0, envMapIntensity: 0.9 }, o)); m.defines.SPIEGEL = m.envMapIntensity.toFixed(2);
     m.onBeforeCompile = s => {
       Object.assign(s.uniforms, U);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute float aA; attribute vec2 aK; attribute vec3 aL; varying vec3 vB; varying vec3 vL; varying float vA; varying vec2 vK; uniform float uWind; uniform float uZeit;')
-        .replace('#include <shadowmap_vertex>', T.ShaderChunk.shadowmap_vertex.replace(/directionalLightShadows\[ i \]\.shadowNormalBias/g, '(directionalLightShadows[ i ].shadowNormalBias + 0.030)'))      // sonst Streifen auf der Haut
         .replace('#include <begin_vertex>', `#include <begin_vertex>\nvB = position; vL = aL; vA = aA; vK = aK;` + (opt.wind ? `\n{ float w = sin(position.y * 52.0 + uZeit * 41.0 + position.z * 17.0) * sin(position.x * 38.0 - uZeit * 29.0 + aL.x * 13.0); transformed += normal * w * uWind * ${opt.wind}; }` : ''));
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + KOPF + (opt.pre || ''))
         .replace('#include <color_fragment>', `px = length(fwidth(vB)); float ho = 0.0, ra = 1.0, me = 0.0, stoff = ${opt.stoff || '0.0'}, ao = vA; vec3 co = diffuseColor.rgb;\n${code}\ndiffuseColor.rgb = co;`)
