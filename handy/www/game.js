@@ -831,11 +831,11 @@
       // E-BIKE: der Fahrer sitzt auf dem Sattel (pose 0) oder steht in den Rasten (pose 2) und dreht sich mit dem Rahmen
       const ct = cos(th), st = sin(th), L = G.L, e = soft(clamp(G.kn, 0, 2) / 2), au = soft(clamp(pose, 0, 2) / 2) * (1 - e), up = clamp(th / 0.75, 0, 1);      // e = STEHEN (ein Fuß auf dem Sitz), au = nur aufstehen, beide Füße auf den Rasten
       const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], P = haltung(mdl), kn = clamp(G.knie, 0, 1), h = G.th >= 0 ? soft(clamp((th - 0.95) / 0.65, 0, 1)) : 0;
-      const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a0 = mdl.hip[i] + (mdl.steh[i] - mdl.hip[i]) * au, a = a0 + (P.steh[i] - a0) * e; return a + (P.knie[i] - a) * k + (i ? hop : 1.2 * h * (1 - e) * (1 - k)); });
+      const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a0 = mdl.hip[i] + (mdl.steh[i] - mdl.hip[i]) * au, a = a0 + (P.steh[i] - a0) * e; return a + (P.knie[i] - a) * k + (i ? hop : (mdl.kurbel ? -3.2 : -5.5) * h * (1 - e) * (1 - k)); });
       // er rutscht auf dem Sitz vor und zurück; das gestreckte Bein muss dabei die Raste noch erreichen
       const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx; H_[1] += max(-0.25, L.y) * lx;
       if (e + k > 0.5) { const dx = H_[0] - P.fuss[0], dy = H_[1] - P.fuss[1], q = LEG * 1.985 / Math.hypot(dx, dy); if (q < 1) { H_[0] = P.fuss[0] + dx * q; H_[1] = P.fuss[1] + dy * q; } }
-      const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 40 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
+      const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 20 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
       const u = e * (1 - k) * soft(clamp((th - 0.35) / 0.4, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi;
       if (auf) { for (const i of [0, 1]) H_[i] += (auf.H[i] - H_[i]) * u; psi += (auf.psi - psi) * u; }
       return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi, auf, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
@@ -1452,6 +1452,29 @@
     return { ankle, heel, toe, knee: joint(ankle, hip, LEG, LEG, g.cp, -g.sp) };
   }
 
+  function schlaff(S0, el, hand) {
+    // EINHÄNDER: der linke Arm hängt wie eine Ragdoll. Ellbogen und Hand sind zwei Massen an der Schulter: Schwerkraft, Fahrtwind, Gas und Bremse
+    // und jede Bewegung vom Fahrer werfen ihn herum (nur fürs Auge). y zeigt nach unten, 1 m = PX_PER_M
+    let R = G.arm; const s0 = R && R.s;
+    if (!R || G.t < R.t || G.t - R.t > 0.2 || Math.hypot(S0[0] - s0[0], S0[1] - s0[1]) > 8) R = G.arm = { t: G.t, s: S0.slice(), p: [el.slice(), hand.slice()], v: [[0, 0, 0], [0, 0, 0]] };
+    const dt = G.t - R.t; if (dt <= 0) return R;
+    const n = Math.ceil(dt * 240), h = dt / n, von = R.s, M = PX_PER_M, w = min(15, 0.016 * G.v * G.v + 0.12 * G.v);
+    for (let q = 1; q <= n; q++) {
+      const t = R.t + h * q, s = S0.map((v, i) => von[i] + (v - von[i]) * q / n), alt = R.p.map(p => p.slice());
+      const bo = w * (0.75 + 0.45 * sin(t * 7.3) + 0.35 * sin(t * 12.7 + 1)), sei = (0.8 + 0.35 * w) * (sin(t * 5.9) + 0.6 * sin(t * 10.3 + 2));
+      R.p.forEach((p, i) => { const v = R.v[i], a = [-(bo + clamp(G.accS, -12, 12)) * M, 9.81 * M, (sei - 1.5) * M], d = Math.exp(-1.3 * h); for (let c = 0; c < 3; c++) { v[c] = (v[c] + a[c] * h) * d; p[c] += v[c] * h; } });
+      for (let k = 0; k < 6; k++) {
+        const [E, H] = R.p, zieh = (a, b, l, wa) => { const D = [0, 1, 2].map(c => b[c] - a[c]), L = Math.hypot(...D) || 0.001, f = (L - l) / L; for (let c = 0; c < 3; c++) { a[c] += D[c] * f * wa; b[c] -= D[c] * f * (1 - wa); } };
+        zieh(s.slice(), E, ARM, 0); zieh(E, H, ARM, 0.5);
+        const L = Math.hypot(H[0] - s[0], H[1] - s[1], H[2] - s[2]); if (L < 6.5) zieh(s.slice(), H, 6.5, 0);         // der Ellbogen klappt nicht ganz zu
+        E[2] = min(E[2], -4.6); H[2] = min(H[2], -5.0);                                                             // nicht durch den Körper
+        H[1] = min(H[1], model().r - 1);                                                                            // nicht durch die Straße
+      }
+      zieheTempo(R, alt, h);
+    }
+    R.s = S0.slice(); R.t = G.t; return R;
+  }
+  const zieheTempo = (R, alt, h) => R.p.forEach((p, i) => { for (let c = 0; c < 3; c++) R.v[i][c] = clamp((p[c] - alt[i][c]) / h, -400, 400); });
   function armPose(o, sh, g, psi, side, flat) {
     // Ein Arm, für 2D und 3D gleich. side: 1 = rechts (vorn im Bild), -1 = links. Punkte [x, y, z], z = zur Seite.
     // flat: 2D sieht die Seite nicht, darum gehen die Hände beim Klatschen dort nach oben und unten auseinander.
@@ -1467,10 +1490,6 @@
       const f = side * 5.5;
       add([sh[0] + fw[0] * f + up[0] * 10.5, sh[1] + fw[1] * f + up[1] * 10.5, side * 5], [fw[0] * side, fw[1] * side, side * 0.5], 1);
     }
-    if (o.one && side < 0) {                                    // Einhänder: der linke Arm kreist wie mit einem Lasso
-      const w = G.swT, f = 6.2 * cos(w), h = 8.4 + 1.4 * sin(w * 2);
-      add([sh[0] + fw[0] * f + up[0] * h, sh[1] + fw[1] * f + up[1] * h, -8.2 + 3.8 * sin(w)], [-fw[0] * 0.4 - up[0] * 0.4, -fw[1] * 0.4 - up[1] * 0.4, -1], soft(o.one));
-    }
     if (o.clap) {                                               // No-Hander: Klatschen über dem Lenker
       const open = Math.abs(cos(PI * G.clapT)), off = side * open * (flat ? 3.4 : 0.8);
       let cx = grip[0] + up[0] * 10 + fw[0] * 2 - sh[0], cy = grip[1] + up[1] * 10 + fw[1] * 2 - sh[1];
@@ -1481,7 +1500,10 @@
     const D = [0, 1, 2].map(i => hand[i] - S0[i]), L = Math.hypot(...D) || 0.001, u = D.map(v => v / L);
     const pu = pole[0] * u[0] + pole[1] * u[1] + pole[2] * u[2], n = pole.map((v, i) => v - pu * u[i]), nl = Math.hypot(...n) || 1;
     const b = Math.sqrt(max(0, ARM * ARM - L * L / 4));
-    return { sh: S0, el: S0.map((v, i) => v + D[i] / 2 + n[i] / nl * b), hand };
+    const el = S0.map((v, i) => v + D[i] / 2 + n[i] / nl * b);
+    if (o.one && side < 0) { const R = schlaff(S0, el, hand), k = soft(o.one); for (let i = 0; i < 3; i++) { el[i] += (R.p[0][i] - el[i]) * k; hand[i] += (R.p[1][i] - hand[i]) * k; } }
+    else if (side < 0) G.arm = null;
+    return { sh: S0, el, hand };
   }
 
   function drawArm(p, back) {
@@ -1750,7 +1772,7 @@
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
-    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, swT: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
+    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
     knieAn: false, knie: 0, ks: -1, kside: -1, tk: 0,             // E-Bike: Knie auf dem Sitz (0..1), welches Knie (1 rechts, -1 links; kside weich), Nummer vom Trick
     L: lebenNeu(),                                                // E-Bike: Bewegung vom Fahrer, siehe leben()
     scrN: 0, scrT: 0, scrD: 0, scrI: 0, scrE: 0,                        // Fender Scrape: Druck, Zeit, Strecke (m), Kontakt eben noch
@@ -1763,8 +1785,8 @@
     G.wmode = false; G.landing = false; G.inWheelie = false;
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
-    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.swT = G.clapT = 0; G.rag = null; G.look = null;
-    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
+    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.clapT = 0; G.rag = null; G.look = null;
+    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.arm = null; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -2102,10 +2124,9 @@
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
     leben(dt, gas, brake);
-    // Arme (nur fürs Auge): Einhänder = Arm kreist in der Luft, No-Hander = Klatschen über dem Lenker
+    // Arme (nur fürs Auge): Einhänder = Arm hängt schlaff, siehe schlaff(), No-Hander = Klatschen über dem Lenker
     G.one = clamp(G.one + (arms === 1 ? dt : -dt) * 7, 0, 1);
     G.clap = clamp(G.clap + (arms === 2 ? dt : -dt) * 7, 0, 1);
-    G.swT = G.one > 0 ? G.swT + dt * 7.5 : 0;
     if (G.clap > 0) {
       const c0 = G.clapT; G.clapT += dt * 2.6;
       if (arms === 2 && floor(c0 + 0.5) !== floor(G.clapT + 0.5)) clapSound();       // Hände treffen sich
