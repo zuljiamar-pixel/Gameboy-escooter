@@ -216,7 +216,7 @@
   const WOBBLE = [0.0, 0.7, 1.6];         // so stark schwankt es dabei
   const RATE = [0, 1, 3, 1, 4, 8, 6];        // Trick-Punkte pro Meter (Arme 0-2, +3 für Knie; 6 = Fender Scrape, kommt dazu)
   const NAMES = ['', 'EINHÄNDER', 'NO-HANDER', 'KNIE-TRICK', 'KNIE-EINHÄNDER', 'KNIE-NO-HANDER'];
-  const NAMES_B = ['', 'EINHÄNDER', 'KNIE AUF SITZ', 'STEHEND', 'STEHEND-EINHÄNDER', 'KNIE + EINHÄNDER', 'FENDER SCRAPE'];     // auf dem E-Bike: ein Fuß oder ein Knie auf dem Sitz
+  const NAMES_B = ['', 'EINHÄNDER', 'KNIE AUF SITZ', 'STEHEND', 'STEHEND-EINHÄNDER', 'KNIE + EINHÄNDER', 'FENDER SCRAPE', 'HAND SCRAPE'];     // auf dem E-Bike: ein Fuß oder ein Knie auf dem Sitz
   const trick = k => (model().bike ? NAMES_B : NAMES)[k];
   const LEG_REACH = 18.5;                 // so lang ist das freie Bein
   const BTN_B = 1, BTN_A = 2, BTN_START = 4, BTN_RIGHT = 16, BTN_DOWN = 32, BTN_UP = 64, BTN_LEFT = 128;
@@ -833,10 +833,10 @@
       const S = (x, y) => [x * ct - y * st, -(x * st + y * ct)], P = haltung(mdl), kn = clamp(G.knie, 0, 1), h = G.th >= 0 ? soft(clamp((th - 0.95) / 0.65, 0, 1)) : 0;
       const k = soft(kn), hop = 1.3 * k * (1 - G.kside * G.kside), H_ = [0, 1].map(i => { const a0 = mdl.hip[i] + (mdl.steh[i] - mdl.hip[i]) * au, a = a0 + (P.steh[i] - a0) * e; return a + (P.knie[i] - a) * k + (i ? hop : (mdl.kurbel ? -3.2 : -5.5) * h * (1 - e) * (1 - k)); });
       // er rutscht auf dem Sitz vor und zurück; das gestreckte Bein muss dabei die Raste noch erreichen
-      const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx; H_[1] += max(-0.25, L.y) * lx;
+      const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx - 1.5 * soft(G.hs) * (1 - e) * (1 - k); H_[1] += max(-0.25, L.y) * lx;
       if (e + k > 0.5) { const dx = H_[0] - P.fuss[0], dy = H_[1] - P.fuss[1], q = LEG * 1.985 / Math.hypot(dx, dy); if (q < 1) { H_[0] = P.fuss[0] + dx * q; H_[1] = P.fuss[1] + dy * q; } }
       const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 20 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
-      const u = e * (1 - k) * soft(clamp((th - 0.35) / 0.4, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi;
+      const u = e * (1 - k) * soft(clamp((th - 0.35) / 0.4, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi + 40 * soft(G.hs) * (1 - e) * (1 - k);
       if (auf) { for (const i of [0, 1]) H_[i] += (auf.H[i] - H_[i]) * u; psi += (auf.psi - psi) * u; }
       return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi, auf, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
     }
@@ -882,7 +882,7 @@
       const pc = -clamp(-p, mid - w, mid + w);
       return pc + (p - pc) * (o.arms === 2 && !o.clap ? 1 : soft(o.clap || 0));
     }
-    const A = TORSO - 0.6, dx = m.grip[0] - g.H_[0], dy = m.grip[1] - g.H_[1], D = Math.hypot(dx, dy), R2 = REACH * REACH - (m.gz - 3.9) * (m.gz - 3.9);
+    const A = TORSO - 0.6, dx = m.grip[0] - g.H_[0], dy = m.grip[1] - g.H_[1], D = Math.hypot(dx, dy), RA = REACH + 2.2 * soft(G.hs), R2 = RA * RA - (m.gz - 3.9) * (m.gz - 3.9);      // (Hand Scrape: die rechte Schulter kommt hoch)
     const t = g.th * 180 / PI, mid = Math.atan2(dx, dy) * 180 / PI, w = Math.acos(clamp((D * D + A * A - R2) / (2 * A * D), -1, 1)) * 180 / PI;
     const phi = clamp(t - p, mid - w, mid + w), frei = o.arms === 2 && !o.clap ? 1 : soft(o.clap || 0);
     return t - (phi - 9 * frei);                              // ohne Hände richtet er sich auf
@@ -1458,11 +1458,11 @@
     let R = G.arm; const s0 = R && R.s;
     if (!R || G.t < R.t || G.t - R.t > 0.2 || Math.hypot(S0[0] - s0[0], S0[1] - s0[1]) > 8) R = G.arm = { t: G.t, s: S0.slice(), p: [el.slice(), hand.slice()], v: [[0, 0, 0], [0, 0, 0]] };
     const dt = G.t - R.t; if (dt <= 0) return R;
-    const n = Math.ceil(dt * 240), h = dt / n, von = R.s, M = PX_PER_M, w = min(15, 0.016 * G.v * G.v + 0.12 * G.v);
+    const n = Math.ceil(dt * 240), h = dt / n, von = R.s, M = PX_PER_M, w = min(4.5, 0.003 * G.v * G.v + 0.05 * G.v);      // ruhig: viel Dämpfung, wenig Wind
     for (let q = 1; q <= n; q++) {
       const t = R.t + h * q, s = S0.map((v, i) => von[i] + (v - von[i]) * q / n), alt = R.p.map(p => p.slice());
-      const bo = w * (0.75 + 0.45 * sin(t * 7.3) + 0.35 * sin(t * 12.7 + 1)), sei = (0.8 + 0.35 * w) * (sin(t * 5.9) + 0.6 * sin(t * 10.3 + 2));
-      R.p.forEach((p, i) => { const v = R.v[i], a = [-(bo + clamp(G.accS, -12, 12)) * M, 9.81 * M, (sei - 1.5) * M], d = Math.exp(-1.3 * h); for (let c = 0; c < 3; c++) { v[c] = (v[c] + a[c] * h) * d; p[c] += v[c] * h; } });
+      const bo = w * (1 + 0.10 * sin(t * 3.1)), sei = 0.35 * sin(t * 2.3);
+      R.p.forEach((p, i) => { const v = R.v[i], a = [-(bo + clamp(G.accS, -12, 12) * 0.35) * M, 9.81 * M, (sei - 0.8) * M], d = Math.exp(-6 * h); for (let c = 0; c < 3; c++) { v[c] = (v[c] + a[c] * h) * d; p[c] += v[c] * h; } });
       for (let k = 0; k < 6; k++) {
         const [E, H] = R.p, zieh = (a, b, l, wa) => { const D = [0, 1, 2].map(c => b[c] - a[c]), L = Math.hypot(...D) || 0.001, f = (L - l) / L; for (let c = 0; c < 3; c++) { a[c] += D[c] * f * wa; b[c] -= D[c] * f * (1 - wa); } };
         zieh(s.slice(), E, ARM, 0); zieh(E, H, ARM, 0.5);
@@ -1473,6 +1473,12 @@
       zieheTempo(R, alt, h);
     }
     R.s = S0.slice(); R.t = G.t; return R;
+  }
+  function bodenHand(s, by) {
+    // HAND SCRAPE (E-Bike, Einhänder ganz weit hinten): der gestreckte Arm geht von der Schulter s bis auf die Straße (y = by) und schleift hinterher
+    const L = ARM * 1.96, y = by - s[1], v = min((y - 0.15) / 1.20, L), b = Math.sqrt(max(0, L * L - v * v)), ha = [s[0] - b * 0.92, s[1] + v, s[2] - b * 0.39 - 0.4];
+    G.hsX = ha[0] - 2.8 * b / L; G.hsZ = ha[2]; G.hsOk = v < L;
+    return { el: s.map((c, i) => (c + ha[i]) / 2), ha };
   }
   const zieheTempo = (R, alt, h) => R.p.forEach((p, i) => { for (let c = 0; c < 3; c++) R.v[i][c] = clamp((p[c] - alt[i][c]) / h, -400, 400); });
   function armPose(o, sh, g, psi, side, flat) {
@@ -1503,6 +1509,7 @@
     const el = S0.map((v, i) => v + D[i] / 2 + n[i] / nl * b);
     if (o.one && side < 0) { const R = schlaff(S0, el, hand), k = soft(o.one); for (let i = 0; i < 3; i++) { el[i] += (R.p[0][i] - el[i]) * k; hand[i] += (R.p[1][i] - hand[i]) * k; } }
     else if (side < 0) G.arm = null;
+    if (flat && side < 0 && G.hs > 0) { const B = bodenHand([S0[0], S0[1] + 2.5 * G.hs, S0[2]], model().r), k = G.hs * soft(o.one || 0); for (let i = 0; i < 3; i++) { el[i] += (B.el[i] - el[i]) * k; hand[i] += (B.ha[i] - hand[i]) * k; } }
     return { sh: S0, el, hand };
   }
 
@@ -1774,6 +1781,7 @@
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
     fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
     knieAn: false, knie: 0, ks: -1, kside: -1, tk: 0,             // E-Bike: Knie auf dem Sitz (0..1), welches Knie (1 rechts, -1 links; kside weich), Nummer vom Trick
+    hs: 0, hsX: 0, hsZ: 0, hsOk: false,                           // HAND SCRAPE: 0..1, wo die Hand schleift
     L: lebenNeu(),                                                // E-Bike: Bewegung vom Fahrer, siehe leben()
     scrN: 0, scrT: 0, scrD: 0, scrI: 0, scrE: 0,                        // Fender Scrape: Druck, Zeit, Strecke (m), Kontakt eben noch
   };
@@ -1786,7 +1794,7 @@
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
     G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.clapT = 0; G.rag = null; G.look = null;
-    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.arm = null; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
+    G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.arm = null; G.hs = 0; G.hsOk = false; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
     G.markX = -99; G.markLen = 0; G.emit = 0;
@@ -2123,6 +2131,13 @@
     G.kside = clamp(G.kside + G.ks * dt * 6, -1, 1);
     G.kn = clamp(G.kn + (crouch ? dt * 14.0 : dt * -14.0), 0.0, 2.0);        // weich in die Hocke und zurück
     if (G.dip > 0) G.dip -= dt;
+    // HAND SCRAPE: Einhänder ganz hinten auf dem E-Bike. Er lässt sich nach hinten und zur Seite hängen, bis die Hand auf der Straße schleift
+    const hsAn = bk && arms === 1 && !crouch && !G.knieAn && G.th > car.scr - (G.hs > 0 ? 0.36 : 0.28);
+    G.hs = clamp(G.hs + (hsAn ? dt * 3.5 : -dt * 5), 0, 1);
+    if (G.hs > 0.9 && G.hsOk && G.v > 1) {
+      if (random() < dt * 45) emitPuff(RX + G.hsX, GY - 0.8, -6 - random() * 24, -4 - random() * 10, 0.4 + random() * 0.3, 1, G.hsZ / PX_PER_M);
+      if (random() < dt * 14) sparks(RX + G.hsX, GY - 0.6, 1, 20 + G.v * 2, G.hsZ / PX_PER_M);
+    }
     leben(dt, gas, brake);
     // Arme (nur fürs Auge): Einhänder = Arm hängt schlaff, siehe schlaff(), No-Hander = Klatschen über dem Lenker
     G.one = clamp(G.one + (arms === 1 ? dt : -dt) * 7, 0, 1);
@@ -3459,7 +3474,7 @@
     if (wheelie && G.wd >= 0.3) {
       G.big = G.wd.toFixed(1) + ' M';
       const k = G.tk;
-      G.sub = G.scrI > 0 ? 'FENDER SCRAPE' + (k ? ' + ' + trick(k) : '') + ' +' + floor(G.tp) : k ? trick(k) + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
+      G.sub = G.scrI > 0 ? 'FENDER SCRAPE' + (k ? ' + ' + (G.hs > 0.5 ? trick(7) : trick(k)) : '') + ' +' + floor(G.tp) : k ? (G.hs > 0.5 ? trick(7) : trick(k)) + ' +' + floor(G.tp) : G.wt.toFixed(1) + ' S';
     }
     if (stoppie && G.sd >= 0.3) {
       G.big = G.sd.toFixed(1) + ' M';
@@ -3893,10 +3908,14 @@
       // Oberkörper seitlich neigen (b) und drehen (d), Hüfte zur Seite (hz), Kopf schaut am Lenker vorbei
       const L = G.L, sb = -L.z * 0.11, sd = -0.07 * L.gas * clamp(o.th * 3, 0, 1) + 0.07 * L.z, hz = -L.z * 0.022, H3 = P3(hip, 0), dreh = d => F_.spin(F_.spin(d, up, sd), fw, sb);
       const Q = (p, w) => { const d = F_.sub(p, H3), n = dreh(d); return [0, 1, 2].map(i => H3[i] + d[i] + (n[i] - d[i]) * w + (i === 2 ? hz : 0) * w); };
+      // HAND SCRAPE: der ganze Oberkörper kippt nach links hinunter, die linke Hand geht auf die Straße
+      const hs = bn ? soft(G.hs) : 0, kipp = d => hs ? F_.spin(d, [1, 0, 0], -0.62 * hs) : d, K3 = (p, w) => { if (!hs) return p; const d = F_.sub(p, H3), n = kipp(d); return [0, 1, 2].map(i => p[i] + (n[i] - d[i]) * w); };
+      const shL = K3(Q(P3(aL.sh), 1), 1); let elL = K3(Q(P3(aL.el), 0.5), 1), haL = K3(Q(P3(aL.hand), max(s1, e1)), 1);
+      if (hs) { const f = PX_PER_M, D3 = bodenHand([shL[0] * f, -shL[1] * f, shL[2] * f], mdl.r), z3 = q => [q[0] / f, -q[1] / f, q[2] / f]; elL = F_.mix3(elL, z3(D3.el), hs * e1); haL = F_.mix3(haL, z3(D3.ha), hs * e1); }
       { const ky = -0.34 * L.kopf, hu = headAx[1]; headAx[0] = F_.spin(headAx[0], hu, ky); headAx[2] = F_.spin(headAx[2], hu, ky); hd[2] += 0.022 * L.kopf; }
-      k.fig.pose({ hip: Q(H3, 1), ax: [dreh(fw), dreh(up), dreh(rt)], dreh: [0.72 * L.gas - 0.14 * L.br, -0.26 * L.br], neig: sin(a) + atem * 6, sh: [Q(P3(aR.sh), 1), Q(P3(aL.sh), 1)], el: [Q(P3(aR.el), 0.5), Q(P3(aL.el), 0.5)], ha: [Q(P3(aR.hand), s1), Q(P3(aL.hand), max(s1, e1))], hp: [Q(P3(hip, 0.1), 1), Q(P3(hip, -0.1), 1)],
+      k.fig.pose({ hip: Q(H3, 1), ax: [kipp(dreh(fw)), kipp(dreh(up)), kipp(dreh(rt))], dreh: [0.72 * L.gas - 0.14 * L.br, -0.26 * L.br], neig: sin(a) + atem * 6, sh: [K3(Q(P3(aR.sh), 1), 1), shL], el: [K3(Q(P3(aR.el), 0.5), 0.5), elL], ha: [Q(P3(aR.hand), s1), haL], hp: [Q(P3(hip, 0.1), 1), Q(P3(hip, -0.1), 1)],
         kn: [P3(fl.knee, bn ? u(bn[0].kz) : 0.098 + frei * (0.035 * L.k - 0.02 * L.z)), P3(kn, -KZ || -0.104 - 0.03 * L.k)], an: [P3(fl.ankle, zf), P3(an, -ZF)], fuss: [fuss(fl.heel, fl.toe, zf, -0.10), bn ? fuss(bn[1].heel, bn[1].toe, -ZF, 0.10) : fuss(S(3.9, 1.8 + mdl.dy), S(8.1, 1.8 + mdl.dy), -ZF, 0.22)],
-        head: Q(hd, 1), headAx, bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
+        head: K3(Q(hd, 1), 1), headAx: headAx.map(d => hs ? F_.spin(d, [1, 0, 0], -0.4 * hs) : d), bar: rt, auf: [s1, max(s1, e1)], handY: s1 > e1 ? [[0, 0, 1], [0, 0, -1]] : [up, F_.mul(fw, -1)],
         blick: menu ? [cam.x - rx - hd[0], cam.y - ry - hd[1], cam.z] : null }, dt, clamp((G.v - 4) / 25, 0, 1) * (menu ? 0 : 0.0016), G.t);
     }
     // Rauch, Staub, Flammen, Funken (aus den gleichen Teilchen wie in 2D)
