@@ -836,7 +836,9 @@
       const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx; H_[1] += max(-0.25, L.y) * lx;
       if (e + k > 0.5) { const dx = H_[0] - P.fuss[0], dy = H_[1] - P.fuss[1], q = LEG * 1.985 / Math.hypot(dx, dy); if (q < 1) { H_[0] = P.fuss[0] + dx * q; H_[1] = P.fuss[1] + dy * q; } }
       const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 40 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
-      return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi: th * 180 / PI - phi, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
+      const u = e * (1 - k) * soft(clamp((th - 0.35) / 0.4, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi;
+      if (auf) { for (const i of [0, 1]) H_[i] += (auf.H[i] - H_[i]) * u; psi += (auf.psi - psi) * u; }
+      return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi, auf, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
     }
     // die wichtigen Punkte: S = Scooter-Koordinaten (x nach vorn, y nach oben),
     // hip = Hüfte, psi = Neigung vom Oberkörper (Grad)
@@ -849,6 +851,18 @@
     const L = G.L, hip0 = [mx + hx * cp - hy * sp, my - hx * sp - hy * cp], hip = [hip0[0] + L.x * cp - L.y * sp, hip0[1] - L.x * sp - L.y * cp];
     { const an = S(5.5, 2.3 + dy), dx = hip[0] - an[0], dy_ = hip[1] - an[1], d = Math.hypot(dx, dy_), m = max(LEG * 1.985, Math.hypot(hip0[0] - an[0], hip0[1] - an[1])); if (d > m) { hip[0] = an[0] + dx * m / d; hip[1] = an[1] + dy_ * m / d; } }
     return { S, hip, hip0, boden: mdl.r - 1.5, cp, sp, th, psi: th * 180 / PI * lean + A[2] + (B[2] - A[2]) * f, grip: S(20.3, 22.8), gz: 5.7 };
+  }
+  function aufrecht(th, m, u) {
+    // E-BIKE, STEHEN im Wheelie: der Fahrer steht ganz aufrecht hinter dem Bike, die Füße hinten auf dem Kotflügel, die Arme gestreckt am Lenker.
+    // u = wie weit er schon dort ist (0..1). Gerechnet wird in der Welt (x nach vorn, y nach oben), zurück kommen Punkte am Bike
+    const ct = cos(th), st = sin(th), L = G.L, W = (x, y) => [x * ct - y * st, x * st + y * ct], B = (x, y) => [x * ct + y * st, -x * st + y * ct];
+    const v = 0.45 * clamp((1.05 - th) / 0.6, 0, 1), F = W(m.heck[0] + 1.5 + (m.tritt[0] - m.heck[0]) * v, m.heck[1] + (m.tritt[1] - m.heck[1]) * v), gr = W(m.grip[0], m.grip[1]);
+    const A = [F[0] - 1.2, max(F[1] + 1.9, 2.3 - m.r)], bein = LEG * (1.90 + 0.05 * clamp(L.y, -1, 1)), lang = bein + TORSO - 0.6;
+    // so weit nach hinten, bis die Arme gestreckt sind, aber höchstens 11 Grad
+    const dx = gr[0] - A[0], dy = gr[1] - A[1], D = Math.hypot(dx, dy), R = 11.5, w = Math.acos(clamp((D * D + lang * lang - R * R) / (2 * D * lang), -1, 1));
+    const a = clamp(Math.atan2(dx, dy) - w + rad(1.5 * L.x), rad(-11), rad(30)), H = [A[0] + sin(a) * bein, A[1] + cos(a) * bein];
+    const A2 = [A[0] - 2.0 - 0.5 * sin(L.t * 2.3), A[1] + 1.5 + 0.4 * sin(L.t * 3.1)];                                      // der linke Fuß bleibt locker daneben
+    return { u, fuss: [B(A[0], A[1]), B(A2[0], A2[1])], H: B(H[0], H[1]), psi: -a * 180 / PI };
   }
   function haltung(m) {
     // E-BIKE: Hüfte beim STEHEN (ein Fuß auf dem Sitz) und bei KNIE AUF SITZ, so dass das andere Bein gestreckt bis auf die Raste reicht
@@ -882,9 +896,10 @@
       const x = m.rast[0] + s * m.kurbel * cos(a) - 1.3, y = m.rast[1] - s * m.kurbel * sin(a) + 2.1, t = s > 0 ? e : 0, w = soft(clamp(G.knie, 0, 1)) * soft((1 + s * G.kside) / 2);
       const kx = P.kn[0] - LEG * 0.995, ky = P.kn[1] + 0.35, b = [x + (P.fs[0] - x) * t, y + (P.fs[1] - y) * t], l = s === L.seite ? max(0, L.bein) * (1 - t) * (1 - w) : 0,      // l = Fuß weg von der Raste, das Bein pendelt
         A = [b[0] + (kx - b[0]) * w - 3 * w * (1 - w) - (2.4 + 0.8 * sin(L.t * 6)) * l, b[1] + (ky - b[1]) * w - 3.4 * l];
-      const f = -3.0 * w - 0.45 * l, cf = cos(f), sf = sin(f), F = (dx, dy) => S(A[0] + dx * cf - dy * sf, A[1] + dx * sf + dy * cf), ankle = S(A[0], A[1]), bogen = sin(PI * t) + sin(PI * w);
-      return { ankle, heel: F(-1.3, -0.85), toe: F(3.0, -1.1), knee: joint(ankle, g.hip, LEG, LEG, g.cp, -g.sp),
-        z: m.pz + (1.35 - m.pz) * max(t, w) + 1.6 * bogen + 3.6 * l, kz: 3.5 + (4.6 - 3.5) * t + (1.75 - 3.5) * w + 1.2 * sin(PI * w) + (1.7 * L.k + 1.1 * s * L.z) * (1 - w) + 2.6 * l };
+      const q = g.auf, u = q ? q.u : 0; if (u) { const Z = q.fuss[s > 0 ? 0 : 1]; A[0] += (Z[0] - A[0]) * u; A[1] += (Z[1] - A[1]) * u; }
+      const f = (-3.0 * w - 0.45 * l) * (1 - u) - (g.th + (s > 0 ? 0.12 : 0.45)) * u, cf = cos(f), sf = sin(f), F = (dx, dy) => S(A[0] + dx * cf - dy * sf, A[1] + dx * sf + dy * cf), ankle = S(A[0], A[1]), bogen = sin(PI * t) + sin(PI * w);
+      return { ankle, heel: F(-1.3, -0.85), toe: F(3.0, -1.1), knee: joint(ankle, g.hip, LEG, LEG, g.cp + (1 - g.cp) * u, -g.sp * (1 - u)),
+        z: (m.pz + (1.35 - m.pz) * max(t, w) + 1.6 * bogen + 3.6 * l) * (1 - u) + 2.5 * u + 2.5 * sin(PI * u), kz: 3.5 + (4.6 - 3.5) * t * (1 - u) - 0.4 * u + (1.75 - 3.5) * w + 1.2 * sin(PI * w) + (1.7 * L.k + 1.1 * s * L.z) * (1 - w) + 2.6 * l };
     });
   }
 
