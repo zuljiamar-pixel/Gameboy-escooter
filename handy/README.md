@@ -168,9 +168,8 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   federn die Knie und das freie Bein schwingt mit. Beim Gasgeben dreht die rechte
   Hand am Griff, das Handgelenk kippt mit. Das ist nur Animation, die Fahr-Physik
   bleibt genau gleich (`leben()` in `game.js`).
-* **Trick-Animation:** Sobald im Wheelie oder Stoppie ein Trick startet, springt
-  der Trick-Name mit bunten Strahlen auf, Sterne fliegen weg, in 3D zoomt die
-  Kamera kurz rein. Beim Einhänder hängt der linke Arm ruhig herunter; auf dem E-Bike ganz hinten schleift die Hand auf der Straße (Hand Scrape), beim
+* **Tricks:** Der Trick-Name steht klein oben bei den Punkten, ohne Effekte.
+  Beim Einhänder hängt der linke Arm ruhig herunter; auf dem E-Bike ganz hinten schleift die Hand auf der Straße (Hand Scrape), beim
   No-Hander klatscht der Fahrer über dem Lenker in die Hände (mit Ton). Beim
   Knie-Trick federt er und hat beide Füße auf dem Trittbrett. Nach der Landung fliegen die gewonnenen Münzen zum Zähler, der
   dabei hochzählt.

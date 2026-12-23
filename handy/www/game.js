@@ -1779,7 +1779,7 @@
     balW: rad(BALANCE_DEG), crashW: CRASH_RAD, balS: rad(S_BALANCE_DEG), crashS: S_CRASH_RAD,
     ps: 0, po: 0, smode: false, slanding: false,      // Stoppie: Winkel (rad), Drehgeschwindigkeit, an, sanft landen
     inStoppie: false, sd: 0, st: 0, crashFwd: false,  // ... Strecke (m), Zeit (s), Sturz nach vorn
-    fx: [], pop: null, coinPend: 0, trickAge: 9, riderX: 60, one: 0, clap: 0, clapT: 0, rag: null, look: null,   // Trick-Animation, fliegende Münzen
+    fx: [], coinPend: 0, riderX: 60, one: 0, clap: 0, clapT: 0, rag: null, look: null,   // fliegende Münzen, Arme, Sturz
     knieAn: false, knie: 0, ks: -1, kside: -1, tk: 0,             // E-Bike: Knie auf dem Sitz (0..1), welches Knie (1 rechts, -1 links; kside weich), Nummer vom Trick
     hs: 0, hsX: 0, hsZ: 0, hsOk: false,                           // HAND SCRAPE: 0..1, wo die Hand schleift
     L: lebenNeu(),                                                // E-Bike: Bewegung vom Fahrer, siehe leben()
@@ -1793,7 +1793,7 @@
     G.wmode = false; G.landing = false; G.inWheelie = false;
     G.arms = 0; G.crouch = false; G.kn = 0; G.dip = 0; G.ph = 0; G.sw = 0;
     G.wd = 0; G.wt = 0; G.tp = 0;
-    G.fx = []; G.pop = null; G.coinPend = 0; G.trickAge = 9; G.one = G.clap = G.clapT = 0; G.rag = null; G.look = null;
+    G.fx = []; G.coinPend = 0; G.one = G.clap = G.clapT = 0; G.rag = null; G.look = null;
     G.knieAn = false; G.knie = 0; G.ks = -1; G.kside = -1; G.tk = 0; G.L = lebenNeu(); G.arm = null; G.hs = 0; G.hsOk = false; G.scrN = 0; G.scrT = 0; G.scrD = 0; G.scrI = 0;
     G.burn = false; G.burnT = 0; G.boost = false;
     G.crashT = 0; G.shakeT = 0; G.bannerT = 0; G.dpx = 0;
@@ -2125,7 +2125,7 @@
     const tk = G.knieAn ? (arms ? 5 : 2) : arms + (crouch ? 3 : 0);          // Nummer vom Trick (siehe NAMES und NAMES_B)
     if (tk !== G.tk || tausch || arms !== G.arms || crouch !== G.crouch) {
       G.arms = arms; G.crouch = crouch; G.tk = tk;
-      if ((G.inWheelie || G.inStoppie) && tk) { play(SND_TRICK); trickFx(tk); }
+      if ((G.inWheelie || G.inStoppie) && tk) play(SND_TRICK);
     }
     G.knie = clamp(G.knie + (G.knieAn ? dt : -dt) * 4.5, 0, 1);
     G.kside = clamp(G.kside + G.ks * dt * 6, -1, 1);
@@ -2269,7 +2269,7 @@
       if (G.scrN > 0 && v < 0.6) G.landing = true;                // ausgerollt: vorne wieder herunter lassen
       if (G.scrI > 0) {
         const t0 = G.scrT; G.scrT += dt; G.scrD += d;
-        if (t0 < 0.2 && G.scrT >= 0.2) { play(SND_TRICK); trickFx(6); buzz(60); }
+        if (t0 < 0.2 && G.scrT >= 0.2) { play(SND_TRICK); buzz(60); }
       } else G.scrT = 0;
       if (da) {
         schleifFunken(hx, dt, v);
@@ -2314,17 +2314,7 @@
     }
   }
 
-  // --- Trick-Animation: Name springt auf, Sterne fliegen, Münzen fliegen zum Zähler ---
-  function trickFx(k) {
-    G.pop = { name: trick(k), rate: RATE[k], age: 0, k };
-    G.trickAge = 0;
-    const x = G.riderX + 14, y = GY - 44;
-    for (let i = 0; i < 18; i++) {
-      const a = i / 18 * 2 * PI + random() * 0.3, sp = 38 + random() * 34;
-      G.fx.push({ kind: 0, x, y, vx: cos(a) * sp, vy: sin(a) * sp - 12, age: 0, life: 0.7 + random() * 0.4,
-        c: rainbow(i / 18), s: 1.4 + random() * 1.4, r: random() * PI });
-    }
-  }
+  // --- Münzen fliegen nach der Landung zum Zähler ---
   function coinFx(won) {
     if (won <= 0) return;
     const n = min(won, 14);
@@ -2338,8 +2328,6 @@
     G.fx.push({ kind: 2, age: 0, life: 1.6, txt: '+' + won });
   }
   function updateFx(dt) {
-    if (G.pop) { G.pop.age += dt; if (G.pop.age > 1.5) G.pop = null; }
-    G.trickAge += dt;
     for (const f of G.fx) {
       f.age += dt;
       if (f.kind === 0) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 70 * dt; f.vx *= 1 - 1.5 * dt; f.r += dt * 6; }
@@ -2360,28 +2348,6 @@
     ctx.closePath(); ctx.fillStyle = c; ctx.fill();
   }
   function drawFx() {
-    const P = G.pop;
-    if (P) {                                                                // Trick-Name mit Strahlen
-      const a = P.age, x = min(W - IR - 26, G.riderX + 50), y = 60;
-      const sc = a < 0.18 ? 0.3 + 0.9 * (a / 0.18) : 1 + 0.18 * Math.exp(-(a - 0.18) * 7) * cos((a - 0.18) * 26);
-      const al = a > 1.1 ? max(0, 1 - (a - 1.1) / 0.4) : 1;
-      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.08 + 0.05 * sin(a * 9));
-      ctx.globalAlpha = al * 0.55;
-      ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0; i < 12; i++) {                                        // drehende Strahlen
-        const b = a * 1.6 + i * PI / 6;
-        ctx.fillStyle = hex(rainbow((i / 12 + a * 0.6) % 1));
-        ctx.beginPath(); ctx.moveTo(0, 0);
-        ctx.lineTo(cos(b - 0.09) * 30 * sc, sin(b - 0.09) * 16 * sc); ctx.lineTo(cos(b + 0.09) * 30 * sc, sin(b + 0.09) * 16 * sc);
-        ctx.closePath(); ctx.fill();
-      }
-      ctx.globalCompositeOperation = 'source-over';
-      ctx.globalAlpha = al;
-      ctx.scale(sc, sc);
-      text(P.name, 0, -5, 7.2, hex(rainbow((a * 1.2) % 1)), 1);
-      text('+' + P.rate + ' PUNKTE / M', 0, 3.5, 3.8, '#ffffff', 1);
-      ctx.restore(); ctx.globalAlpha = 1;
-    }
     for (const f of G.fx) {
       if (f.kind === 0) {
         ctx.globalAlpha = max(0, 1 - f.age / f.life);
@@ -3971,7 +3937,7 @@
     if (v > 25 && G.state === PLAY) k.cam.position.y += (random() - 0.5) * 0.004 * min(1, (v - 25) / 30);   // leichtes Zittern bei Tempo
     k.cam.lookAt(k.camLook);
     k.cam.rotateZ(-k.W3.U.uBend.x * v * (menu ? 0 : 6));                                              // legt sich leicht in die Kurve
-    k.cam.fov = 50 + min(20, v * 0.13) - 7 * Math.exp(-G.trickAge * 6) * (G.trickAge < 1 ? 1 : 0);
+    k.cam.fov = 50 + min(20, v * 0.13);
     if (o.custom) { const w = window.innerWidth, h = window.innerHeight; k.cam.setViewOffset(w, h, (0.5 - o.custom) * w, 0, w, h); } else k.cam.clearViewOffset();   // CUSTOM: Scooter rechts neben dem Fenster
     k.cam.updateProjectionMatrix(); k.cam.updateMatrixWorld();
     k.W3.update(dm, dt, rx, G.t, menu, k.cam, G.state === PLAY ? G.v : 0, G.state === PLAY && (G.inWheelie || G.inStoppie));
