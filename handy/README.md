@@ -146,7 +146,7 @@ seine eigenen. Neu dazu kommt der **Stoppie**.
   |---|---|---|
   | 1 HAND (halten) | Einhänder | 1 |
   | KNIE (antippen) | **Knie auf Sitz**: jedes Antippen wechselt das Knie. Gas und Bremse gehen weiter. Fertig mit STEHEN oder beim Landen | 3 |
-  | STEHEN (halten) | im Wheelie steht der Fahrer aufrecht hinter dem Bike, die Füße hinten auf dem Kotflügel, die Arme gestreckt (flach und im Stoppie: ein Fuß auf dem Sitz) | 1 |
+  | STEHEN (halten) | im Wheelie steht der Fahrer aufrecht hinter dem Bike, die Füße hinten auf dem Kotflügel, die Arme gestreckt (auch bei flachem Winkel; auf dem Boden und im Stoppie: ein Fuß auf dem Sitz) | 1 |
   | STEHEN + 1 HAND | stehend mit einer Hand | 4 |
   | KNIE + 1 HAND | Knie auf Sitz mit einer Hand | 8 |
 

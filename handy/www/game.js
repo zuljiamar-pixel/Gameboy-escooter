@@ -836,7 +836,7 @@
       const lx = 1 - 0.55 * max(e, k); H_[0] += L.x * lx - 1.5 * soft(G.hs) * (1 - e) * (1 - k); H_[1] += max(-0.25, L.y) * lx;
       if (e + k > 0.5) { const dx = H_[0] - P.fuss[0], dy = H_[1] - P.fuss[1], q = LEG * 1.985 / Math.hypot(dx, dy); if (q < 1) { H_[0] = P.fuss[0] + dx * q; H_[1] = P.fuss[1] + dy * q; } }
       const es = max(e, au), phi0 = mdl.phi + (32 - mdl.phi) * es, phi = ((phi0 + (36 - phi0) * k) * (1 - 0.35 * up) + 20 * h) * (th < 0 ? 0.3 : 1);       // Beugung nach vorn, im Wheelie streckt er sich nach hinten
-      const u = e * (1 - k) * soft(clamp((th - 0.35) / 0.4, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi + 40 * soft(G.hs) * (1 - e) * (1 - k);
+      const u = e * (1 - k) * soft(clamp((th - 0.02) / 0.10, 0, 1)), auf = u > 0 ? aufrecht(th, mdl, u) : null; let psi = th * 180 / PI - phi + 40 * soft(G.hs) * (1 - e) * (1 - k);
       if (auf) { for (const i of [0, 1]) H_[i] += (auf.H[i] - H_[i]) * u; psi += (auf.psi - psi) * u; }
       return { S, hip: S(H_[0], H_[1]), cp: ct, sp: st, th, psi, auf, bike: mdl, H_, grip: S(mdl.grip[0], mdl.grip[1]), gz: mdl.gz };
     }
@@ -856,13 +856,15 @@
     // E-BIKE, STEHEN im Wheelie: der Fahrer steht ganz aufrecht hinter dem Bike, die Füße hinten auf dem Kotflügel, die Arme gestreckt am Lenker.
     // u = wie weit er schon dort ist (0..1). Gerechnet wird in der Welt (x nach vorn, y nach oben), zurück kommen Punkte am Bike
     const ct = cos(th), st = sin(th), L = G.L, W = (x, y) => [x * ct - y * st, x * st + y * ct], B = (x, y) => [x * ct + y * st, -x * st + y * ct];
-    const v = 0.45 * clamp((1.05 - th) / 0.6, 0, 1), F = W(m.heck[0] + 1.5 + (m.tritt[0] - m.heck[0]) * v, m.heck[1] + (m.tritt[1] - m.heck[1]) * v), gr = W(m.grip[0], m.grip[1]);
-    const A = [F[0] - 1.2, max(F[1] + 1.9, 2.3 - m.r)], bein = LEG * (1.90 + 0.05 * clamp(L.y, -1, 1)), lang = bein + TORSO - 0.6;
+    const v = 0.45 * clamp((1.05 - th) / 0.6, 0, 1) + 0.55 * soft(clamp((0.55 - th) / 0.45, 0, 1)), F = W(m.heck[0] + 1.5 + (m.tritt[0] - m.heck[0]) * v, m.heck[1] + (m.tritt[1] - m.heck[1]) * v), gr = W(m.grip[0], m.grip[1]);
+    const A = [F[0] - 1.2, max(F[1] + 1.9, 2.3 - m.r)], tief = soft(clamp((0.65 - th) / 0.5, 0, 1)), bein = LEG * (1.90 - 0.20 * tief + 0.05 * clamp(L.y, -1, 1)), lang = bein + TORSO - 0.6;
     // so weit nach hinten, bis die Arme gestreckt sind, aber höchstens 11 Grad
-    const dx = gr[0] - A[0], dy = gr[1] - A[1], D = Math.hypot(dx, dy), R = 11.5, w = Math.acos(clamp((D * D + lang * lang - R * R) / (2 * D * lang), -1, 1));
-    const a = clamp(Math.atan2(dx, dy) - w + rad(1.5 * L.x), rad(-11), rad(30)), H = [A[0] + sin(a) * bein, A[1] + cos(a) * bein];
+    const dx = gr[0] - A[0], dy = gr[1] - A[1], D = Math.hypot(dx, dy), R = 11.5 + (ARM * 1.96 - 11.5) * tief, w = Math.acos(clamp((D * D + lang * lang - R * R) / (2 * D * lang), -1, 1));
+    const a = clamp(Math.atan2(dx, dy) - w + rad(1.5 * L.x), rad(-11), rad(12)), H = [A[0] + sin(a) * bein, A[1] + cos(a) * bein];
+    // flacher Wheelie: der Lenker ist weit unten. Die Beine bleiben gestreckt, nur der Oberkörper beugt sich vor, bis die Hände hinkommen
+    const T = TORSO - 0.6, hx = gr[0] - H[0], hy = gr[1] - H[1], d = Math.hypot(hx, hy), b = clamp(Math.atan2(hx, hy) - Math.acos(clamp((d * d + T * T - R * R) / (2 * d * T), -1, 1)), a, rad(75));
     const A2 = [A[0] - 2.0 - 0.5 * sin(L.t * 2.3), A[1] + 1.5 + 0.4 * sin(L.t * 3.1)];                                      // der linke Fuß bleibt locker daneben
-    return { u, fuss: [B(A[0], A[1]), B(A2[0], A2[1])], H: B(H[0], H[1]), psi: -a * 180 / PI };
+    return { u, fuss: [B(A[0], A[1]), B(A2[0], A2[1])], H: B(H[0], H[1]), psi: -b * 180 / PI };
   }
   function haltung(m) {
     // E-BIKE: Hüfte beim STEHEN (ein Fuß auf dem Sitz) und bei KNIE AUF SITZ, so dass das andere Bein gestreckt bis auf die Raste reicht
